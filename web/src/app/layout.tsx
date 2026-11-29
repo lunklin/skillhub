@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/use-auth'
 import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
 import { companyDocumentationUrl, presentationItemVisible } from '@/shared/lib/presentation-content'
 import { presentationText } from '@/shared/hooks/use-site-presentation'
-import { SiteHeaderBrand } from '@/shared/components/site-header-brand'
+import { CHEERY_SITE_NAME, SiteHeaderBrand } from '@/shared/components/site-header-brand'
 import { withBasePath } from '@/shared/lib/base-path'
 import { LanguageSwitcher } from '@/shared/components/language-switcher'
 import { ThemeToggle } from '@/shared/components/theme-toggle'
@@ -135,14 +135,14 @@ export function Layout() {
       >
         <div className={isSplitAuthRoute ? 'flex items-center' : APP_HEADER_CONTENT_CLASS_NAME}>
         {!isSplitAuthRoute ? (
-          <Link data-analytics-id="navigation.home.open" to="/" className="mr-2 flex min-w-0 max-w-[18rem] items-center gap-2 font-semibold tracking-tight text-foreground">
+          <Link data-analytics-id="navigation.home.open" to="/" aria-label={presentation.siteName?.trim() || CHEERY_SITE_NAME} className="group mr-2 flex min-w-0 shrink sm:shrink-0 items-center rounded-lg py-0.5 text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring">
             <SiteHeaderBrand settings={presentation} />
           </Link>
         ) : null}
 
         {/* Desktop nav — xl+ leaves room for localized labels and account controls. */}
         {!isAuthEntryRoute ? (
-          <nav className="hidden xl:flex items-center gap-5 text-[15px] font-normal" style={{ color: 'hsl(var(--text-secondary))' }}>
+          <nav className="mx-2 hidden min-w-0 items-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex xl:gap-0.5 min-[1440px]:gap-1.5 2xl:gap-3 text-[15px] font-normal" style={{ color: 'hsl(var(--text-secondary))' }}>
             {navItems.map((item) => {
               if (item.auth && !user) return null
               const active = isActive(item.to, item.exact)
@@ -153,8 +153,8 @@ export function Layout() {
                   to={item.to}
                   className={
                     active
-                      ? 'px-4 py-1.5 rounded-full text-sm font-medium bg-foreground text-background shadow-[0_1px_2px_0_rgb(0_0_0/0.12)]'
-                      : 'px-4 py-1.5 rounded-full text-sm font-medium hover:opacity-90 transition-opacity duration-150'
+                      ? 'whitespace-nowrap px-2 min-[1440px]:px-3 2xl:px-4 py-1.5 rounded-full text-[13px] min-[1440px]:text-[13.5px] 2xl:text-sm font-medium bg-foreground text-background shadow-[0_1px_2px_0_rgb(0_0_0/0.12)]'
+                      : 'whitespace-nowrap px-2 min-[1440px]:px-3 2xl:px-4 py-1.5 rounded-full text-[13px] min-[1440px]:text-[13.5px] 2xl:text-sm font-medium hover:opacity-90 transition-opacity duration-150'
                   }
                   style={active ? undefined : { color: 'hsl(var(--foreground) / 0.65)' }}
                 >
@@ -197,7 +197,7 @@ export function Layout() {
 
       {/* Mobile nav dropdown */}
       {mobileMenuOpen && !isAuthEntryRoute ? (
-        <div className="xl:hidden sticky top-[57px] z-40 border-b border-border bg-background/95 backdrop-blur-xl">
+        <div className="xl:hidden sticky top-[88px] sm:top-[92px] md:top-[102px] z-40 border-b border-border bg-background/95 backdrop-blur-xl">
           <nav className={`${APP_FRAME_CLASS_NAME} flex flex-col gap-1 py-3`}>
             {navItems.map((item) => {
               if (item.auth && !user) return null
