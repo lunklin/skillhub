@@ -9,14 +9,9 @@ export const PRESENTATION_CONTENT = {
     "primaryActionLabel": "landing.hero.publishSkill",
     "secondaryActionLabel": "landing.hero.exploreSkills",
     "searchPlaceholder": "landing.hero.searchPlaceholder",
-    "previewTitle": "=Skill Registry",
-    "previewCaption": "landing.experience.demoSkills.caption",
-    "previewPublishTitle": "landing.hero.publishSkill",
-    "previewPublishDescription": "=Web · CLI · Agent",
-    "highlightSelfHosted": "landing.experience.highlights.selfHosted",
-    "highlightGovernance": "landing.experience.highlights.governance",
-    "highlightMultiClient": "landing.experience.highlights.multiClient",
-    "highlightTraceable": "landing.experience.highlights.traceable"
+    "previewTitle": "landing.experience.workExamples.title",
+    "previewCaption": "landing.experience.workExamples.notice",
+    "highlightGovernance": "landing.experience.highlights.governance"
   },
   "curated": {},
   "capabilities": {
@@ -62,8 +57,6 @@ export const PRESENTATION_CONTENT = {
     "eyebrow": "=Enterprise",
     "title": "landing.experience.enterprise.title",
     "description": "landing.experience.enterprise.description",
-    "deploymentTitle": "landing.experience.enterprise.deployment.title",
-    "deploymentDescription": "landing.experience.enterprise.deployment.description",
     "securityTitle": "landing.experience.enterprise.security.title",
     "securityDescription": "landing.experience.enterprise.security.description",
     "rbacTitle": "landing.experience.enterprise.rbac.title",
@@ -71,39 +64,17 @@ export const PRESENTATION_CONTENT = {
     "accessTitle": "landing.experience.enterprise.access.title",
     "accessDescription": "landing.experience.enterprise.access.description",
     "auditTitle": "landing.experience.enterprise.audit.title",
-    "auditDescription": "landing.experience.enterprise.audit.description",
-    "openSourceTitle": "landing.experience.enterprise.openSource.title",
-    "openSourceDescription": "landing.experience.enterprise.openSource.description",
-    "clientLayer": "landing.experience.enterprise.clientLayer",
-    "serviceLayer": "landing.experience.enterprise.serviceLayer",
-    "storageLayer": "landing.experience.enterprise.storageLayer",
-    "networkBoundary": "landing.experience.enterprise.networkBoundary",
-    "registryLabel": "=SkillHub\nRegistry"
-  },
-  "cta": {
-    "title": "landing.experience.cta.title",
-    "description": "landing.experience.cta.description",
-    "primaryActionLabel": "landing.experience.cta.deploy",
-    "secondaryActionLabel": "landing.experience.cta.docs"
+    "auditDescription": "landing.experience.enterprise.audit.description"
   },
   "footer": {
     "description": "layout.footerDescription",
     "copyright": "footer.copyright",
     "productTitle": "footer.product",
-    "developersTitle": "footer.developers",
-    "projectTitle": "footer.project",
     "resourcesTitle": "footer.resources",
     "marketLabel": "footer.marketplace",
     "publishLabel": "footer.publish",
     "consoleLabel": "nav.dashboard",
     "documentationLabel": "footer.docs",
-    "cliPackageLabel": "=CLI",
-    "repositoryLabel": "=GitHub",
-    "licenseLabel": "footer.license",
-    "contributingLabel": "footer.contributing",
-    "changelogLabel": "footer.changelog",
-    "codeOfConductLabel": "footer.codeOfConduct",
-    "communityLabel": "footer.community",
     "privacyLabel": "footer.privacy",
     "termsLabel": "footer.terms"
   }
@@ -134,21 +105,13 @@ export const PRESENTATION_ITEMS = {
   "popular": [],
   "latest": [],
   "enterprise": [
-    "deployment",
     "security",
     "rbac",
     "access",
-    "audit",
-    "openSource"
-  ],
-  "cta": [
-    "primaryAction",
-    "secondaryAction"
+    "audit"
   ],
   "footer": [
     "product",
-    "developers",
-    "project",
     "resources"
   ]
 } as const
@@ -168,7 +131,17 @@ export type PresentationLink = keyof typeof PRESENTATION_LINKS
 export function presentationItemVisible(settings: SitePresentationSettings, section: PresentationSection, item: string): boolean {
   const configured = settings.sections[section].items?.[item]
   if (typeof configured === 'boolean') return configured
-  return section !== 'footer' || !['developers', 'project', 'resources'].includes(item)
+  return section !== 'footer' || item !== 'resources'
+}
+
+export function companyDocumentationUrl(settings: SitePresentationSettings): string {
+  const link = presentationLinkUrl(settings, 'documentation', '')
+  if (!link || link.startsWith('/')) return link
+
+  const { hostname, pathname } = new URL(link)
+  const upstream = hostname === 'iflytek.github.io' ||
+    (hostname === 'github.com' && /^\/iflytek\/skillhub(?:\/|$)/i.test(pathname))
+  return upstream ? '' : link
 }
 
 const hasUnsafeUrlCharacters = (value: string) => Array.from(value).some(character => character === '\\' || character.charCodeAt(0) <= 32 || character.charCodeAt(0) === 127)

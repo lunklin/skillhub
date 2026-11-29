@@ -9,7 +9,7 @@ import { LandingPage } from './landing'
 import { HomePage } from './home'
 
 const state = vi.hoisted((): { settings: SitePresentationSettings | null; search: (params: unknown, enabled: boolean) => void } => ({ settings: null, search: vi.fn() }))
-vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a> }))
+vi.mock('@tanstack/react-router', () => ({ useNavigate: () => vi.fn(), Link: ({ children, className }: { children: React.ReactNode; className?: string }) => <a className={className}>{children}</a> }))
 vi.mock('react-i18next', async (original) => ({ ...await original<typeof import('react-i18next')>(), useTranslation: () => ({ t: (key: string) => key, i18n: { resolvedLanguage: 'zh' } }) }))
 vi.mock('@/shared/hooks/use-site-presentation', async (original) => ({ ...await original<typeof import('@/shared/hooks/use-site-presentation')>(), useSitePresentation: () => ({ settings: state.settings ?? defaultSitePresentation() }) }))
 vi.mock('@/shared/hooks/use-skill-queries', () => ({ useSearchSkills: (params: unknown, enabled = true) => { state.search(params, enabled); return { data: { items: [] }, isLoading: false } } }))
@@ -22,9 +22,14 @@ vi.mock('@/features/skill/skill-card', () => ({ SkillCard: () => <div /> }))
 afterEach(() => { cleanup(); vi.clearAllMocks(); state.settings = null })
 
 describe('configurable original homepage and market boundary', () => {
-  it('preserves the original introduction and live sections by default', () => {
+  it('shows employee scenarios before developer guidance while retaining live sections', () => {
     render(<LandingPage />)
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('landing.experience.heroTitle')
+    const hero = screen.getByRole('heading', { level: 1 }).closest('section')!
+    expect(hero.textContent).toContain('landing.experience.workExamples.sop.title')
+    expect(hero.textContent).toContain('landing.experience.highlights.governance')
+    expect(hero.textContent).not.toMatch(/git-helper|@global|Registry|CLI/)
+    expect(hero.querySelector('a.btn-pill-primary')?.textContent).toContain('landing.hero.exploreSkills')
     expect(screen.getByText('landing-quick-start')).toBeTruthy()
     expect(screen.getByText('home.popularTitle')).toBeTruthy()
     expect(screen.getByText('home.latestTitle')).toBeTruthy()
@@ -61,7 +66,7 @@ describe('configurable original homepage and market boundary', () => {
     state.settings.sections.hero.texts.previewCaption = { zh: '我们的团队工具' }
     render(<LandingPage />)
     expect(screen.getByText('我们的团队工具')).toBeTruthy()
-    expect(screen.getByText('landing.experience.demoSkills.caption')).toBeTruthy()
+    expect(screen.getByText('landing.experience.workExamples.notice')).toBeTruthy()
   })
   it('renders custom text safely and disables hidden sections and requests', () => {
     const settings = defaultSitePresentation()
@@ -103,32 +108,35 @@ describe('configurable original homepage and market boundary', () => {
     expect(screen.getByText('market-quick-start')).toBeTruthy()
     expect(state.search).toHaveBeenLastCalledWith({ sort: 'newest', size: 6, source: 'platform' }, true)
   })
-  it('binds all landing text slots, item switches and shared external links', () => {
+  it('binds active landing slots and keeps legacy promotional settings out of the homepage', () => {
     const settings = defaultSitePresentation()
-    for (const section of ['hero', 'capabilities', 'popular', 'latest', 'enterprise', 'cta'] as const) {
+    for (const section of ['hero', 'capabilities', 'popular', 'latest', 'enterprise'] as const) {
       for (const slot of Object.keys(PRESENTATION_CONTENT[section])) settings.sections[section].texts[slot] = { zh: `${section}-${slot}` }
     }
     settings.links = { repository: 'https://team.example/source', documentation: 'https://team.example/docs' }
+    settings.sections.cta.texts.title = { zh: 'Old project promotion' }
+    settings.sections.enterprise.items = { deployment: true, openSource: true }
+    settings.sections.enterprise.texts.deploymentTitle = { zh: 'Old deployment promotion' }
     state.settings = settings
     const { container } = render(<LandingPage />)
-    for (const section of ['hero', 'capabilities', 'popular', 'latest', 'enterprise', 'cta'] as const) {
+    for (const section of ['hero', 'capabilities', 'popular', 'latest', 'enterprise'] as const) {
       for (const slot of Object.keys(PRESENTATION_CONTENT[section])) {
         if (slot === 'searchPlaceholder') expect(screen.getByPlaceholderText(`${section}-${slot}`)).toBeTruthy()
         else expect(container.textContent).toContain(`${section}-${slot}`)
       }
     }
-    expect(container.querySelector('a[href="https://team.example/source"]')).toBeTruthy()
-    expect(container.querySelector('a[href="https://team.example/docs"]')).toBeTruthy()
+    expect(container.querySelector('a[href="https://team.example/source"]')).toBeNull()
+    expect(screen.queryByText('Old project promotion')).toBeNull()
+    expect(screen.queryByText('Old deployment promotion')).toBeNull()
     cleanup()
-    for (const section of ['hero', 'capabilities', 'enterprise', 'cta'] as const) {
+    for (const section of ['hero', 'capabilities', 'enterprise'] as const) {
       settings.sections[section].items = Object.fromEntries(PRESENTATION_ITEMS[section].map(item => [item, false]))
     }
     render(<LandingPage />)
     expect(screen.queryByText('hero-previewTitle')).toBeNull()
     expect(screen.queryByText('hero-primaryActionLabel')).toBeNull()
-    expect(screen.queryByText('hero-highlightSelfHosted')).toBeNull()
+    expect(screen.queryByText('hero-highlightGovernance')).toBeNull()
     expect(screen.queryByText('capabilities-secureTitle')).toBeNull()
-    expect(screen.queryByText('enterprise-deploymentTitle')).toBeNull()
-    expect(screen.queryByText('cta-primaryActionLabel')).toBeNull()
+    expect(screen.queryByText('enterprise-securityTitle')).toBeNull()
   })
 })

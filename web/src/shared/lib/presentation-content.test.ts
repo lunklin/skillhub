@@ -4,12 +4,11 @@ import ko from '@/i18n/locales/ko.json'
 import ru from '@/i18n/locales/ru.json'
 import { describe, expect, it, vi } from 'vitest'
 import { defaultSitePresentation, presentationText } from '@/shared/hooks/use-site-presentation'
-import { PRESENTATION_CONTENT, presentationItemVisible, presentationLinkUrl } from './presentation-content'
+import { companyDocumentationUrl, PRESENTATION_CONTENT, presentationItemVisible, presentationLinkUrl } from './presentation-content'
 vi.mock('./base-path', () => ({ BASE_PATH: '/skillhub/', withBasePath: (value: string) => `/skillhub${value}` }))
 
 describe('presentation allowlist and safe links', () => {
-  it('contains the frozen 88 text slots and defaults absent items to visible', () => {
-    expect(Object.values(PRESENTATION_CONTENT).reduce<number>((sum, section) => sum + Object.keys(section).length, 0)).toBe(88)
+  it('defaults absent optional homepage items to visible', () => {
     const value = defaultSitePresentation()
     expect(presentationItemVisible(value, 'hero', 'preview')).toBe(true)
     value.sections.hero.items = null
@@ -19,7 +18,7 @@ describe('presentation allowlist and safe links', () => {
     value.sections.hero.items.preview = false
     expect(presentationItemVisible(value, 'hero', 'preview')).toBe(false)
   })
-  it('has translated fallback copy and editor labels for all 88 slots in four languages', () => {
+  it('has translated fallback copy and editor labels for active slots in four languages', () => {
     for (const locale of [zh, en, ko, ru]) {
       const lookup = (key: string): string => {
         const value: unknown = key.split('.').reduce<unknown>((node, segment) => typeof node === 'object' && node !== null ? Reflect.get(node, segment) : undefined, locale)
@@ -37,13 +36,23 @@ describe('presentation allowlist and safe links', () => {
       }
     }
   })
-  it('uses locale, English, then default copy and replaces only a display brand name', () => {
+  it('uses locale, English, then default copy', () => {
     const value = defaultSitePresentation()
     value.sections.hero.texts.title = { zh: ' 中文 ', en: 'English' }
     expect(presentationText(value, 'hero', 'title', 'zh-CN', key => key)).toBe('中文')
     expect(presentationText(value, 'hero', 'title', 'ru', key => key)).toBe('English')
-    value.siteName = 'Team Registry'
-    expect(presentationText(value, 'enterprise', 'registryLabel', 'en', key => key)).toBe('Team Registry\nRegistry')
+    value.sections.hero.texts.title = {}
+    expect(presentationText(value, 'hero', 'title', 'en', key => key)).toBe('landing.experience.heroTitle')
+  })
+  it('shows only explicitly configured company documentation in the footer', () => {
+    const value = defaultSitePresentation()
+    expect(companyDocumentationUrl(value)).toBe('')
+    for (const url of ['https://iflytek.github.io/skillhub/', 'https://github.com/iflytek/skillhub/tree/main/docs', 'javascript:alert(1)']) {
+      value.links.documentation = url
+      expect(companyDocumentationUrl(value)).toBe('')
+    }
+    value.links.documentation = '/guide'
+    expect(companyDocumentationUrl(value)).toBe('/skillhub/guide')
   })
   it('resolves root-relative frontend links and rejects executable or credentialed URLs', () => {
     const value = defaultSitePresentation()
