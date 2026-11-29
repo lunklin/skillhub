@@ -1,6 +1,6 @@
-# CHEERY footer
+# Cheery site branding
 
-Source: [GitHub #1](https://github.com/lunklin/skillhub/issues/1), CHEE-331 / CHEE-332.
+Sources: [GitHub #1](https://github.com/lunklin/skillhub/issues/1) (CHEE-331 / CHEE-332) and [GitHub #5](https://github.com/lunklin/skillhub/issues/5).
 
 ## Verified identity
 
@@ -14,11 +14,11 @@ Verified on 2026-11-24 from the [official homepage](http://www.gzcheery.com.cn/)
 
 ## Presentation compatibility
 
-All pages using `Layout` receive the same corporate footer. Authentication entry routes still omit it. `footer.enabled = false` continues to hide the whole footer.
+The shared header defaults to the company logo and **Cheery SkillHub 長霖能力中心**. Explicit site name and logo settings still override those defaults. Split authentication pages retain their own layout.
 
-The existing `sections.footer.items` booleans remain authoritative. Missing/null `developers`, `project` and `resources` now default to hidden; an explicit `true` still restores each group for installations that opted in. `product` and all other sections keep their previous defaults. No backend settings or stored data are changed.
+The shared corporate footer stays hidden on authentication entry routes or when `footer.enabled = false`. The product column can show a configured company guide. Privacy and terms remain in the resources column when enabled and in the bottom row otherwise. Upstream project and license links are no longer rendered, even if older settings enabled them. The software is still licensed under **Apache-2.0** (`LICENSE`).
 
-When `project` is hidden, the existing configured license link moves to the bottom row; when `resources` is hidden, privacy and terms move there. Labels and legal URLs still use presentation overrides. The repository's actual license is **Apache-2.0** (`LICENSE`); retain its attribution rather than relabeling it MIT. Header/product branding and homepage content remain configurable separately from the fixed company identity in the footer.
+The homepage leads with employee skill discovery and labeled workplace examples. The upstream source CTA and deployment and open-source promotion cards are retired. Existing presentation data remains compatible with the API; retired settings are ignored by the frontend.
 
 ## Isolated local preview
 
