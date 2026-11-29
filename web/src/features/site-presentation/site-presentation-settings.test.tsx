@@ -41,13 +41,13 @@ function preservedSettings(): SitePresentationSettings {
 describe('site presentation settings', () => {
   it('uses compact identity and homepage groups, with no permanent preview column', async () => {
     await setup()
-    expect(screen.getAllByRole('textbox')).toHaveLength(3)
+    expect(screen.getAllByRole('textbox')).toHaveLength(2)
     expect(screen.queryByRole('switch')).toBeNull()
     expect(document.querySelectorAll('input[type="file"]')).toHaveLength(2)
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(screen.queryByTestId('live-homepage-preview')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'sitePresentation.tabs.home' }))
-    expect(screen.getAllByRole('switch')).toHaveLength(9)
+    expect(screen.getAllByRole('switch')).toHaveLength(8)
     expect(screen.getAllByRole('combobox')).toHaveLength(1)
     expect(screen.getByRole('switch', { name: 'sitePresentation.regions.curated' }).getAttribute('aria-checked')).toBe('true')
     expect(state.blocker.mock.lastCall?.[0].shouldBlockFn()).toBe(false)
@@ -137,7 +137,7 @@ describe('site presentation settings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'sitePresentation.save' }))
     const sections = Object.fromEntries(Object.entries(settings.sections).map(([id, config]) => [id, { ...config, enabled: true }]))
     sections.hero = { ...sections.hero, texts: { badge: { en: 'Preserve badge' } } }
-    await waitFor(() => expect(sitePresentationApi.update).toHaveBeenCalledWith({ settings: { ...settings, siteName: null, logoUrl: null, faviconUrl: null, sections, links: { cliPackage: 'https://team.example/cli', community: '/community' } }, version: 7 }))
+    await waitFor(() => expect(sitePresentationApi.update).toHaveBeenCalledWith({ settings: { ...settings, siteName: null, logoUrl: null, faviconUrl: null, sections, links: { repository: 'https://team.example/source', cliPackage: 'https://team.example/cli', community: '/community' } }, version: 7 }))
   })
 
   it('retains entered content on a failed save', async () => {

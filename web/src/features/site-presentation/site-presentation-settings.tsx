@@ -16,7 +16,8 @@ import { Textarea } from '@/shared/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { ConfirmDialog } from '@/shared/components/confirm-dialog'
 import { withBasePath } from '@/shared/lib/base-path'
-import { PRESENTATION_CONTENT, PRESENTATION_LINKS, type PresentationSection } from '@/shared/lib/presentation-content'
+import { PRESENTATION_CONTENT, type PresentationSection } from '@/shared/lib/presentation-content'
+import { CHEERY_SITE_NAME } from '@/shared/components/site-header-brand'
 
 const ADMIN_QUERY_KEY = ['system-config', 'presentation'] as const
 const LOCALES = ['zh', 'en', 'ko', 'ru'] as const
@@ -113,7 +114,6 @@ export function SitePresentationSettingsPanel({ onDirtyChange, onBusyChange }: {
     sections.hero = { ...sections.hero, texts }
     const links = { ...value.links }
     delete links.documentation
-    delete links.repository
     edit({ siteName: defaults.siteName, logoUrl: defaults.logoUrl, faviconUrl: defaults.faviconUrl, sections, links })
     setResetOpen(false)
   }
@@ -150,12 +150,15 @@ export function SitePresentationSettingsPanel({ onDirtyChange, onBusyChange }: {
         <fieldset disabled={busy} className="min-w-0 space-y-6">
           <div hidden={tab !== 'identity'} className="space-y-6">
             <SettingsSection title={t('sitePresentation.brandTitle')} help={t('sitePresentation.brandHelp')}>
-              <div className="space-y-2"><Label htmlFor="presentation-name">{t('sitePresentation.siteName')}</Label><Input id="presentation-name" maxLength={80} value={value.siteName ?? ''} placeholder="SkillHub" onChange={(event) => edit({ siteName: event.target.value || null })} /><p className="text-xs text-muted-foreground">{t('sitePresentation.defaultHelp')}</p></div>
+              <div className="space-y-2"><Label htmlFor="presentation-name">{t('sitePresentation.siteName')}</Label><Input id="presentation-name" maxLength={80} value={value.siteName ?? ''} placeholder={CHEERY_SITE_NAME} onChange={(event) => edit({ siteName: event.target.value || null })} /><p className="text-xs text-muted-foreground">{t('sitePresentation.defaultHelp')}</p></div>
               <div className="grid gap-5 sm:grid-cols-2"><AssetUpload name="logoUrl" value={value.logoUrl} disabled={busy} onBusy={setUploading} onChange={(logoUrl) => edit({ logoUrl })} /><AssetUpload name="faviconUrl" value={value.faviconUrl} disabled={busy} onBusy={setUploading} onChange={(faviconUrl) => edit({ faviconUrl })} /></div>
               <p className="text-xs leading-relaxed text-muted-foreground">{t('sitePresentation.assetHelp')}</p>
             </SettingsSection>
             <SettingsSection title={t('sitePresentation.commonLinksTitle')} help={t('sitePresentation.commonLinksHelp')}>
-              <div className="grid min-w-0 gap-4 sm:grid-cols-2">{(['documentation', 'repository'] as const).map(slot => <div key={slot} className="min-w-0 space-y-2"><Label htmlFor={`presentation-link-${slot}`}>{t(`sitePresentation.linkLabels.${slot}`)}</Label><Input id={`presentation-link-${slot}`} maxLength={2048} placeholder={PRESENTATION_LINKS[slot]} value={value.links[slot] ?? ''} onChange={(event) => edit({ links: { ...value.links, [slot]: event.target.value } })} /></div>)}</div>
+              <div className="min-w-0 space-y-2">
+                <Label htmlFor="presentation-link-documentation">{t('sitePresentation.linkLabels.documentation')}</Label>
+                <Input id="presentation-link-documentation" maxLength={2048} value={value.links.documentation ?? ''} onChange={(event) => edit({ links: { ...value.links, documentation: event.target.value } })} />
+              </div>
             </SettingsSection>
           </div>
           <div hidden={tab !== 'home'} className="space-y-6">

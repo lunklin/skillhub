@@ -243,9 +243,16 @@
       }
     },
     "experience": {
-      "heroBadge": "에이전트 스킬 관리 플랫폼",
-      "heroTitle": "팀의 전문 지식을 에이전트가 활용할 수 있는 스킬로 만드세요",
-      "heroDescription": "개인의 AI 활용 노하우를 조직 전체에서 재사용하고 관리하고 신뢰할 수 있도록 하세요.",
+      "heroBadge": "Cheery 임직원 스킬 허브",
+      "heroTitle": "업무에 필요한 스킬을 찾아보세요",
+      "heroDescription": "부서에서 공유한 스킬과 표준 운영 절차, 자주 사용하는 업무 흐름을 찾아 일상 업무에 활용하세요.",
+      "workExamples": {
+        "title": "일상 업무 예시",
+        "notice": "사용 사례를 보여 주는 예시이며, 게시된 스킬이 아닙니다.",
+        "sop": { "title": "표준 운영 절차 찾기", "description": "부서의 표준 운영 절차와 지침을 찾아보세요." },
+        "meetingNotes": { "title": "회의록 정리", "description": "결정 사항, 할 일, 담당자를 정리하세요." },
+        "workflow": { "title": "업무 절차 안내", "description": "자주 사용하는 내부 절차의 단계와 필요한 자료를 확인하세요." }
+      },
       "browseAll": "전체 보기",
       "marketplace": "마켓플레이스",
       "latest": "최신",
@@ -258,7 +265,7 @@
       },
       "highlights": {
         "selfHosted": "자체 호스팅 레지스트리",
-        "governance": "검토 및 거버넌스",
+        "governance": "스킬 게시를 검토하고, 접근 권한을 관리하며, 버전 변경을 추적할 수 있습니다.",
         "multiClient": "에이전트, CLI, 웹 접근",
         "traceable": "추적 가능한 버전"
       },
@@ -269,7 +276,7 @@
       },
       "enterprise": {
         "title": "팀과 기업을 위한 설계",
-        "description": "자체 호스팅, 접근 제어, 검토 워크플로, 감사 기능을 하나의 레지스트리에서 제공합니다.",
+        "description": "접근 제어, 검토 절차와 감사 기록으로 팀 스킬을 공유하고 관리하세요.",
         "clientLayer": "클라이언트",
         "serviceLayer": "서비스",
         "storageLayer": "스토리지",
@@ -2743,7 +2750,7 @@
     "community": "커뮤니티",
     "privacy": "개인정보처리방침",
     "terms": "이용약관",
-    "copyright": "© 2026 SkillHub. Apache-2.0."
+    "copyright": "© 2026 SkillHub."
   },
   "publish": {
     "packageFormatHint": "ZIP 최상위 경로에 SKILL.md가 있어야 합니다",
@@ -4419,7 +4426,7 @@
     },
     "siteInformation": "사이트 정보",
     "siteInformationHelp": "이름, 이미지 및 주요 링크를 설정합니다.",
-    "commonLinksHelp": "비워 두면 기존 링크를 사용합니다. 전체 URL 또는 /guide 같은 사이트 경로를 입력하세요.",
+    "commonLinksHelp": "회사 사용 안내의 URL 또는 /guide 같은 사이트 경로를 입력하세요. 비워 두면 링크가 표시되지 않습니다.",
     "introductionTitle": "홈페이지 소개",
     "introductionHelp": "홈페이지 상단의 제목과 설명을 수정합니다. 비워 두면 기존 문구를 사용합니다.",
     "introductionHeading": "제목",

@@ -3,20 +3,16 @@ import { useTranslation } from 'react-i18next'
 import { normalizeSearchQuery } from '@/shared/lib/search-query'
 import {
   ArrowRight,
-  CheckCircle2,
-  Clock3,
   GitBranch,
   Lock,
   Monitor,
   PackageOpen,
   Search as SearchIcon,
-  Server,
   Settings,
   Shield,
   Terminal,
   Users,
 } from 'lucide-react'
-import { BrandMark } from '@/shared/components/brand-mark'
 import { LandingQuickStartSection } from '@/shared/components/landing-quick-start'
 import { HomepageRecommendations } from '@/features/recommendation/recommendation-preview'
 import { SkillCard } from '@/features/skill/skill-card'
@@ -25,57 +21,21 @@ import { useSearchSkills } from '@/shared/hooks/use-skill-queries'
 import { useInView } from '@/shared/hooks/use-in-view'
 import { Button } from '@/shared/ui/button'
 import { useSitePresentation, presentationText } from '@/shared/hooks/use-site-presentation'
-import { presentationItemVisible, presentationLinkUrl } from '@/shared/lib/presentation-content'
+import { presentationItemVisible } from '@/shared/lib/presentation-content'
 import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 
-interface HeroSkillItem {
-  name: string
-  namespace: string
-  summaryKey: string
-  version: string
-  badgeClassName: string
-  statusClassName: string
-}
-
-const HERO_SKILLS: HeroSkillItem[] = [
-  {
-    name: 'weather',
-    namespace: 'global',
-    summaryKey: 'landing.experience.demoSkills.weather',
-    version: '1.3.0',
-    badgeClassName: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300',
-    statusClassName: 'bg-emerald-500',
-  },
-  {
-    name: 'git-helper',
-    namespace: 'devtools',
-    summaryKey: 'landing.experience.demoSkills.gitHelper',
-    version: '2.1.0',
-    badgeClassName: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
-    statusClassName: 'bg-emerald-500',
-  },
-  {
-    name: 'diagram-maker',
-    namespace: 'global',
-    summaryKey: 'landing.experience.demoSkills.diagramMaker',
-    version: '0.9.2',
-    badgeClassName: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',
-    statusClassName: 'bg-amber-500',
-  },
-  {
-    name: 'code-reviewer',
-    namespace: 'devtools',
-    summaryKey: 'landing.experience.demoSkills.codeReviewer',
-    version: '1.5.0',
-    badgeClassName: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300',
-    statusClassName: 'bg-emerald-500',
-  },
-]
+const HERO_SKILLS = [
+  { id: 'sop', icon: PackageOpen },
+  { id: 'meetingNotes', icon: Users },
+  { id: 'workflow', icon: Settings },
+] as const
 
 function HeroBrowserMockup({ onSearch }: { onSearch: (query: string) => void }) {
   const { t, i18n } = useTranslation()
   const { settings } = useSitePresentation()
   const text = (section: Parameters<typeof presentationText>[1], slot: string) => presentationText(settings, section, slot, i18n.resolvedLanguage, t)
+  const exampleNotice = t('landing.experience.workExamples.notice')
+  const previewCaption = text('hero', 'previewCaption')
 
   return (
     <div className="relative mt-8 lg:mt-0">
@@ -92,7 +52,7 @@ function HeroBrowserMockup({ onSearch }: { onSearch: (query: string) => void }) 
           </span>
         </div>
 
-        <div className="flex min-h-[360px] flex-col p-5">
+        <div className="flex flex-col p-5">
           <div className="mb-4 flex items-center gap-2 rounded-lg border border-border/70 bg-secondary/70 px-3 py-2 transition-colors focus-within:border-ring focus-within:bg-background">
             <SearchIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" strokeWidth={1.5} />
             <input data-analytics-id="discovery.query.enter"
@@ -108,34 +68,23 @@ function HeroBrowserMockup({ onSearch }: { onSearch: (query: string) => void }) 
             />
           </div>
 
-          <div className="space-y-2">
-            {HERO_SKILLS.map((skill) => (
-              <button data-analytics-id="discovery.suggestion.search"
-                key={skill.name}
-                type="button"
-                className="group flex w-full items-center gap-3 rounded-lg border border-border/70 bg-background p-3 text-left transition-[transform,border-color,background-color,box-shadow] duration-150 hover:-translate-y-px hover:border-border hover:bg-secondary/60 hover:shadow-sm active:translate-y-0 active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none"
-                onClick={() => onSearch(skill.name)}
-              >
-                <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-xs font-bold ${skill.badgeClassName}`}>
-                  {skill.name.slice(0, 1).toUpperCase()}
+          <p className="mb-2 text-xs text-muted-foreground">{exampleNotice}</p>
+          <ul className="space-y-2">
+            {HERO_SKILLS.map(({ id, icon: Icon }) => (
+              <li key={id} className="flex items-center gap-3 rounded-lg border border-border/70 bg-background p-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
+                  <Icon className="h-4 w-4" aria-hidden />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-semibold text-foreground">{skill.name}</span>
-                    <span className="font-mono text-xs text-muted-foreground">@{skill.namespace}</span>
-                  </span>
-                  <span className="block truncate text-xs text-muted-foreground">{t(skill.summaryKey)}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-foreground">{t(`landing.experience.workExamples.${id}.title`)}</span>
+                  <span className="block text-xs text-muted-foreground">{t(`landing.experience.workExamples.${id}.description`)}</span>
                 </span>
-                <span className="flex-shrink-0 text-right">
-                  <span className={`mb-1 inline-block h-2 w-2 rounded-full ${skill.statusClassName}`} />
-                  <span className="block font-mono text-xs text-muted-foreground">v{skill.version}</span>
-                </span>
-              </button>
+              </li>
             ))}
-          </div>
+          </ul>
 
-          <div className="mt-auto flex items-center justify-between border-t border-border/70 pt-3">
-            <span className="text-xs text-muted-foreground">{text('hero', 'previewCaption')}</span>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3">
+            {previewCaption !== exampleNotice && <span className="text-xs text-muted-foreground">{previewCaption}</span>}
             <Link data-analytics-id="navigation.skills.open"
               to="/search"
               search={{ q: '', sort: 'relevance', page: 0, starredOnly: false }}
@@ -144,15 +93,6 @@ function HeroBrowserMockup({ onSearch }: { onSearch: (query: string) => void }) 
               {t('landing.experience.browseAll')} <ArrowRight className="h-3 w-3" />
             </Link>
           </div>
-          {text('hero', 'previewCaption') !== t('landing.experience.demoSkills.caption') && <p className="mt-2 text-xs text-muted-foreground">{t('landing.experience.demoSkills.caption')}</p>}
-        </div>
-      </div>
-
-      <div className="absolute -bottom-3 -right-3 hidden items-center gap-3 rounded-xl border border-border/70 bg-background p-3 shadow-lg sm:flex">
-        <BrandMark className="h-9 w-9 rounded-lg bg-background ring-1 ring-border/70" />
-        <div>
-          <div className="text-sm font-semibold text-foreground">{text('hero', 'previewPublishTitle')}</div>
-          <div className="text-xs text-muted-foreground">{text('hero', 'previewPublishDescription')}</div>
         </div>
       </div>
     </div>
@@ -174,45 +114,6 @@ function EnterpriseSection() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {presentationItemVisible(settings, 'enterprise', 'deployment') && <div className="md:col-span-2 md:row-span-2 flex flex-col rounded-xl border border-border/70 bg-card p-6 shadow-[var(--shadow-card)]">
-            <div className="mb-3 flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-neutral-900 text-white">
-                <Server className="h-4 w-4" />
-              </div>
-              <h3 className="font-semibold text-foreground">{text('enterprise', 'deploymentTitle')}</h3>
-            </div>
-            <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-              {text('enterprise', 'deploymentDescription')}
-            </p>
-            <div className="flex-1 rounded-lg border border-border/70 bg-secondary/50 p-4">
-              <div className="mb-3 flex flex-col items-stretch justify-between gap-2 sm:flex-row sm:items-center">
-                <div className="flex flex-col gap-1.5 sm:flex-shrink-0">
-                  <div className="mb-0.5 text-center text-[10px] text-muted-foreground">{text('enterprise', 'clientLayer')}</div>
-                  <div className="rounded-md border border-border/70 bg-background px-3 py-1.5 text-center text-[11px] font-medium text-muted-foreground">Agent</div>
-                  <div className="rounded-md border border-border/70 bg-background px-3 py-1.5 text-center text-[11px] font-medium text-muted-foreground">CLI</div>
-                  <div className="rounded-md border border-border/70 bg-background px-3 py-1.5 text-center text-[11px] font-medium text-muted-foreground">Web</div>
-                </div>
-                <div className="flex h-8 items-center justify-center sm:h-auto sm:min-w-0 sm:flex-1">
-                  <svg className="h-4 w-16 rotate-90 text-border sm:w-full sm:max-w-16 sm:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 64 16"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" strokeDasharray="3 3" d="M0 8h54" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M50 4l6 4-6 4" /></svg>
-                </div>
-                <div className="flex flex-col items-center sm:flex-shrink-0">
-                  <div className="mb-0.5 text-center text-[10px] text-muted-foreground">{text('enterprise', 'serviceLayer')}</div>
-                  <div className="rounded-lg bg-neutral-900 px-3.5 py-3 text-center text-xs font-semibold leading-tight text-white">{text('enterprise', 'registryLabel').split('\n').map((line, index) => <span key={index} className="block [overflow-wrap:anywhere]">{line}</span>)}</div>
-                </div>
-                <div className="flex h-8 items-center justify-center sm:h-auto sm:min-w-0 sm:flex-1">
-                  <svg className="h-4 w-16 rotate-90 text-border sm:w-full sm:max-w-16 sm:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 64 16"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" strokeDasharray="3 3" d="M0 8h54" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M50 4l6 4-6 4" /></svg>
-                </div>
-                <div className="flex flex-col gap-1.5 sm:flex-shrink-0">
-                  <div className="mb-0.5 text-center text-[10px] text-muted-foreground">{text('enterprise', 'storageLayer')}</div>
-                  <div className="rounded-md border border-border/70 bg-background px-3 py-1.5 text-center text-[11px] font-medium text-muted-foreground">PostgreSQL</div>
-                  <div className="rounded-md border border-border/70 bg-background px-3 py-1.5 text-center text-[11px] font-medium text-muted-foreground">Redis</div>
-                  <div className="rounded-md border border-border/70 bg-background px-3 py-1.5 text-center text-[11px] font-medium text-muted-foreground">MinIO / S3</div>
-                </div>
-              </div>
-              <div className="border-t border-dashed border-border/70 pt-2.5 text-center text-[10px] text-muted-foreground">{text('enterprise', 'networkBoundary')}</div>
-            </div>
-          </div>}
-
           {presentationItemVisible(settings, 'enterprise', 'security') && <div className="rounded-xl border border-border/70 bg-card p-5 shadow-[var(--shadow-card)]">
             <div className="mb-2 flex items-center gap-3">
               <Shield className="h-5 w-5 text-foreground" />
@@ -243,14 +144,6 @@ function EnterpriseSection() {
               <h3 className="text-sm font-semibold text-foreground">{text('enterprise', 'auditTitle')}</h3>
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">{text('enterprise', 'auditDescription')}</p>
-          </div>}
-
-          {presentationItemVisible(settings, 'enterprise', 'openSource') && <div className="rounded-xl border border-border/70 bg-card p-5 shadow-[var(--shadow-card)]">
-            <div className="mb-2 flex items-center gap-3">
-              <GitBranch className="h-5 w-5 text-foreground" />
-              <h3 className="text-sm font-semibold text-foreground">{text('enterprise', 'openSourceTitle')}</h3>
-            </div>
-            <p className="text-sm leading-relaxed text-muted-foreground">{text('enterprise', 'openSourceDescription')}</p>
           </div>}
         </div>
       </div>
@@ -349,13 +242,6 @@ function LandingIntroduction() {
     ? 'md:grid-cols-1 lg:grid-cols-1'
     : [2, 4].includes(visibleFeatures.length) ? 'md:grid-cols-2 lg:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'
 
-  const heroHighlights = [
-    { icon: <PackageOpen className="h-4 w-4" strokeWidth={1.5} />, label: text('hero', 'highlightSelfHosted') },
-    { icon: <Shield className="h-4 w-4" strokeWidth={1.5} />, label: text('hero', 'highlightGovernance') },
-    { icon: <Terminal className="h-4 w-4" strokeWidth={1.5} />, label: text('hero', 'highlightMultiClient') },
-    { icon: <Clock3 className="h-4 w-4" strokeWidth={1.5} />, label: text('hero', 'highlightTraceable') },
-  ]
-
   const popularTitle = text('popular', 'title')
   const popularDescription = text('popular', 'description')
   const latestTitle = text('latest', 'title')
@@ -363,7 +249,7 @@ function LandingIntroduction() {
 
   return (
     <>
-      {settings.sections.hero.enabled && <main ref={heroView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full overflow-hidden py-16 scroll-fade-up${heroView.inView ? ' in-view' : ''} md:py-20`}>
+      {settings.sections.hero.enabled && <section ref={heroView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full overflow-hidden py-16 scroll-fade-up${heroView.inView ? ' in-view' : ''} md:py-20`}>
         <div className="absolute inset-0 -z-10">
           <div className="absolute left-1/2 top-0 h-[400px] w-[900px] -translate-x-1/2 rounded-full bg-secondary blur-3xl" />
         </div>
@@ -383,31 +269,27 @@ function LandingIntroduction() {
             </p>
 
             <div className="mb-8 flex flex-wrap gap-3">
-              {presentationItemVisible(settings, 'hero', 'primaryAction') && <Link data-analytics-id="skill.publish.open" to="/dashboard/publish" className="btn-pill btn-pill-primary">
-                {text('hero', 'primaryActionLabel')}
-              </Link>}
               {presentationItemVisible(settings, 'hero', 'secondaryAction') && <Link data-analytics-id="navigation.skills.open"
                 to="/search"
                 search={{ q: '', sort: 'relevance', page: 0, starredOnly: false }}
-                className="group btn-pill btn-pill-outline inline-flex items-center gap-2"
+                className="group btn-pill btn-pill-primary inline-flex items-center gap-2"
               >
                 {text('hero', 'secondaryActionLabel')} <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transform-none" />
               </Link>}
+              {presentationItemVisible(settings, 'hero', 'primaryAction') && <Link data-analytics-id="skill.publish.open" to="/dashboard/publish" className="btn-pill btn-pill-outline">
+                {text('hero', 'primaryActionLabel')}
+              </Link>}
             </div>
 
-            {presentationItemVisible(settings, 'hero', 'highlights') && <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              {heroHighlights.map((item) => (
-                <div key={item.label} className="flex items-center gap-2">
-                  <span className="text-muted-foreground">{item.icon}</span>
-                  <span>{item.label}</span>
-                </div>
-              ))}
-            </div>}
+            {presentationItemVisible(settings, 'hero', 'highlights') && <p className="flex items-start gap-2 text-sm text-muted-foreground">
+              <Shield className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              <span>{text('hero', 'highlightGovernance')}</span>
+            </p>}
           </div>
 
           {presentationItemVisible(settings, 'hero', 'preview') && <HeroBrowserMockup onSearch={handleSearch} />}
         </div>
-      </main>}
+      </section>}
 
       {settings.sections.hero.enabled && <div className={APP_FRAME_CLASS_NAME}><div className="h-px bg-border/70" /></div>}
 
@@ -506,21 +388,6 @@ function LandingIntroduction() {
       {settings.sections.enterprise.enabled && <div ref={enterpriseView.ref} className={`scroll-fade-up${enterpriseView.inView ? ' in-view' : ''}`}>
         <EnterpriseSection />
       </div>}
-
-      {settings.sections.cta.enabled && <section className="[overflow-wrap:anywhere] relative z-10 w-full border-t border-border/70 bg-background py-16 text-center md:py-20">
-        <div className={APP_FRAME_CLASS_NAME}>
-          <h2 className="mb-3 text-2xl font-medium tracking-tight text-foreground md:text-3xl">{text('cta', 'title')}</h2>
-          <p className="mb-8 text-muted-foreground">{text('cta', 'description')}</p>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {presentationItemVisible(settings, 'cta', 'primaryAction') && <a data-analytics-id="navigation.repository.open" href={presentationLinkUrl(settings, 'repository')} target="_blank" rel="noreferrer" className="btn-pill btn-pill-primary">
-              {text('cta', 'primaryActionLabel')}
-            </a>}
-            {presentationItemVisible(settings, 'cta', 'secondaryAction') && <a data-analytics-id="navigation.documentation.open" href={presentationLinkUrl(settings, 'documentation')} target="_blank" rel="noreferrer" className="group btn-pill btn-pill-outline inline-flex items-center gap-2">
-              {text('cta', 'secondaryActionLabel')} <CheckCircle2 className="h-4 w-4" />
-            </a>}
-          </div>
-        </div>
-      </section>}
     </>
   )
 }

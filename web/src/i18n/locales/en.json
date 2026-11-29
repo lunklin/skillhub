@@ -253,9 +253,16 @@
       }
     },
     "experience": {
-      "heroBadge": "Agent skill management platform",
-      "heroTitle": "Turn team expertise into Agent-ready skills",
-      "heroDescription": "Make individual AI know-how reusable, manageable, and trusted across the organization.",
+      "heroBadge": "Cheery employee skills hub",
+      "heroTitle": "Find the skills you need for work",
+      "heroDescription": "Explore skills shared by departments, look up SOPs and common workflows, and put team know-how to use in your daily work.",
+      "workExamples": {
+        "title": "Everyday work examples",
+        "notice": "These examples illustrate use cases and are not published skills.",
+        "sop": { "title": "Look up an SOP", "description": "Find a department’s standard operating procedures and guidelines." },
+        "meetingNotes": { "title": "Organize meeting notes", "description": "Summarize decisions, action items, and owners." },
+        "workflow": { "title": "Follow a workflow", "description": "See the steps and materials needed for common internal processes." }
+      },
       "browseAll": "Browse all",
       "marketplace": "Marketplace",
       "latest": "Latest",
@@ -268,7 +275,7 @@
       },
       "highlights": {
         "selfHosted": "Self-hosted registry",
-        "governance": "Review and governance",
+        "governance": "Teams can review skill releases, manage access, and trace version changes.",
         "multiClient": "Agent, CLI, and Web access",
         "traceable": "Traceable versions"
       },
@@ -279,7 +286,7 @@
       },
       "enterprise": {
         "title": "Built for teams and enterprises",
-        "description": "Self-hosting, access control, review workflows, and auditability in one registry.",
+        "description": "Share and manage team skills with access controls, review workflows, and audit records.",
         "clientLayer": "Clients",
         "serviceLayer": "Service",
         "storageLayer": "Storage",
@@ -2756,7 +2763,7 @@
     "community": "Community",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
-    "copyright": "© 2026 SkillHub. Apache-2.0."
+    "copyright": "© 2026 SkillHub."
   },
   "publish": {
     "packageFormatHint": "The ZIP root must contain SKILL.md",
@@ -4432,7 +4439,7 @@
     },
     "siteInformation": "Site information",
     "siteInformationHelp": "Set the name, images and main links.",
-    "commonLinksHelp": "Leave blank to use the original link. Enter a full URL or a site path such as /guide.",
+    "commonLinksHelp": "Enter a URL or site path such as /guide for your company’s help documentation. Leave blank to hide the link.",
     "introductionTitle": "Homepage introduction",
     "introductionHelp": "Edit the heading and description at the top of the homepage. Leave blank to use the original text.",
     "introductionHeading": "Heading",

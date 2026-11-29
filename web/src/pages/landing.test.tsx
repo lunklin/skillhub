@@ -81,10 +81,10 @@ describe('LandingPage', () => {
     expect(typeof LandingPage).toBe('function')
   })
 
-  it('renders the brand name in the hero section', () => {
+  it('renders the employee introduction and labeled work examples', () => {
     const html = renderToStaticMarkup(<LandingPage />)
 
-    expect(html).toContain('SkillHub')
+    expect(html).toContain('landing.experience.workExamples.notice')
     expect(html).toContain('landing.experience.heroTitle')
   })
 })

@@ -253,9 +253,16 @@
       }
     },
     "experience": {
-      "heroBadge": "Agent 技能管理平台",
-      "heroTitle": "把团队的专业能力，沉淀成 Agent 可用的技能",
-      "heroDescription": "让 AI 能力从个人经验变成可复用、可管理、可信赖的组织资产。",
+      "heroBadge": "长霖员工技能入口",
+      "heroTitle": "在这里找到工作需要的技能",
+      "heroDescription": "浏览各部门分享的技能，查找 SOP 和常用流程，把团队经验用到日常工作中。",
+      "workExamples": {
+        "title": "日常工作场景",
+        "notice": "以下为使用情境示例，不代表已上架的技能。",
+        "sop": { "title": "SOP 查询", "description": "找到部门的标准作业流程和操作规范。" },
+        "meetingNotes": { "title": "会议纪要整理", "description": "汇总会议决议、待办事项与负责人。" },
+        "workflow": { "title": "流程指引", "description": "了解常用内部流程的步骤和所需资料。" }
+      },
       "browseAll": "浏览全部",
       "marketplace": "技能市场",
       "latest": "最新发布",
@@ -268,7 +275,7 @@
       },
       "highlights": {
         "selfHosted": "自托管 Registry",
-        "governance": "治理中心",
+        "governance": "团队可审核技能发布、管理使用权限，并追溯版本变更。",
         "multiClient": "Agent、CLI、Web 接入",
         "traceable": "版本可追溯"
       },
@@ -279,7 +286,7 @@
       },
       "enterprise": {
         "title": "为团队和企业而建",
-        "description": "在一个 Registry 中提供自托管、权限控制、审核流程与审计能力。",
+        "description": "通过权限控制、审核流程与审计记录，共享和管理团队技能。",
         "clientLayer": "接入端",
         "serviceLayer": "服务层",
         "storageLayer": "存储层",
@@ -2753,7 +2760,7 @@
     "community": "社区",
     "privacy": "隐私政策",
     "terms": "服务条款",
-    "copyright": "© 2026 SkillHub. Apache-2.0."
+    "copyright": "© 2026 SkillHub."
   },
   "publish": {
     "packageFormatHint": "ZIP 根目录需包含 SKILL.md",
@@ -4429,7 +4436,7 @@
     },
     "siteInformation": "站点信息",
     "siteInformationHelp": "设置名称、图片和常用链接。",
-    "commonLinksHelp": "留空使用原有链接。可填写完整网址或 /guide 这样的站内路径。",
+    "commonLinksHelp": "可填写公司操作指引的网址或 /guide 这样的站内路径。留空则不显示链接。",
     "introductionTitle": "首页介绍",
     "introductionHelp": "修改首页顶部的标题和说明，留空使用原有文案。",
     "introductionHeading": "标题",
