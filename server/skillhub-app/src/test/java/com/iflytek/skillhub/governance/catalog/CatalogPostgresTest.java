@@ -19,8 +19,8 @@ import com.iflytek.skillhub.service.ComplianceSnapshotProjectionService;
 import com.iflytek.skillhub.support.PostgresTestImage;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -59,7 +59,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 @Import({CatalogService.class, CatalogQueryRepository.class, JdbcCatalogDraftRepository.class,
         AuditLogService.class, RequestIdAccessor.class, CatalogNativeSkillSnapshot.class, CatalogTrustedVersionReader.class,
-        CatalogPostgresTest.Time.class})
+        CatalogPostgresTest.Time.class, JdbcCatalogSourceObservationReader.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CatalogPostgresTest {
     @Container
@@ -84,7 +84,6 @@ class CatalogPostgresTest {
     @Autowired CatalogService catalog;
     @Autowired CatalogTrustedVersionReader trusted;
     @Autowired JdbcTemplate jdbc;
-    @MockBean CatalogSourceObservationReader observations;
     @MockBean ComplianceSnapshotProjectionService compliance;
     @MockBean SkillQueryService skillQueries;
     @MockBean SkillSuiteQueryService suiteQueries;
@@ -203,21 +202,39 @@ class CatalogPostgresTest {
         jdbc.update("UPDATE governance_asset SET approved_version_id = ? WHERE stable_id = ?", pinned.immutableVersionId(), id);
 
         catalog.addVersion(principal(owner), Type.knowledge, id, new VersionRequest("v2", "revision-2", null));
-        Instant now = Instant.now();
-        when(observations.find(ref, "demo-source", registered.asset().externalAssetId()))
-                .thenReturn(Optional.of(new CatalogSourceObservationReader.Observation(
-                        CatalogSourceObservationReader.Outcome.OBSERVED, "revision-1", now)))
-                .thenReturn(Optional.of(new CatalogSourceObservationReader.Observation(
-                        CatalogSourceObservationReader.Outcome.OBSERVED, "revision-2", now)))
-                .thenReturn(Optional.of(new CatalogSourceObservationReader.Observation(
-                        CatalogSourceObservationReader.Outcome.UNAVAILABLE, null, now)))
-                .thenReturn(Optional.empty());
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        assertThat(catalog.asset(principal(owner), Type.knowledge, id).sourceHealth()).isEqualTo(SourceHealth.unverified());
+        jdbc.update("""
+                INSERT INTO governance_catalog_observation
+                    (registry_id, asset_type, stable_id, authority_id, external_asset_id, outcome, observed_revision, checked_at)
+                VALUES (?, 'knowledge', ?, 'untrusted-source', ?, 'OBSERVED', 'revision-1', ?)
+                """, ref.registryId(), id, registered.asset().externalAssetId(), java.sql.Timestamp.from(now));
+        assertThat(catalog.asset(principal(owner), Type.knowledge, id).sourceHealth()).isEqualTo(SourceHealth.unverified());
+        jdbc.update("UPDATE governance_catalog_observation SET authority_id = 'demo-source' WHERE stable_id = ?", id);
         assertThat(catalog.asset(principal(owner), Type.knowledge, id).sourceHealth().state()).isEqualTo(HealthState.healthy);
+        jdbc.update("UPDATE governance_catalog_observation SET observed_revision = 'revision-2' WHERE stable_id = ?", id);
         var drift = catalog.asset(principal(owner), Type.knowledge, id);
         assertThat(drift.sourceHealth()).isEqualTo(new SourceHealth(HealthState.drifted, "revision-2", now));
         assertThat(drift.approvedVersionRef()).isEqualTo(pinned);
+        jdbc.update("""
+                UPDATE governance_catalog_observation SET outcome = 'UNAVAILABLE', observed_revision = NULL WHERE stable_id = ?
+                """, id);
         assertThat(catalog.asset(principal(owner), Type.knowledge, id).sourceHealth().state()).isEqualTo(HealthState.unavailable);
-        assertThat(catalog.asset(principal(owner), Type.knowledge, id).sourceHealth()).isEqualTo(SourceHealth.unverified());
+        assertThat(catalog.asset(principal(owner), Type.knowledge, id).approvedVersionRef()).isEqualTo(pinned);
+    }
+
+    @Test
+    void nativeLinkRequiresAnUnambiguousResolutionForTheCaller() {
+        long first = skill(owner, "PUBLIC");
+        assertThat(catalog.asset(principal(outsider), Type.skill, Long.toString(first)).nativeLocation().slug())
+                .isEqualTo("same-coordinate");
+
+        long peerSkill = skill(peer, "PUBLIC");
+        assertThat(catalog.asset(principal(outsider), Type.skill, Long.toString(first)).nativeLocation()).isNull();
+        assertThat(catalog.asset(principal(outsider), Type.skill, Long.toString(peerSkill)).nativeLocation()).isNull();
+        assertThat(catalog.asset(principal(owner), Type.skill, Long.toString(first)).nativeLocation().slug())
+                .isEqualTo("same-coordinate");
+        assertThat(catalog.asset(principal(owner), Type.skill, Long.toString(peerSkill)).nativeLocation()).isNull();
     }
 
     @Test

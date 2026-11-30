@@ -81,7 +81,7 @@ public class GovernanceSources {
         var source = new GovernanceSource(0, registration.sourceId(), registry, grant.namespaceId(), registration.namespace(),
                 grant.namespaceActive(), false, registration.classification(), registration.maxEvidence(),
                 registration.supportsPause(), List.copyOf(versions));
-        long id = repository.register(source).orElseThrow(() -> repository
+        long id = repository.register(source, operator).orElseThrow(() -> repository
                 .managedSource(registry, source.sourceId(), operator, false).isPresent()
                 ? CONFLICT.failure() : RESOURCE_UNAVAILABLE.failure());
         audit(operator, "GOVERNANCE_SOURCE_REGISTERED", id, null);

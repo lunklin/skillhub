@@ -83,7 +83,11 @@ public class CatalogQueryRepository {
                     'native_registry' AS source_mode, :registry AS authority_id,
                     CAST(NULL AS varchar) AS approved_version_id, CAST(NULL AS varchar) AS external_asset_id,
                     'ungoverned' AS state, FALSE AS can_draft,
-                    CASE WHEN s.owner_id = :actor THEN s.slug END AS native_slug,
+                    CASE WHEN s.owner_id = :actor OR (s.latest_version_id IS NOT NULL AND NOT s.hidden AND NOT EXISTS (
+                        SELECT 1 FROM skill other
+                        WHERE other.namespace_id = s.namespace_id AND other.slug = s.slug AND other.id <> s.id
+                          AND (other.owner_id = :actor OR (other.latest_version_id IS NOT NULL AND NOT other.hidden))
+                    )) THEN s.slug END AS native_slug,
                     CAST(NULL AS varchar) AS native_version
                 FROM visible_skill s
                 LEFT JOIN user_account o ON o.id = s.owner_id AND o.status = 'ACTIVE'

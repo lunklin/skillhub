@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.filter;
 
+import com.iflytek.skillhub.auth.policy.RouteSecurityPolicyRegistry;
 import com.iflytek.skillhub.observability.RequestIdAccessor;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -32,7 +33,9 @@ public class RequestIdFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        String requestId = request.getHeader(REQUEST_ID_HEADER);
+        boolean sourceIntake = RouteSecurityPolicyRegistry.isGovernanceEventIngest(
+                request.getMethod(), RouteSecurityPolicyRegistry.requestPath(request));
+        String requestId = sourceIntake ? null : request.getHeader(REQUEST_ID_HEADER);
         if (!RequestIdAccessor.isValid(requestId)) {
             requestId = UUID.randomUUID().toString();
         }

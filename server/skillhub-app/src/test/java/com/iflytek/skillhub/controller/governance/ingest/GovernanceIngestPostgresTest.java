@@ -195,6 +195,68 @@ class GovernanceIngestPostgresTest {
     }
 
     @Test
+    void namespaceRegistrationDelegationDoesNotGrantAnExistingPeerSource() throws Exception {
+        String peer = operator + "-peer";
+        String peerSource = sourceId + "-peer";
+        String peerPath = SOURCES + "/" + peerSource;
+        jdbc.update("INSERT INTO user_account (id, display_name) VALUES (?, ?)", peer, peer);
+        jdbc.update("""
+                INSERT INTO governance_source_operator
+                    (registry_id, namespace_id, user_id, l1_allowed, max_evidence, supports_pause)
+                SELECT 'fixture', id, ?, true, 'RUNTIME_OBSERVED', true FROM namespace WHERE slug = ?
+                """, peer, namespace);
+        var peerIdentity = authentication(auth(new PlatformPrincipal(peer, peer, null, null, "local", Set.of())));
+        mvc.perform(post(SOURCES).with(peerIdentity).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sourceId":"%s","namespace":"%s","classification":"L1","maxEvidence":"runtime_observed",
+                                 "supportsPause":true,"versions":[{"assetRef":{"registryId":"fixture","assetType":"skill","stableId":"101"},
+                                 "immutableVersionId":"201"}]}
+                                """.formatted(peerSource, namespace)))
+                .andExpect(status().isOk());
+        String expiration = "{\"expiresAt\":\"2026-12-01T10:00:00Z\"}";
+        var issued = data(mvc.perform(post(peerPath + "/credentials").with(peerIdentity).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(expiration)).andExpect(status().isOk()));
+        String peerCredentialId = issued.at("/credential/credentialId").asText();
+        mvc.perform(patch(peerPath).with(peerIdentity).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enabled\":true}")).andExpect(status().isOk());
+
+        mvc.perform(session(get(SOURCES))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.items[0].sourceId").value(sourceId));
+        mvc.perform(session(get(peerPath))).andExpect(status().isNotFound());
+        mvc.perform(session(patch(peerPath)).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"enabled\":false}")).andExpect(status().isNotFound());
+        mvc.perform(session(post(peerPath + "/credentials")).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(expiration)).andExpect(status().isNotFound());
+        mvc.perform(session(post(peerPath + "/credentials/" + peerCredentialId + "/revoke")).with(csrf()))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(peerPath).with(peerIdentity)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.source.enabled").value(true))
+                .andExpect(jsonPath("$.data.credential.credentialId").value(peerCredentialId));
+    }
+
+    @Test
+    void requestIdentityFromTheCallerIsExcludedFromReceiptsAndRejections() throws Exception {
+        enable();
+        String marker = "shg_" + "s".repeat(43);
+        String started = event("evt-start", "run", 1, "started", "");
+        var accepted = mvc.perform(post(EVENTS).header("X-Request-Id", marker).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(started))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String requestId = accepted.getHeader("X-Request-Id");
+        assertThat(requestId).isNotEqualTo(marker);
+        assertThat(mapper.readTree(accepted.getContentAsByteArray()).path("requestId").asText()).isEqualTo(requestId);
+        assertThat(jdbc.queryForObject("SELECT request_id FROM governance_run_event WHERE source_id = ?", String.class, sourceKey))
+                .isEqualTo(requestId);
+        var rejected = mvc.perform(post(EVENTS).header("X-Request-Id", marker).header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest()).andReturn().getResponse();
+        assertThat(rejected.getHeader("X-Request-Id")).isNotEqualTo(marker);
+        assertThat(rejected.getContentAsString()).doesNotContain(marker);
+        assertThat(ledgerCount()).isEqualTo(1);
+    }
+
+    @Test
     void concurrentReceiptsCanonicalReplayAndBothUniqueKeys() throws Exception {
         enable();
         String started = event("evt-start", "run", 1, "started", "");

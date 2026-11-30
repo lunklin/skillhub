@@ -30,6 +30,7 @@ public class JdbcGovernanceIngestRepository implements GovernanceIngestRepositor
     private static final String MANAGEMENT_JOIN = """
             JOIN namespace n ON n.id = s.namespace_id
             JOIN governance_source_operator g ON g.registry_id = s.registry_id AND g.namespace_id = n.id
+            JOIN governance_source_assignment assignment ON assignment.source_id = s.id AND assignment.user_id = g.user_id
             JOIN user_account u ON u.id = g.user_id AND u.status = 'ACTIVE'
             WHERE s.registry_id = ? AND g.user_id = ?
             """;
@@ -68,7 +69,7 @@ public class JdbcGovernanceIngestRepository implements GovernanceIngestRepositor
     @Override
     public Optional<GovernanceSource> managedSource(String registryId, String sourceId, String operator, boolean lock) {
         String query = SOURCE_COLUMNS + MANAGEMENT_JOIN + " AND s.source_id = ?";
-        return one(query + (lock ? " FOR NO KEY UPDATE OF s FOR SHARE OF g, u" : ""), this::source,
+        return one(query + (lock ? " FOR NO KEY UPDATE OF s FOR SHARE OF g, u, assignment" : ""), this::source,
                 registryId, operator, sourceId);
     }
 
@@ -110,16 +111,21 @@ public class JdbcGovernanceIngestRepository implements GovernanceIngestRepositor
     }
 
     @Override
-    public Optional<Long> register(GovernanceSource source) {
+    public Optional<Long> register(GovernanceSource source, String operator) {
         return one("""
-                INSERT INTO governance_ingest_source
-                    (source_id, registry_id, namespace_id, registered_namespace, classification,
-                     max_evidence, supports_pause, allowed_versions)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?::jsonb)
-                ON CONFLICT (registry_id, source_id) DO NOTHING RETURNING id
+                WITH registered AS (
+                    INSERT INTO governance_ingest_source
+                        (source_id, registry_id, namespace_id, registered_namespace, classification,
+                         max_evidence, supports_pause, allowed_versions)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?::jsonb)
+                    ON CONFLICT (registry_id, source_id) DO NOTHING RETURNING id
+                )
+                INSERT INTO governance_source_assignment (source_id, user_id)
+                SELECT id, ? FROM registered
+                RETURNING source_id
                 """, (rs, row) -> rs.getLong(1), source.sourceId(), source.registryId(), source.namespaceId(),
                 source.namespace(), source.classification().name(), source.maxEvidence().name(), source.supportsPause(),
-                json(source.versions()));
+                json(source.versions()), operator);
     }
 
     @Override

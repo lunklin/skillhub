@@ -40,6 +40,12 @@ class GovernanceOpenApiConfig {
             schemas.get("VersionRequest").setRequired(List.of("resolvedVersion"));
             schemas.get("DescriptorRequest").setRequired(List.of("description"));
             schemas.get("EditRequest").setRequired(List.of("expectedRevision", "version"));
+            Schema<?> registration = schemas.get("Registration");
+            registration.setRequired(List.of("sourceId", "namespace", "classification", "maxEvidence", "supportsPause", "versions"));
+            registration.getProperties().get("versions").setMinItems(1);
+            registration.getProperties().get("versions").setMaxItems(64);
+            schemas.get("EnableRequest").setRequired(List.of("enabled"));
+            schemas.get("IssueRequest").setRequired(List.of("expiresAt"));
         };
     }
 

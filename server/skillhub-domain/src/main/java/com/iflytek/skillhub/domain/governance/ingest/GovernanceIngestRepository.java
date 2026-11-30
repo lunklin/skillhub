@@ -16,7 +16,7 @@ public interface GovernanceIngestRepository {
     boolean hasDelegation(String registryId, String operator);
     List<GovernanceSource> managedSources(String registryId, String operator, long offset, int limit);
     long managedSourceCount(String registryId, String operator);
-    Optional<Long> register(GovernanceSource source);
+    Optional<Long> register(GovernanceSource source, String operator);
     void setEnabled(long sourceKey, boolean enabled);
     void rotateCredential(GovernanceSource.Credential replacement, String hash, Instant now);
     Optional<GovernanceSource.Credential> revokeCredential(long sourceKey, String credentialId, Instant now);

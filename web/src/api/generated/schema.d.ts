@@ -9864,14 +9864,14 @@ export interface components {
             stableId: string;
         };
         Registration: {
-            sourceId?: string;
-            namespace?: string;
+            sourceId: string;
+            namespace: string;
             /** @enum {string} */
-            classification?: "L0" | "L1";
+            classification: "L0" | "L1";
             /** @enum {string} */
-            maxEvidence?: "self_reported" | "adapter_reported" | "runtime_observed";
-            supportsPause?: boolean;
-            versions?: components["schemas"]["VersionRef"][];
+            maxEvidence: "self_reported" | "adapter_reported" | "runtime_observed";
+            supportsPause: boolean;
+            versions: components["schemas"]["VersionRef"][];
         };
         VersionRef: {
             assetRef: components["schemas"]["AssetRef"];
@@ -9938,7 +9938,7 @@ export interface components {
         };
         IssueRequest: {
             /** Format: date-time */
-            expiresAt?: string;
+            expiresAt: string;
         };
         ApiResponseIssuedCredential: {
             /** Format: int32 */
@@ -10495,7 +10495,7 @@ export interface components {
             };
         };
         EnableRequest: {
-            enabled?: boolean;
+            enabled: boolean;
         };
         EditRequest: {
             /** Format: int64 */
