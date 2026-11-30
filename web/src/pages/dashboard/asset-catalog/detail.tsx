@@ -1,0 +1,207 @@
+import { type ReactNode, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi, Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+import { catalogApi, type CatalogAsset, type CatalogVersion, type DraftInput } from '@/features/asset-catalog/api'
+import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
+import { Pagination } from '@/shared/components/pagination'
+import { Button, buttonVariants } from '@/shared/ui/button'
+import { DraftFields, versionInput } from './draft-fields'
+import { assetRoute, CatalogBackLink, CatalogError, CatalogLoading, CatalogSession, catalogSection, sectionTitle, textLink } from './shared'
+
+const route = getRouteApi(assetRoute)
+
+export function AssetCatalogDetailPage() {
+  return <div className="min-w-0 space-y-6">
+    <CatalogBackLink />
+    <CatalogSession>{(actor, capability) => <AssetDetails actor={actor} registry={capability.registryId} />}</CatalogSession>
+  </div>
+}
+
+function AssetDetails({ actor, registry }: { actor: string; registry: string }) {
+  const { t } = useTranslation()
+  const { assetType, stableId } = route.useParams()
+  const ref = { assetType, stableId }
+  const asset = useQuery(catalogApi.asset(actor, registry, ref))
+  if (asset.isPending) return <CatalogLoading />
+  if (asset.isError) return <CatalogError error={asset.error} retry={() => void asset.refetch()} />
+  return <div className="space-y-6">
+    <DashboardPageHeader title={asset.data.name}
+      subtitle={t(`assetCatalog.assetType.${asset.data.assetRef.assetType}`)}
+      actions={<NativeLink asset={asset.data} />} />
+    <AssetMetadata asset={asset.data} />
+    <VersionHistory actor={actor} registry={registry} asset={asset.data} />
+  </div>
+}
+
+function NativeLink({ asset, version }: { asset: CatalogAsset; version?: CatalogVersion }) {
+  const { t } = useTranslation()
+  if (asset.sourceMode !== 'native_registry') return null
+  const style = buttonVariants({ variant: 'outline' })
+  const namespace = asset.namespace
+  if (!asset.nativeLocation) {
+    return <Link to="/space/$namespace" params={{ namespace }} className={style}>{t('assetCatalog.openNamespace')}</Link>
+  }
+  const params = { namespace, slug: asset.nativeLocation.slug }
+  const search = { version: version?.resolvedVersion ?? asset.nativeLocation.version ?? undefined }
+  return asset.assetRef.assetType === 'suite' ? (
+    <Link to="/suite/$namespace/$slug" params={params} search={search} className={style}>{t('assetCatalog.openSuite')}</Link>
+  ) : (
+    <Link to="/space/$namespace/$slug" params={params} search={search} className={style}>{t('assetCatalog.openSkill')}</Link>
+  )
+}
+
+function AssetMetadata({ asset }: { asset: CatalogAsset }) {
+  const { t, i18n } = useTranslation()
+  const health = asset.sourceHealth
+  return <section aria-labelledby="asset-metadata" className={`${catalogSection} space-y-4`}>
+    <h2 id="asset-metadata" className={sectionTitle}>{t('assetCatalog.details')}</h2>
+    <Metadata items={[
+      ['stableId', asset.assetRef.stableId], ['registryId', asset.assetRef.registryId], ['namespace', asset.namespace],
+      ['businessCategory', asset.businessCategory], ['creatorId', asset.creatorId],
+      ['ownerId', asset.ownerId ?? t('assetCatalog.unassigned')],
+      ['maintainerIds', asset.maintainerIds.join(', ') || undefined],
+      ['risk', asset.risk && t(`assetCatalog.risk.${asset.risk}`)],
+      ['visibility', t(`assetCatalog.visibility.${asset.visibility}`)],
+      ['sourceMode', t(`assetCatalog.sourceMode.${asset.sourceMode}`)],
+      ['authorityId', asset.authorityId],
+      ...(asset.externalAssetId ? [['externalAssetId', asset.externalAssetId] satisfies [string, ReactNode]] : []),
+      ['state', t(`assetCatalog.state.${asset.state}`)],
+      ['approvedVersion', asset.approvedVersionRef ? <Link to={assetRoute} params={asset.assetRef}
+        search={{ versionId: asset.approvedVersionRef.immutableVersionId }} className={textLink}>
+        {asset.approvedVersionRef.immutableVersionId}</Link> : t('assetCatalog.noApproval')],
+      ['sourceHealth', t(`assetCatalog.health.${health.state}`)], ['observedRevision', health.observedRevision],
+      ['checkedAt', health.checkedAt && new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+        dateStyle: 'medium', timeStyle: 'short',
+      }).format(new Date(health.checkedAt))],
+    ]} />
+  </section>
+}
+
+function Metadata({ items }: { items: [string, ReactNode][] }) {
+  const { t } = useTranslation()
+  return <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
+    {items.map(([label, value]) => (
+      <div key={label} className="min-w-0">
+        <dt className="text-xs font-medium text-muted-foreground">{t(`assetCatalog.fields.${label}`)}</dt>
+        <dd className="mt-1 break-words whitespace-pre-wrap [overflow-wrap:anywhere]">{value ?? t('assetCatalog.unknown')}</dd>
+      </div>
+    ))}
+  </dl>
+}
+
+function VersionHistory({ actor, registry, asset }: { actor: string; registry: string; asset: CatalogAsset }) {
+  const { t } = useTranslation()
+  const ref = asset.assetRef
+  const { versionId, versionPage = 0 } = route.useSearch()
+  const navigate = route.useNavigate()
+  const history = useQuery(catalogApi.versions(actor, registry, ref, versionPage))
+  return <>
+    <section aria-labelledby="asset-versions" className={`${catalogSection} space-y-3`}>
+      <h2 id="asset-versions" className={sectionTitle}>{t('assetCatalog.versions')}</h2>
+      {history.isPending && <CatalogLoading />}
+      {history.isError && <CatalogError error={history.error} retry={() => void history.refetch()} />}
+      {history.isSuccess && <>
+        <ul className="divide-y divide-border">
+          {history.data.items.map(version => <li key={version.versionRef.immutableVersionId}
+            className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            <Link to={assetRoute} params={ref} search={{ versionId: version.versionRef.immutableVersionId, versionPage }}
+              className={textLink} aria-current={versionId === version.versionRef.immutableVersionId ? 'true' : undefined}>
+              {version.resolvedVersion}
+            </Link>
+            <span className="text-muted-foreground">{t(`assetCatalog.state.${version.governanceState}`)}</span>
+          </li>)}
+        </ul>
+        {!history.data.items.length && <p className="text-sm text-muted-foreground">{t('assetCatalog.noVersions')}</p>}
+        {versionPage > 0 && !history.data.items.length && (
+          <Button type="button" variant="outline" onClick={() => void navigate({ search: { versionPage: 0, versionId } })}>
+            {t('assetCatalog.firstPage')}
+          </Button>
+        )}
+        {history.data.total > history.data.size && history.data.items.length > 0 && (
+          <Pagination compact mobileCompact page={versionPage}
+            totalPages={Math.ceil(history.data.total / history.data.size)}
+            onPageChange={page => void navigate({ search: { versionId, versionPage: page } })} />
+        )}
+      </>}
+    </section>
+    {versionId && <SelectedVersion key={JSON.stringify([ref.assetType, ref.stableId, versionId])}
+      actor={actor} registry={registry} asset={asset} versionId={versionId} />}
+    {asset.canDraft && <VersionForm key={ref.stableId} actor={actor} registry={registry} asset={asset} />}
+  </>
+}
+
+function SelectedVersion({ actor, registry, asset, versionId }: {
+  actor: string; registry: string; asset: CatalogAsset; versionId: string
+}) {
+  const { t } = useTranslation()
+  const selected = useQuery(catalogApi.version(actor, registry, asset.assetRef, versionId))
+  if (selected.isPending) return <CatalogLoading />
+  if (selected.isError) return <CatalogError error={selected.error} retry={() => void selected.refetch()} />
+  const version = selected.data
+  return <>
+    <section className={`${catalogSection} space-y-4`} aria-labelledby="asset-version-details">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="asset-version-details" className={sectionTitle}>{version.resolvedVersion}</h2>
+        <NativeLink asset={asset} version={version} />
+      </div>
+      <Metadata items={[
+        ['immutableVersionId', version.versionRef.immutableVersionId],
+        ['state', t(`assetCatalog.state.${version.governanceState}`)],
+        ['nativeState', version.nativeState ? t(`assetCatalog.nativeState.${version.nativeState}`, { defaultValue: version.nativeState }) : null],
+        ['externalRevision', version.sourceSnapshot.externalRevision],
+        ['packageFingerprint', version.sourceSnapshot.packageFingerprint],
+        ['complianceSnapshotDigest', version.sourceSnapshot.complianceSnapshotDigest],
+        ['testEvidenceRefs', version.testEvidenceRefs.length
+          ? <ul>{version.testEvidenceRefs.map(ref => <li key={ref}>{ref}</li>)}</ul>
+          : t('assetCatalog.noEvidence')],
+        ...(version.descriptor ? [['description', version.descriptor.description] satisfies [string, ReactNode]] : []),
+      ]} />
+    </section>
+    {asset.canDraft && version.governanceState === 'draft' && version.revision !== null && (
+      <VersionForm key={version.revision} actor={actor} registry={registry} asset={asset} version={version} />
+    )}
+  </>
+}
+
+function VersionForm({ actor, registry, asset, version }: {
+  actor: string; registry: string; asset: CatalogAsset; version?: CatalogVersion
+}) {
+  const { t } = useTranslation()
+  const client = useQueryClient()
+  const navigate = route.useNavigate()
+  const external = asset.sourceMode === 'external'
+  const mutation = useMutation({
+    mutationFn: (input: DraftInput) => version && version.revision !== null
+      ? catalogApi.editVersion(version.versionRef, input, version.revision)
+      : catalogApi.addVersion(asset.assetRef, input),
+    retry: false,
+    meta: { skipGlobalErrorHandler: true },
+  })
+  const initial = version && (version.descriptor
+    ? { resolvedVersion: version.resolvedVersion, descriptor: version.descriptor }
+    : { resolvedVersion: version.resolvedVersion, externalRevision: version.sourceSnapshot.externalRevision ?? '' })
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (mutation.isPending) return
+    const form = event.currentTarget
+    mutation.mutate(versionInput(new FormData(form), external), {
+      onSuccess: saved => {
+        if (!version) form.reset()
+        void client.invalidateQueries({ queryKey: catalogApi.scope(actor, registry) })
+        void navigate({ search: { versionId: saved.versionRef.immutableVersionId } })
+      },
+    })
+  }
+
+  return <form onSubmit={submit} className={`${catalogSection} max-w-2xl`} aria-busy={mutation.isPending}>
+    <fieldset disabled={mutation.isPending} className="grid gap-4">
+      <legend className={`${sectionTitle} mb-3`}>{t(version ? 'assetCatalog.editDraft' : 'assetCatalog.addVersion')}</legend>
+      <DraftFields external={external} initial={initial} />
+      {mutation.isError && <CatalogError error={mutation.error} />}
+      {mutation.isSuccess && <p role="status" className="text-sm">{t('assetCatalog.saved')}</p>}
+      <div><Button type="submit">{t(mutation.isPending ? 'assetCatalog.saving' : 'assetCatalog.saveDraft')}</Button></div>
+    </fieldset>
+  </form>
+}

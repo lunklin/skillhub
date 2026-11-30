@@ -4644,5 +4644,133 @@
     "selectPassed": "选择本页扫描通过项",
     "restoreFailed": "暂时无法恢复之前的选择，请重试或重新选择。",
     "reselect": "重新选择"
+  },
+  "assetCatalog": {
+    "title": "AI 資產目錄",
+    "summary": "目錄總覽",
+    "results": "資產清單",
+    "resultsCount": "{{count}} 項資產",
+    "resultsCount_one": "{{count}} 項資產",
+    "resultsCount_other": "{{count}} 項資產",
+    "filters": "資產篩選",
+    "apply": "套用篩選",
+    "reset": "清除篩選",
+    "all": "全部",
+    "empty": "沒有符合條件的可見資產。",
+    "firstPage": "返回第一頁",
+    "unknown": "未知",
+    "unassigned": "責任人待補",
+    "loading": "正在載入資產目錄…",
+    "retry": "重試",
+    "back": "返回資產目錄",
+    "register": "登錄資產",
+    "select": "請選擇",
+    "saveDraft": "儲存草稿",
+    "saving": "正在儲存…",
+    "saved": "草稿已儲存。",
+    "addVersion": "新增版本草稿",
+    "editDraft": "編輯版本草稿",
+    "details": "資產詳情",
+    "versions": "版本歷史",
+    "noVersions": "此頁沒有版本。",
+    "noApproval": "尚無核准版本",
+    "noEvidence": "沒有可見的測試證據",
+    "openNamespace": "開啟原生命名空間",
+    "openSkill": "開啟 Skill",
+    "openSuite": "開啟 Suite",
+    "revisionHelp": "填寫來源系統的不可變修訂 ID。",
+    "fields": {
+      "q": "搜尋",
+      "name": "名稱",
+      "assetType": "資產類型",
+      "namespace": "命名空間",
+      "ownerId": "責任人",
+      "businessCategory": "業務類別",
+      "state": "治理狀態",
+      "sourceMode": "來源模式",
+      "stableId": "穩定 ID",
+      "registryId": "Registry ID",
+      "creatorId": "建立者",
+      "maintainerIds": "維護者",
+      "risk": "風險",
+      "visibility": "可見範圍",
+      "authorityId": "權威來源",
+      "externalAssetId": "外部資產 ID",
+      "approvedVersion": "核准版本",
+      "sourceHealth": "來源健康",
+      "observedRevision": "觀測修訂",
+      "checkedAt": "最近檢查時間",
+      "resolvedVersion": "版本標籤",
+      "externalRevision": "外部修訂 ID",
+      "description": "描述",
+      "immutableVersionId": "不可變版本 ID",
+      "nativeState": "原生狀態",
+      "packageFingerprint": "套件指紋",
+      "complianceSnapshotDigest": "合規快照摘要",
+      "testEvidenceRefs": "測試證據"
+    },
+    "assetType": {
+      "skill": "Skill",
+      "suite": "Suite",
+      "workflow": "工作流程",
+      "agent": "Agent",
+      "tool": "MCP／工具",
+      "contract": "契約",
+      "prompt_rules": "提示詞／規則",
+      "knowledge": "知識引用"
+    },
+    "state": {
+      "ungoverned": "未納入治理",
+      "draft": "草稿",
+      "pending": "待審",
+      "approved": "已核准",
+      "disabled": "已停用",
+      "archived": "已封存"
+    },
+    "nativeState": {
+      "DRAFT": "草稿",
+      "SCANNING": "掃描中",
+      "SCAN_FAILED": "掃描失敗",
+      "UPLOADED": "已上傳",
+      "PENDING_REVIEW": "待審",
+      "PUBLISHED": "已發布",
+      "REJECTED": "已退回",
+      "YANKED": "已撤回"
+    },
+    "sourceMode": {
+      "native_registry": "原生 Registry",
+      "descriptor": "Hub 描述符",
+      "external": "外部引用"
+    },
+    "health": {
+      "healthy": "正常",
+      "unavailable": "無法取得",
+      "drifted": "版本漂移",
+      "unverified": "未驗證"
+    },
+    "risk": {
+      "low": "低",
+      "medium": "中",
+      "high": "高"
+    },
+    "visibility": {
+      "PRIVATE": "私人",
+      "NAMESPACE_ONLY": "命名空間成員",
+      "PUBLIC": "公開"
+    },
+    "metrics": {
+      "total": "可見資產",
+      "approved": "已核准",
+      "pending": "待審",
+      "pendingDependencies": "待處理依賴"
+    },
+    "errors": {
+      "denied": "你沒有執行此目錄操作的權限。",
+      "unavailable": "無法取得此資產或版本。",
+      "conflict": "草稿有重複資料或已被修改。請重新整理後再試。",
+      "invalid": "請檢查輸入值。固定識別不可使用浮動標籤。",
+      "disabled": "資產目錄目前無法使用。",
+      "failed": "資產目錄請求失敗。"
+    }
   }
 }

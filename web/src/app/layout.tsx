@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Outlet, Link, useRouterState } from '@tanstack/react-router'
+import { useCatalogCapabilities } from '@/features/asset-catalog/api'
 import { useTranslation } from 'react-i18next'
 import { Menu, X } from 'lucide-react'
 import { useAuth } from '@/features/auth/use-auth'
@@ -49,6 +50,8 @@ export function Layout() {
   const isAuthEntryRoute = AUTH_ENTRY_PATHS.includes(contentLayoutPathname as typeof AUTH_ENTRY_PATHS[number])
   const isSplitAuthRoute = SPLIT_AUTH_PATHS.includes(contentLayoutPathname as typeof SPLIT_AUTH_PATHS[number])
   const showSidebar = mainContentLayout.sidebarRowClassName !== undefined
+  const catalogCapabilities = useCatalogCapabilities(user?.userId ?? '', showSidebar && Boolean(user))
+  const catalogVisible = Boolean(user && catalogCapabilities.isSuccess && catalogCapabilities.data.registryId)
   const governanceVisible = canViewGovernanceCenter(user?.platformRoles)
   const { data: managedNamespaces } = useMyNamespaces(Boolean(user) && showSidebar)
   const reviewVisible = canAccessReviewCenter(user?.platformRoles, managedNamespaces)
@@ -57,6 +60,7 @@ export function Layout() {
       ...group,
       items: group.items.filter((item) => (
         (!item.admin || governanceVisible)
+        && (!item.catalogCapability || catalogVisible)
         && (!item.review || reviewVisible)
         && (!item.superAdmin || user?.platformRoles?.includes('SUPER_ADMIN'))
         && (!item.passwordCapability || user?.canChangePassword === true)

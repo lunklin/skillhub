@@ -4647,5 +4647,133 @@
     "selectPassed": "Select scan-passed members on this page",
     "restoreFailed": "Previous selections could not be restored. Retry or select again.",
     "reselect": "Select again"
+  },
+  "assetCatalog": {
+    "title": "Asset catalog",
+    "summary": "Overview",
+    "results": "Assets",
+    "resultsCount": "{{count}} assets",
+    "resultsCount_one": "{{count}} asset",
+    "resultsCount_other": "{{count}} assets",
+    "filters": "Asset filters",
+    "apply": "Apply filters",
+    "reset": "Clear filters",
+    "all": "All",
+    "empty": "No visible assets match these filters.",
+    "firstPage": "Return to first page",
+    "unknown": "Unknown",
+    "unassigned": "Owner needed",
+    "loading": "Loading asset catalog…",
+    "retry": "Try again",
+    "back": "Back to asset catalog",
+    "register": "Register asset",
+    "select": "Select an option",
+    "saveDraft": "Save draft",
+    "saving": "Saving draft…",
+    "saved": "Draft saved.",
+    "addVersion": "New version draft",
+    "editDraft": "Edit version draft",
+    "details": "Asset details",
+    "versions": "Version history",
+    "noVersions": "No versions on this page.",
+    "noApproval": "No approved version",
+    "noEvidence": "No visible evidence",
+    "openNamespace": "Open native namespace",
+    "openSkill": "Open Skill",
+    "openSuite": "Open Suite",
+    "revisionHelp": "Enter the source system’s immutable revision ID.",
+    "fields": {
+      "q": "Search",
+      "name": "Name",
+      "assetType": "Asset type",
+      "namespace": "Namespace",
+      "ownerId": "Owner",
+      "businessCategory": "Business category",
+      "state": "Governance state",
+      "sourceMode": "Source mode",
+      "stableId": "Stable ID",
+      "registryId": "Registry ID",
+      "creatorId": "Creator",
+      "maintainerIds": "Maintainers",
+      "risk": "Risk",
+      "visibility": "Visibility",
+      "authorityId": "Authority",
+      "externalAssetId": "External asset ID",
+      "approvedVersion": "Approved version",
+      "sourceHealth": "Source health",
+      "observedRevision": "Observed revision",
+      "checkedAt": "Last checked",
+      "resolvedVersion": "Version label",
+      "externalRevision": "External revision ID",
+      "description": "Description",
+      "immutableVersionId": "Immutable version ID",
+      "nativeState": "Native state",
+      "packageFingerprint": "Package fingerprint",
+      "complianceSnapshotDigest": "Compliance snapshot digest",
+      "testEvidenceRefs": "Test evidence"
+    },
+    "assetType": {
+      "skill": "Skill",
+      "suite": "Suite",
+      "workflow": "Workflow",
+      "agent": "Agent",
+      "tool": "MCP / Tool",
+      "contract": "Contract",
+      "prompt_rules": "Prompt / Rules",
+      "knowledge": "Knowledge"
+    },
+    "state": {
+      "ungoverned": "Ungoverned",
+      "draft": "Draft",
+      "pending": "Pending review",
+      "approved": "Approved",
+      "disabled": "Disabled",
+      "archived": "Archived"
+    },
+    "nativeState": {
+      "DRAFT": "Draft",
+      "SCANNING": "Scanning",
+      "SCAN_FAILED": "Scan failed",
+      "UPLOADED": "Uploaded",
+      "PENDING_REVIEW": "Pending review",
+      "PUBLISHED": "Published",
+      "REJECTED": "Rejected",
+      "YANKED": "Yanked"
+    },
+    "sourceMode": {
+      "native_registry": "Native registry",
+      "descriptor": "Hub descriptor",
+      "external": "External reference"
+    },
+    "health": {
+      "healthy": "Healthy",
+      "unavailable": "Unavailable",
+      "drifted": "Drifted",
+      "unverified": "Unverified"
+    },
+    "risk": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "visibility": {
+      "PRIVATE": "Private",
+      "NAMESPACE_ONLY": "Namespace members",
+      "PUBLIC": "Public"
+    },
+    "metrics": {
+      "total": "Visible assets",
+      "approved": "Approved",
+      "pending": "Pending review",
+      "pendingDependencies": "Pending dependencies"
+    },
+    "errors": {
+      "denied": "You do not have access to this catalog action.",
+      "unavailable": "This asset or version is unavailable.",
+      "conflict": "The draft conflicts with another record or has changed. Refresh before retrying.",
+      "invalid": "Check the submitted values. Fixed identifiers cannot use floating labels.",
+      "disabled": "The asset catalog is temporarily unavailable.",
+      "failed": "The catalog request failed."
+    }
   }
 }

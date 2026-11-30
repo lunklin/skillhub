@@ -11,6 +11,7 @@ let pathname = '/dashboard'
 let resolvedPathname = '/dashboard'
 let roles: string[] = []
 let canChangePassword = false
+let catalogAvailable = false
 let namespaceRole: 'OWNER' | 'ADMIN' | 'MEMBER' | undefined
 
 vi.mock('@tanstack/react-router', () => ({
@@ -27,6 +28,11 @@ vi.mock('@/shared/hooks/use-site-presentation', async (original) => {
   return { ...actual, useSitePresentation: () => ({ settings: presentationSettings ?? actual.defaultSitePresentation() }) }
 })
 vi.mock('@/shared/hooks/use-namespace-queries', () => ({ useMyNamespaces: () => ({ data: namespaceRole ? [{ type: 'TEAM', currentUserRole: namespaceRole, status: 'ACTIVE', slug: 'design' }] : [] }) }))
+vi.mock('@/features/asset-catalog/api', () => ({
+  useCatalogCapabilities: () => catalogAvailable
+    ? { isSuccess: true, data: { registryId: 'catalog-demo' } }
+    : { isSuccess: false },
+}))
 vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'test-reader', displayName: 'Reader', platformRoles: roles, canChangePassword }, isLoading: false }) }))
 vi.mock('@/shared/components/language-switcher', () => ({ LanguageSwitcher: () => null }))
 vi.mock('@/shared/components/theme-toggle', () => ({ ThemeToggle: () => null }))
@@ -36,7 +42,7 @@ vi.mock('@/features/notification/notification-bell', () => ({ NotificationBell: 
 import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 import { Layout } from './layout'
 
-beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; resolvedPathname = pathname; roles = []; canChangePassword = false; namespaceRole = undefined })
+beforeEach(() => { presentationSettings = undefined; pathname = '/dashboard'; resolvedPathname = pathname; roles = []; canChangePassword = false; namespaceRole = undefined; catalogAvailable = false })
 afterEach(cleanup)
 
 describe('shared console layout composition', () => {
@@ -161,6 +167,15 @@ describe('shared console layout composition', () => {
     roles = ['SUPER_ADMIN']
     view.rerender(<Layout />)
     expect(within(sidebar).getByText('sidebar.githubSync')).toBeTruthy()
+  })
+
+  it('shows the asset catalog entry only when the session can access it', () => {
+    const view = render(<Layout />)
+    const sidebar = within(screen.getByRole('complementary'))
+    expect(sidebar.queryByRole('link', { name: 'assetCatalog.title' })).toBeNull()
+    catalogAvailable = true
+    view.rerender(<Layout />)
+    expect(sidebar.getByRole('link', { name: 'assetCatalog.title' }).getAttribute('href')).toBe('/dashboard/assets')
   })
 
   it('shows the unified review entry only for authorized namespace managers', () => {
