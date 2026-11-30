@@ -35,7 +35,7 @@ function mount(search: string) {
     return new Response(JSON.stringify({ code: 0, data }), { headers: { 'Content-Type': 'application/json' } })
   }))
   const history = createMemoryHistory({ initialEntries: ['/dashboard/runs?' + search] })
-  const testRouter = createRouter({ routeTree: router.routeTree, history })
+  const testRouter = createRouter({ routeTree: router.routeTree, parseSearch: router.options.parseSearch, history })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}><RouterProvider router={testRouter} /></QueryClientProvider>)
   return { history, runRequests }
@@ -70,4 +70,53 @@ it('shows the invalid version and queries the corrected exact value after applyi
     expect(list?.searchParams.get('immutableVersionId')).toBe('rev:1+build')
   })
   expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it.each(['1.0', '1e3', '1.2', '9007199254740993'])('sends the exact ID from a direct URL for %s', async versionId => {
+  await i18n.changeLanguage('en')
+  const { runRequests } = mount('assetType=agent&stableId=asset-1&immutableVersionId=' + versionId)
+  await waitFor(() => {
+    const list = runRequests.find(url => url.pathname.endsWith('/runs'))
+    expect(list?.searchParams.get('immutableVersionId')).toBe(versionId)
+  })
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it.each(['evidence=__any__', 'state=__any__', 'stableId=asset&immutableVersionId=latest'])(
+  'sends no request when unchanged invalid filters are applied for %s', async search => {
+    await i18n.changeLanguage('en')
+    const { history, runRequests } = mount(search)
+    await screen.findByRole('alert')
+    fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
+    await waitFor(() => {
+      const current = new URLSearchParams(history.location.search)
+      for (const [key, value] of new URLSearchParams(search)) expect(current.get(key)).toBe(value)
+      expect(screen.getByRole('alert')).toBeTruthy()
+      expect(runRequests).toEqual([])
+    })
+  },
+)
+
+it('keeps each untouched time bound when correcting a version and converts only the edited bound', async () => {
+  await i18n.changeLanguage('en')
+  const from = '2026-11-30T08:00:00.500Z'
+  const to = '2026-11-30T09:00:00.500Z'
+  const { runRequests } = mount(new URLSearchParams({
+    assetType: 'skill', stableId: 'asset', immutableVersionId: 'latest', from, to,
+  }).toString())
+  await screen.findByRole('alert')
+  fireEvent.change(screen.getByLabelText('Immutable version ID'), { target: { value: '1.0' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
+  await waitFor(() => {
+    const list = runRequests.find(url => url.pathname.endsWith('/runs'))
+    expect(list?.searchParams.get('from')).toBe(from)
+    expect(list?.searchParams.get('to')).toBe(to)
+  })
+  fireEvent.change(screen.getByLabelText(/To \(UTC/), { target: { value: '2026-11-30T10:00' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
+  await waitFor(() => {
+    const list = runRequests.find(url => url.pathname.endsWith('/runs')
+      && url.searchParams.get('to') === '2026-11-30T10:00:00.000Z')
+    expect(list?.searchParams.get('from')).toBe(from)
+  })
 })

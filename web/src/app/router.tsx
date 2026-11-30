@@ -12,6 +12,7 @@ import { captureInvitationFragment } from '@/shared/lib/namespace-invitation'
 import { readCatalogSearch } from '@/features/asset-catalog/api'
 import { readRunSearch } from '@/features/run-governance/search'
 import { validateReviewSearch } from '@/features/review/review-route-search'
+import { parseApplicationSearch } from './router-search'
 
 /**
  * Central route registry for the SkillHub web app.
@@ -925,6 +926,7 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
+  parseSearch: parseApplicationSearch,
   basepath: import.meta.env.BASE_URL,
   defaultNotFoundComponent: DefaultNotFound,
   defaultErrorComponent: RouteError,
