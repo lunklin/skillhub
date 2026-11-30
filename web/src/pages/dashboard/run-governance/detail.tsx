@@ -17,7 +17,7 @@ export function RunDetailPanel({ actor, registry, sourceId, runId, search }: {
   const { t, i18n } = useTranslation()
   const [feedbackPage, setFeedbackPage] = useState(0)
   const query = useQuery(runApi.detail(actor, registry, sourceId, runId, feedbackPage))
-  const detail = query.isSuccess ? query.data : undefined
+  const detail = query.isSuccess && query.isFetchedAfterMount && query.fetchStatus === 'idle' ? query.data : undefined
   const run = detail?.run
   const events = detail?.timeline ?? []
   const actorLabel = run?.actor?.kind ? t(`runGovernance.actors.${run.actor.kind}`, { defaultValue: t('runGovernance.unknown') }) : undefined
@@ -28,7 +28,7 @@ export function RunDetailPanel({ actor, registry, sourceId, runId, search }: {
         <h2 className={`${sectionTitle} break-all`}>{t('runGovernance.detail.title', { runId })}</h2>
         <Link to={runsRoute} search={search} className={textLink}>{t('runGovernance.closeDetail')}</Link>
       </div>
-      {query.isPending && <RunStatusLoading />}
+      {(query.isPending || query.fetchStatus !== 'idle') && <RunStatusLoading />}
       {query.isError && <RunRequestError error={query.error} retry={() => void query.refetch()} />}
       {run && <>
         <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

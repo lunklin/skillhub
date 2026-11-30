@@ -2,7 +2,7 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { runApi } from '@/features/run-governance/run-api'
-import { runsRoute, type RunFilters } from '@/features/run-governance/search'
+import { runsRoute, validateRunFilters, type RunFilters, type RunFilterSearch } from '@/features/run-governance/search'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { buttonVariants } from '@/shared/ui/button'
 import { CatalogSession } from '../asset-catalog/shared'
@@ -16,29 +16,31 @@ const route = getRouteApi(runsRoute)
 
 export function RunGovernancePage() {
   const { t } = useTranslation()
-  const { view, page, manageSourceId, detailSourceId, detailRunId, invalidFilter, ...filters } = route.useSearch()
+  const { view, page, manageSourceId, detailSourceId, detailRunId, ...filterSearch } = route.useSearch()
+  const filters = validateRunFilters(filterSearch)
   const navigate = route.useNavigate()
 
   return <div className="min-w-0 space-y-6">
     <DashboardPageHeader title={t('runGovernance.title')} />
     <CatalogSession>{(actor, { registryId }) => <>
       <nav className="flex flex-wrap gap-2" aria-label={t('runGovernance.title')}>
-        <Link to={runsRoute} search={{ ...filters, detailSourceId, detailRunId }}
+        <Link to={runsRoute} search={{ ...filterSearch, detailSourceId, detailRunId }}
           aria-current={view !== 'sources' ? 'page' : undefined}
           className={buttonVariants({ variant: view === 'sources' ? 'ghost' : 'outline' })}>{t('runGovernance.runs')}</Link>
-        <Link to={runsRoute} search={{ ...filters, view: 'sources' }}
+        <Link to={runsRoute} search={{ ...filterSearch, view: 'sources' }}
           aria-current={view === 'sources' ? 'page' : undefined}
           className={buttonVariants({ variant: view === 'sources' ? 'outline' : 'ghost' })}>{t('runGovernance.sources.title')}</Link>
       </nav>
       {view === 'sources'
         ? <SourcesPanel actor={actor} registry={registryId} page={page ?? 0} sourceId={manageSourceId}
-          onPageChange={nextPage => void navigate({ search: { ...filters, view, page: nextPage } })} />
+          onPageChange={nextPage => void navigate({ search: { ...filterSearch, view, page: nextPage } })} />
         : detailSourceId && detailRunId
           ? <RunDetailPanel key={JSON.stringify([detailSourceId, detailRunId])}
-            actor={actor} registry={registryId} sourceId={detailSourceId} runId={detailRunId} search={{ ...filters, page }} />
-          : invalidFilter ? <div className="space-y-4">
+            actor={actor} registry={registryId} sourceId={detailSourceId} runId={detailRunId} search={{ ...filterSearch, page }} />
+          : !filters ? <div className="space-y-4">
             <p role="alert" className="text-sm text-destructive">{t('runGovernance.errors.invalid')}</p>
-            <RunFilterForm filters={filters} onApply={next => void navigate({ search: { ...next, page: 0 } })} />
+            <RunFilterForm key={JSON.stringify(filterSearch)} filters={filterSearch}
+              onApply={next => void navigate({ search: { ...next, page: 0 } })} />
           </div> : <RunOverview actor={actor} registry={registryId} filters={filters} page={page ?? 0}
             onApply={next => void navigate({ search: { ...next, page: 0 } })}
             onPage={next => void navigate({ search: { ...filters, page: next } })} />}
@@ -48,7 +50,7 @@ export function RunGovernancePage() {
 
 function RunOverview({ actor, registry, filters, page, onApply, onPage }: {
   actor: string; registry: string; filters: RunFilters; page: number
-  onApply: (filters: RunFilters) => void; onPage: (page: number) => void
+  onApply: (filters: RunFilterSearch) => void; onPage: (page: number) => void
 }) {
   const { t } = useTranslation()
   const overview = useQuery(runApi.summary(actor, registry, {}))

@@ -17,6 +17,8 @@ type FeedbackUpdate = operations['updateGovernanceFeedback']['requestBody']['con
 export type FeedbackTarget = { runRef: NonNullable<RunRef> } | { versionRef: VersionRef }
 
 const scope = (actor: string, registry: string) => ['governance', 'run-read', actor, registry] as const
+const detailScope = (actor: string, registry: string, sourceId: string, runId: string) =>
+  [...scope(actor, registry), 'detail', sourceId, runId] as const
 const config = {
   staleTime: 0,
   refetchOnWindowFocus: 'always',
@@ -39,7 +41,8 @@ export const runApi = {
   }),
   detail: (actor: string, registry: string, sourceId: string, runId: string, feedbackPage: number) => queryOptions({
     ...config,
-    queryKey: [...scope(actor, registry), 'detail', sourceId, runId, feedbackPage],
+    refetchOnMount: 'always',
+    queryKey: [...detailScope(actor, registry, sourceId, runId), feedbackPage],
     queryFn: ({ signal }) => governanceRead<RunDetail>(
       governanceResource('/runs', sourceId, runId) + governanceQuery({ feedbackPage }), signal),
   }),
@@ -52,7 +55,9 @@ export const runApi = {
   }),
   options: (actor: string, registry: string, target: FeedbackTarget) => queryOptions({
     ...config,
-    queryKey: [...scope(actor, registry), 'options', target],
+    queryKey: 'runRef' in target
+      ? [...detailScope(actor, registry, target.runRef.sourceId ?? '', target.runRef.runId ?? ''), 'options']
+      : [...scope(actor, registry), 'options', target],
     queryFn: ({ signal }) => {
       const parameters = 'runRef' in target ? { ...target.runRef } : {
         assetType: target.versionRef.assetRef.assetType,

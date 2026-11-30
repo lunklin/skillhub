@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { Toaster } from '@/shared/components/toaster'
-import { ApiError, handleApiError } from '@/shared/lib/api-error'
+import { handleApiError } from '@/shared/lib/api-error'
+import { clearDeniedGovernanceData } from '@/features/run-governance/authorization-cache'
 import { refreshSkillPermissionsAfterForbidden } from '@/features/skill/refresh-skill-permissions'
 import { router } from './router'
 import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
@@ -30,9 +31,7 @@ const queryClient = new QueryClient({
   },
   queryCache: new QueryCache({
     onError: (error, query) => {
-      if (query.queryKey[0] === 'governance' && error instanceof ApiError && [401, 403, 404].includes(error.status)) {
-        query.setState({ data: undefined })
-      }
+      clearDeniedGovernanceData(queryClient.getQueryCache(), query, error)
       if (query.meta?.skipGlobalErrorHandler) {
         return
       }

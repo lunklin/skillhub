@@ -80,7 +80,7 @@ function RelationPanel({ actor, registry, version }: VersionContext) {
   const [page, setPage] = useState(0)
   const query = useQuery(catalogApi.relations(actor, registry, version.versionRef, direction, depth, page))
   const choices = ['dependencies', 'impact'] as const
-  const result = query.isSuccess ? query.data : undefined
+  const result = query.isSuccess && query.isFetchedAfterMount && query.fetchStatus === 'idle' ? query.data : undefined
 
   return <section className={`${catalogSection} space-y-4`}>
     <h2 className={sectionTitle}>{t('assetCatalog.governance.relations')}</h2>
@@ -92,7 +92,7 @@ function RelationPanel({ actor, registry, version }: VersionContext) {
         onChange={value => { setDepth(Number(value)); setPage(0) }}
         options={['1', '2', '3', '4', '5'].map(value => ({ value, label: value }))} />
     </div>
-    {query.isPending && <CatalogLoading />}
+    {(query.isPending || query.fetchStatus !== 'idle') && <CatalogLoading />}
     {query.isError && <CatalogError error={query.error} retry={() => void query.refetch()} />}
     {result && <>
       {!result.items.length ? <p className="text-sm text-muted-foreground">{t('assetCatalog.governance.noRelations')}</p>
@@ -140,7 +140,7 @@ function VersionComparison({ actor, registry, version, baseline }: VersionContex
   const [against, setAgainst] = useState('')
   const query = useQuery(catalogApi.diff(actor, registry, version.versionRef, against))
   const differs = baseline && baseline !== version.versionRef.immutableVersionId
-  const diff = query.isSuccess ? query.data : undefined
+  const diff = query.isSuccess && query.isFetchedAfterMount && query.fetchStatus === 'idle' ? query.data : undefined
 
   return <section className={`${catalogSection} space-y-3`}>
     <h2 className={sectionTitle}>{t('assetCatalog.governance.compare')}</h2>
@@ -153,7 +153,7 @@ function VersionComparison({ actor, registry, version, baseline }: VersionContex
       {differs && <Button type="button" variant="ghost" onClick={() => setAgainst(baseline)}>{t('assetCatalog.governance.compareApproved')}</Button>}
     </form>
     {against === version.versionRef.immutableVersionId && <p role="status" className="text-sm">{t('assetCatalog.governance.sameVersion')}</p>}
-    {query.fetchStatus === 'fetching' && query.isPending && <CatalogLoading />}
+    {query.fetchStatus !== 'idle' && <CatalogLoading />}
     {query.isError && <CatalogError error={query.error} retry={() => void query.refetch()} />}
     {diff && <div className="grid gap-4 sm:grid-cols-2">
       <div className="min-w-0 space-y-2 text-sm">
