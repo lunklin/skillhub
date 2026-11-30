@@ -16,7 +16,7 @@ const route = getRouteApi(runsRoute)
 
 export function RunGovernancePage() {
   const { t } = useTranslation()
-  const { view, page, manageSourceId, detailSourceId, detailRunId, ...filters } = route.useSearch()
+  const { view, page, manageSourceId, detailSourceId, detailRunId, invalidFilter, ...filters } = route.useSearch()
   const navigate = route.useNavigate()
 
   return <div className="min-w-0 space-y-6">
@@ -36,7 +36,10 @@ export function RunGovernancePage() {
         : detailSourceId && detailRunId
           ? <RunDetailPanel key={JSON.stringify([detailSourceId, detailRunId])}
             actor={actor} registry={registryId} sourceId={detailSourceId} runId={detailRunId} search={{ ...filters, page }} />
-          : <RunOverview actor={actor} registry={registryId} filters={filters} page={page ?? 0}
+          : invalidFilter ? <div className="space-y-4">
+            <p role="alert" className="text-sm text-destructive">{t('runGovernance.errors.invalid')}</p>
+            <RunFilterForm filters={filters} onApply={next => void navigate({ search: { ...next, page: 0 } })} />
+          </div> : <RunOverview actor={actor} registry={registryId} filters={filters} page={page ?? 0}
             onApply={next => void navigate({ search: { ...next, page: 0 } })}
             onPage={next => void navigate({ search: { ...filters, page: next } })} />}
     </>}</CatalogSession>
@@ -47,13 +50,20 @@ function RunOverview({ actor, registry, filters, page, onApply, onPage }: {
   actor: string; registry: string; filters: RunFilters; page: number
   onApply: (filters: RunFilters) => void; onPage: (page: number) => void
 }) {
+  const { t } = useTranslation()
   const overview = useQuery(runApi.summary(actor, registry, {}))
   const hasDetail = overview.data?.disclosure === 'detail'
   const filtered = Object.values(filters).some(value => value !== undefined)
   const summary = useQuery({ ...runApi.summary(actor, registry, filters), enabled: hasDetail && filtered })
+  const aggregate = useQuery({ ...runApi.summary(actor, registry, {}, true), enabled: hasDetail && !filtered })
   if (overview.isPending) return <RunStatusLoading />
   if (overview.isError) return <RunRequestError error={overview.error} retry={() => void overview.refetch()} />
-  if (!hasDetail) return <RunSummaryPanel summary={overview.data} />
+  if (!hasDetail) return filtered ? <div className="space-y-3">
+    <p role="status" className="text-sm">{t('runGovernance.summary.filteredAggregate')}</p>
+    <Link to={runsRoute} search={{}} className={buttonVariants({ variant: 'outline' })}>
+      {t('runGovernance.summary.monthlyAggregate')}
+    </Link>
+  </div> : <RunSummaryPanel summary={overview.data} monthly />
 
   return <>
     <RunFilterForm key={JSON.stringify(filters)} filters={filters} onApply={onApply} />
@@ -62,5 +72,6 @@ function RunOverview({ actor, registry, filters, page, onApply, onPage }: {
     {filtered && summary.isError && <RunRequestError error={summary.error} retry={() => void summary.refetch()} />}
     {filtered && summary.isSuccess && <RunSummaryPanel summary={summary.data} />}
     <RunListPanel actor={actor} registry={registry} filters={filters} page={page} onPage={onPage} />
+    {aggregate.isSuccess && !filtered && <RunSummaryPanel summary={aggregate.data} monthly />}
   </>
 }

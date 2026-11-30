@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter, Outlet, RouterProvider } from '@tans
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { router } from '@/app/router'
 import i18n from '@/i18n/config'
+import { versionInput } from './draft-fields'
 
 const { session } = vi.hoisted(() => ({ session: { user: { userId: 'synthetic-user' } } }))
 
@@ -35,6 +36,18 @@ const version = {
 const summary = {
   total: 1, byType: { skill: 1 }, byState: { ungoverned: 1 }, byOwner: {}, ownerUnassigned: 0, pendingDependencies: null,
 }
+
+it('compares draft relations by structure when formatting changes', () => {
+  const relations = [{ to: { ...versionRef, assetRef: { ...assetRef, assetType: 'skill' as const } },
+    kind: 'requires' as const, role: 'entry', required: true }]
+  const data = new FormData()
+  data.set('resolvedVersion', '1.0.0')
+  data.set('description', 'Draft')
+  data.set('edges', JSON.stringify(relations, null, 4))
+  expect(versionInput(data, false, 'agent', { resolvedVersion: '1.0.0', edges: relations })?.edges).toBeUndefined()
+  data.set('edges', '[]')
+  expect(versionInput(data, false, 'agent', { resolvedVersion: '1.0.0', edges: relations })?.edges).toEqual([])
+})
 
 function envelope(data: unknown, status = 200) {
   return new Response(JSON.stringify({ code: status === 200 ? 0 : status, data }), {

@@ -54,10 +54,13 @@ public class GovernanceRuns {
         return new RunPage<>(List.copyOf(items), total[0], page, size);
     }
 
-    public RunSummary summary(PlatformPrincipal principal, RunReadFilter filter) {
+    public RunSummary summary(PlatformPrincipal principal, RunReadFilter filter, boolean requestedAggregate) {
         String actor = access.actor(principal, GovernanceRunAccess.READ);
         var grants = query.grants(access.registry(), actor);
-        boolean aggregate = aggregateOnly(grants);
+        if (requestedAggregate && !grants.contains(RunReadQueryRepository.Access.AGGREGATE)) {
+            throw FORBIDDEN.failure();
+        }
+        boolean aggregate = requestedAggregate || aggregateOnly(grants);
         if (aggregate && !filter.empty()) {
             throw FORBIDDEN.failure();
         }

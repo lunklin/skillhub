@@ -71,16 +71,14 @@ public class CatalogTrustedVersionReader {
             return Optional.empty();
         }
         if (asset.sourceMode() == SourceMode.external) {
-            var health = catalog.sourceHealth(asset, authorizedUserId);
-            if (!ref.equals(asset.approvedVersionRef()) || version.governanceState() != State.approved
-                    || health.state() != HealthState.healthy
-                    || !Objects.equals(health.observedRevision(), version.sourceSnapshot().externalRevision())) {
+            if (version.governanceState() != State.approved
+                    || !catalog.matchesExternalObservation(asset, version, false)) {
                 return Optional.empty();
             }
             return verified(ref, namespace, resolvedVersion, claims, version.sourceSnapshot());
         }
         if (asset.sourceMode() == SourceMode.descriptor) {
-            return ref.equals(asset.approvedVersionRef()) && version.governanceState() == State.approved
+            return version.governanceState() == State.approved
                     ? verified(ref, namespace, resolvedVersion, claims, version.sourceSnapshot()) : Optional.empty();
         }
         if (asset.sourceMode() != SourceMode.native_registry || !"PUBLISHED".equals(version.nativeState())) {

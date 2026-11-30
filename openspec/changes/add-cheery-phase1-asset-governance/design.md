@@ -189,6 +189,8 @@ Wrapper 在排隊前校驗允許的 TLS 目的地、設定及 L0/L1 狀態，拒
 | 成功率 | 主指標基於可採信觀測；`succeeded/(succeeded+failed)`，分母零為 null 並顯示 N/A。取消、暫停、未完結、未知、衝突、待對帳分列。不是業務驗收評分 |
 | 下載／安裝及覆蓋 | 分開展示；僅就可知試點分母對帳，未知為 null。無回傳時只說明可見資料集合，來源可分未接入與已接入 |
 
+Web 以建置設定 `VITE_GOVERNANCE_TIME_ZONE` 指定核定的 IANA 時區。未指定時使用 UTC。無法唯一換算的日光節約時間須在表單更正，服務仍接收 UTC 區間。具混合授權的主體以 `GET /api/v1/governance/runs/summary?aggregate=true` 取得上一個完整 UTC 月的彙總授權範圍。此查詢套用相同的最小組合門檻，拒絕篩選且省略識別分組。明細與月度彙總在 Web 各自顯示。
+
 CLI 契約提案為 `skillhub governance assets|version|dependencies|impact --json`，沿用逐 registry 登入、輸出與退出碼規則，固定版本操作必須給資產型別、stableId 與 immutableVersionId。MCP 本地 stdio 提供 `list_assets,get_asset_version,list_dependencies,get_impact`，使用各呼叫主體 token，僅接相同 REST，不以共享管理員身份代理其餘工具。wrapper 是獨立受控試點，與 stdio 查詢分開，不作每次安裝的自動 hook。
 
 W1 由合成分類步驟的外部可信觀察器取得 manifest 摘要、已釘 runtime／adapter 版本、來源與主體、唯一關聯與步驟起訖；模型無法直接寫觀察器。真實起訖必須與固定版本配對。優先驗 Codex 受控步驟與工具 JSONL 項的配對，另對 Claude Code 的工具前後 hook／stream 做版本化相容查核。具體可採信事件以 W1 證據固定，只取許可欄位，不保存完整 stream。負例包含只讀、安裝、自述、錯版及取消。W1 證據只證明可行性，T05 仍需用治理 REST、收據及該候選 Run 查詢驗收 AC08。缺可信邊界或無法做隔離試點時停在 W1。

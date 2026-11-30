@@ -80,7 +80,7 @@ function RelationPanel({ actor, registry, version }: VersionContext) {
   const [page, setPage] = useState(0)
   const query = useQuery(catalogApi.relations(actor, registry, version.versionRef, direction, depth, page))
   const choices = ['dependencies', 'impact'] as const
-  const result = query.data
+  const result = query.isSuccess ? query.data : undefined
 
   return <section className={`${catalogSection} space-y-4`}>
     <h2 className={sectionTitle}>{t('assetCatalog.governance.relations')}</h2>
@@ -140,6 +140,7 @@ function VersionComparison({ actor, registry, version, baseline }: VersionContex
   const [against, setAgainst] = useState('')
   const query = useQuery(catalogApi.diff(actor, registry, version.versionRef, against))
   const differs = baseline && baseline !== version.versionRef.immutableVersionId
+  const diff = query.isSuccess ? query.data : undefined
 
   return <section className={`${catalogSection} space-y-3`}>
     <h2 className={sectionTitle}>{t('assetCatalog.governance.compare')}</h2>
@@ -154,22 +155,22 @@ function VersionComparison({ actor, registry, version, baseline }: VersionContex
     {against === version.versionRef.immutableVersionId && <p role="status" className="text-sm">{t('assetCatalog.governance.sameVersion')}</p>}
     {query.fetchStatus === 'fetching' && query.isPending && <CatalogLoading />}
     {query.isError && <CatalogError error={query.error} retry={() => void query.refetch()} />}
-    {query.data && <div className="grid gap-4 sm:grid-cols-2">
+    {diff && <div className="grid gap-4 sm:grid-cols-2">
       <div className="min-w-0 space-y-2 text-sm">
         <h3 className="font-semibold">{t('assetCatalog.governance.before')}</h3>
-        <ExactVersion version={query.data.before.versionRef} label={query.data.before.resolvedVersion} />
-        <p className="break-words whitespace-pre-wrap">{query.data.before.descriptor?.description ?? query.data.before.sourceSnapshot.externalRevision}</p>
-        <VersionDefinition version={query.data.before} />
+        <ExactVersion version={diff.before.versionRef} label={diff.before.resolvedVersion} />
+        <p className="break-words whitespace-pre-wrap">{diff.before.descriptor?.description ?? diff.before.sourceSnapshot.externalRevision}</p>
+        <VersionDefinition version={diff.before} />
         <h4 className="font-medium">{t('assetCatalog.governance.removed')}</h4>
-        <EdgeList edges={query.data.removedEdges} showTarget />
+        <EdgeList edges={diff.removedEdges} showTarget />
       </div>
       <div className="min-w-0 space-y-2 text-sm">
         <h3 className="font-semibold">{t('assetCatalog.governance.after')}</h3>
-        <ExactVersion version={query.data.after.versionRef} label={query.data.after.resolvedVersion} />
-        <p className="break-words whitespace-pre-wrap">{query.data.after.descriptor?.description ?? query.data.after.sourceSnapshot.externalRevision}</p>
-        <VersionDefinition version={query.data.after} />
+        <ExactVersion version={diff.after.versionRef} label={diff.after.resolvedVersion} />
+        <p className="break-words whitespace-pre-wrap">{diff.after.descriptor?.description ?? diff.after.sourceSnapshot.externalRevision}</p>
+        <VersionDefinition version={diff.after} />
         <h4 className="font-medium">{t('assetCatalog.governance.added')}</h4>
-        <EdgeList edges={query.data.addedEdges} showTarget />
+        <EdgeList edges={diff.addedEdges} showTarget />
       </div>
     </div>}
   </section>

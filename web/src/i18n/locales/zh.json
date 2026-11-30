@@ -4647,8 +4647,11 @@
   },
   "runGovernance": {
     "summary": {
+      "monthlyAggregate": "月度彙總",
+      "filteredAggregate": "此篩選範圍沒有可披露的彙總。",
+      "bySource": "依來源分組",
       "title": "執行指標",
-      "period": "{{from}} 至 {{to}}（UTC）",
+      "period": "{{from}} 至 {{to}}（{{zone}}）",
       "suppressed": "這個統計期間沒有可披露的彙總。",
       "workCount": "可信工作數",
       "assetRunCount": "可信資產執行數",
@@ -4678,7 +4681,7 @@
       "timeline": "觀測時間線",
       "noEvents": "沒有可查閱的觀測事件。",
       "event": "事件",
-      "occurred": "發生時間（UTC）",
+      "occurred": "發生時間（{{zone}}）",
       "errorCategory": "錯誤分類",
       "duration": "耗時",
       "milliseconds": "{{duration}} 毫秒"
@@ -4738,10 +4741,10 @@
     "na": "不適用",
     "fields": {
       "run": "執行 ID",
-      "started": "開始時間（UTC）",
-      "received": "首次接收（UTC）",
-      "from": "起始時間（UTC，含）",
-      "to": "結束時間（UTC，不含）",
+      "started": "開始時間（{{zone}}）",
+      "received": "首次接收（{{zone}}）",
+      "from": "起始時間（{{zone}}，含）",
+      "to": "結束時間（{{zone}}，不含）",
       "stableId": "資產穩定 ID",
       "version": "不可變版本 ID",
       "state": "執行狀態",
@@ -4816,7 +4819,7 @@
       "conflict": "紀錄已變更。請重新載入並確認後再試。",
       "disabled": "此治理功能目前無法使用。",
       "failed": "請求失敗。",
-      "period": "請輸入兩個 UTC 時間，結束時間必須晚於起始時間。",
+      "period": "請輸入兩個 {{zone}} 時間，結束時間必須晚於起始時間。",
       "stableId": "以版本篩選時，請一併填入資產穩定 ID。"
     }
   },

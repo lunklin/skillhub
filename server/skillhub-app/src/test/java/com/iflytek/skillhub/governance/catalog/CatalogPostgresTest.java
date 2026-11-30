@@ -64,7 +64,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "skillhub.governance.registry-id=catalog-demo",
         "skillhub.governance.catalog.external-authorities=demo-source",
         "skillhub.governance.catalog.review-delegations=shared-workflows=reviewer,cycle-a=reviewer,cycle-b=reviewer,"
-                + "lifecycle=reviewer,external-proof=reviewer,required-deps=reviewer,native-suite=reviewer,history=reviewer",
+                + "lifecycle=reviewer,external-proof=reviewer,required-deps=reviewer,native-suite=reviewer,history=reviewer,"
+                + "hidden-edit=reviewer,pinned-intake=reviewer",
         "spring.flyway.enabled=true",
         "spring.jpa.hibernate.ddl-auto=validate"
 })
@@ -545,6 +546,45 @@ class CatalogPostgresTest {
             assertThat(pointer(candidate.versionRef())).isNull();
         }
         assertThat(auditCount("GOVERNANCE_VERSION_APPROVED")).isZero();
+    }
+
+    @Test
+    void editingVisibleRelationsKeepsAnInvisibleRequiredDependency() {
+        reviewSpace("hidden-edit");
+        var publicChild = revisionOf(skill(owner, "PUBLIC"));
+        long originalNamespace = namespaceId;
+        namespaceId = jdbc.queryForObject("""
+                INSERT INTO namespace (slug, display_name, type) VALUES ('hidden-targets', 'Hidden targets', 'TEAM') RETURNING id
+                """, Long.class);
+        var privateChild = revisionOf(skill(peer, "PRIVATE"));
+        namespaceId = originalNamespace;
+        var draft = register(Type.agent, new DescriptorRequest("Initial"), List.of(
+                new EdgeRequest(publicChild, Kind.references, false, "note", null, null),
+                new EdgeRequest(privateChild, Kind.requires, true, "required", null, null)));
+        var ref = draft.versionRef();
+        assertThat(draft.edges()).extracting(Edge::to).containsExactly(publicChild);
+        var edited = catalog.editVersion(principal(owner), Type.agent, ref.assetRef().stableId(), ref.immutableVersionId(),
+                new EditRequest(draft.revision(), new VersionRequest("v1", null, new DescriptorRequest("Revised"),
+                        List.of(new EdgeRequest(publicChild, Kind.references, false, "updated", null, null)))));
+        assertThat(edited.edges()).extracting(Edge::role).containsExactly("updated");
+        var pending = submit(edited);
+        assertThatThrownBy(() -> review(pending, Decision.APPROVE, REVIEWER)).hasMessage("error.request.conflict");
+        assertThat(read(ref).governanceState()).isEqualTo(State.pending);
+    }
+
+    @Test
+    void supersedingApprovalKeepsAnExactVersionVerifiableUntilDisabled() {
+        reviewSpace("pinned-intake");
+        var first = approve(register(Type.agent, new DescriptorRequest("First"), List.of())).version();
+        var ref = first.versionRef();
+        var second = approve(catalog.addVersion(principal(owner), Type.agent, ref.assetRef().stableId(),
+                new VersionRequest("v2", null, new DescriptorRequest("Second")))).version();
+        assertThat(pointer(ref)).isEqualTo(second.versionRef());
+        assertThat(trusted.verify(ref, namespace, "v1", owner, null)).isPresent();
+        assertThat(trusted.verify(ref, namespace, "v1", outsider, null)).isEmpty();
+        review(first, Decision.DISABLE, REVIEWER);
+        assertThat(trusted.verify(ref, namespace, "v1", owner, null)).isEmpty();
+        assertThat(pointer(ref)).isEqualTo(second.versionRef());
     }
 
     @Test

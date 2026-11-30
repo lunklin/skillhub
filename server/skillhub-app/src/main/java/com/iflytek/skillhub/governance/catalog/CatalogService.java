@@ -211,7 +211,16 @@ public class CatalogService {
             throw CatalogException.conflict();
         }
         if (input.version().edges() != null) {
-            relations.replaceEdges(version.versionRef(), edges);
+            var ref = version.versionRef();
+            var stored = new HashSet<>(relations.outgoing(ref));
+            var requested = new HashSet<>(edges);
+            var removed = graph.visibleEdges(ref, actor).stream()
+                    .filter(edge -> !requested.contains(edge)).toList();
+            var added = edges.stream().filter(edge -> !stored.contains(edge)).toList();
+            if (stored.size() - removed.size() + added.size() > MAX_EDGES) {
+                throw CatalogException.invalid();
+            }
+            relations.updateEdges(ref, removed, added);
         }
         auditVersion(actor, "GOVERNANCE_DRAFT_UPDATED", version.versionRef());
         return visibleVersion(requireVersion(asset, actor, versionId), actor, false);
@@ -415,7 +424,11 @@ public class CatalogService {
         if (asset.sourceMode() != SourceMode.external) {
             return true;
         }
-        var observation = observation(asset, true);
+        return matchesExternalObservation(asset, version, true);
+    }
+
+    boolean matchesExternalObservation(Asset asset, Draft version, boolean lock) {
+        var observation = observation(asset, lock);
         return observation != null && observation.outcome() == CatalogSourceObservationReader.Outcome.OBSERVED
                 && fixedId(observation.observedRevision())
                 && observation.observedRevision().equals(version.sourceSnapshot().externalRevision());
@@ -440,7 +453,7 @@ public class CatalogService {
         if (!drafts.insertVersion(ref, content, actor)) {
             throw CatalogException.conflict();
         }
-        relations.replaceEdges(ref, edges);
+        relations.insertEdges(ref, edges);
         auditVersion(actor, "GOVERNANCE_DRAFT_CREATED", ref);
         return ref;
     }

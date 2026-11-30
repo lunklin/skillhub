@@ -64,7 +64,9 @@ export function versionInput(data: FormData, external: boolean, assetType: strin
   const relations = field(data, 'edges')
   const edges = relations ? list(relations, edge) : undefined
   if (relations && !edges) return undefined
-  const changedEdges = relations === JSON.stringify(initial?.edges, null, 2) ? undefined : edges
+  const original = initial?.edges?.map(item => JSON.stringify(edge(item))).sort()
+  const edited = edges?.map(item => JSON.stringify(item)).sort()
+  const changedEdges = JSON.stringify(original) === JSON.stringify(edited) ? undefined : edges
   if (external) return { resolvedVersion, externalRevision: field(data, 'externalRevision'), edges: changedEdges }
 
   const descriptor: Schemas['DescriptorRequest'] = { description: field(data, 'description') }

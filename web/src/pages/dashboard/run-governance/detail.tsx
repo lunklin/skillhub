@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { runApi } from '@/features/run-governance/run-api'
 import { runsRoute, type RunSearch } from '@/features/run-governance/search'
+import { formatRunTime, governanceTimeZone } from '@/features/run-governance/time'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
 import { catalogSection, sectionTitle, textLink } from '../asset-catalog/shared'
 import { FeedbackPanel } from './feedback'
@@ -13,11 +14,12 @@ import { RunRequestError, RunStatusLoading } from './shared'
 export function RunDetailPanel({ actor, registry, sourceId, runId, search }: {
   actor: string; registry: string; sourceId: string; runId: string; search: RunSearch
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [feedbackPage, setFeedbackPage] = useState(0)
   const query = useQuery(runApi.detail(actor, registry, sourceId, runId, feedbackPage))
-  const run = query.data?.run
-  const events = query.data?.timeline ?? []
+  const detail = query.isSuccess ? query.data : undefined
+  const run = detail?.run
+  const events = detail?.timeline ?? []
   const actorLabel = run?.actor?.kind ? t(`runGovernance.actors.${run.actor.kind}`, { defaultValue: t('runGovernance.unknown') }) : undefined
 
   return <div className="min-w-0 space-y-4">
@@ -34,8 +36,8 @@ export function RunDetailPanel({ actor, registry, sourceId, runId, search }: {
           {run.versionRef && <RunFact label={t('runGovernance.fields.version')}
             value={<FixedVersionLink version={run.versionRef} label={`${run.resolvedVersion} · ${run.versionRef.immutableVersionId}`} />} />}
           <RunFact label={t('runGovernance.fields.state')} value={t(`runGovernance.state.${run.state ?? 'unknown'}`)} />
-          <RunFact label={t('runGovernance.fields.started')} value={run.startedAt ?? t('runGovernance.na')} />
-          <RunFact label={t('runGovernance.fields.received')} value={run.firstReceivedAt ?? t('runGovernance.na')} />
+          <RunFact label={t('runGovernance.fields.started', { zone: governanceTimeZone })} value={run.startedAt ? formatRunTime(run.startedAt, i18n.resolvedLanguage) : t('runGovernance.na')} />
+          <RunFact label={t('runGovernance.fields.received', { zone: governanceTimeZone })} value={run.firstReceivedAt ? formatRunTime(run.firstReceivedAt, i18n.resolvedLanguage) : t('runGovernance.na')} />
           <RunFact label={t('runGovernance.fields.actor')} value={run.actor?.id ? `${actorLabel} · ${run.actor.id}` : actorLabel ?? t('runGovernance.unknown')} />
           {run.root && <RunFact label={t('runGovernance.detail.root')}
             value={<RunDetailLink sourceId={run.root.sourceId} runId={run.root.runId} filterSearch={search} />} />}
@@ -46,14 +48,14 @@ export function RunDetailPanel({ actor, registry, sourceId, runId, search }: {
         {events.length === 0 ? <p className="text-sm text-muted-foreground">{t('runGovernance.detail.noEvents')}</p> : <Table>
           <TableHeader><TableRow>
             <TableHead scope="col">{t('runGovernance.detail.event')}</TableHead>
-            <TableHead scope="col">{t('runGovernance.detail.occurred')}</TableHead>
+            <TableHead scope="col">{t('runGovernance.detail.occurred', { zone: governanceTimeZone })}</TableHead>
             <TableHead scope="col">{t('runGovernance.fields.evidence')}</TableHead>
             <TableHead scope="col">{t('runGovernance.detail.errorCategory')}</TableHead>
             <TableHead scope="col">{t('runGovernance.detail.duration')}</TableHead>
           </TableRow></TableHeader>
           <TableBody>{events.map(event => <TableRow key={event.sequence}>
             <TableCell>{event.eventType ? t(`runGovernance.events.${event.eventType}`) : t('runGovernance.unknown')}</TableCell>
-            <TableCell className="tabular-nums">{event.occurredAt}</TableCell>
+            <TableCell className="tabular-nums">{event.occurredAt ? formatRunTime(event.occurredAt, i18n.resolvedLanguage) : t('runGovernance.na')}</TableCell>
             <TableCell>{event.evidence ? t(`runGovernance.evidence.${event.evidence}`) : t('runGovernance.unknown')}</TableCell>
             <TableCell>{event.errorCategory ? t(`runGovernance.errorCategory.${event.errorCategory}`) : t('runGovernance.na')}</TableCell>
             <TableCell className="tabular-nums">{event.durationMs != null ? t('runGovernance.detail.milliseconds', { duration: event.durationMs }) : t('runGovernance.na')}</TableCell>
@@ -62,6 +64,6 @@ export function RunDetailPanel({ actor, registry, sourceId, runId, search }: {
       </>}
     </section>
     {run && <FeedbackPanel actor={actor} registry={registry} target={{ runRef: { sourceId, runId } }}
-      page={query.data?.feedback} onPage={setFeedbackPage} />}
+      page={detail?.feedback} onPage={setFeedbackPage} />}
   </div>
 }

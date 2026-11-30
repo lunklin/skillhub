@@ -291,6 +291,17 @@ class GovernanceRunReadPostgresTest {
         assertThat(released.path("byVersion").isEmpty()).isTrue();
         assertThat(released.path("bySource").isEmpty()).isTrue();
         assertThat(released.path("activeActors").isNull()).isTrue();
+
+        long detailNamespace = jdbc.queryForObject("""
+                INSERT INTO namespace (slug, display_name, type) VALUES (?, 'Another scope', 'TEAM') RETURNING id
+                """, Long.class, namespace + "-detail");
+        jdbc.update("INSERT INTO governance_run_read_grant VALUES ('fixture', ?, ?, 'DETAIL')", detailNamespace, manager);
+        assertThat(getData(get(RUNS + "/summary").with(identity(manager))).path("runCount").asInt()).isZero();
+        var monthly = getData(get(RUNS + "/summary").with(identity(manager)).param("aggregate", "true"));
+        assertThat(monthly.path("runCount").asInt()).isEqualTo(5);
+        assertThat(monthly.path("bySource").isEmpty()).isTrue();
+        mvc.perform(get(RUNS + "/summary").with(identity(manager)).param("aggregate", "true").param("sourceId", source))
+                .andExpect(status().isForbidden());
     }
 
     @Test

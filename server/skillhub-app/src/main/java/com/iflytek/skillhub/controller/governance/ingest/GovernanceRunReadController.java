@@ -50,6 +50,8 @@ class GovernanceRunReadController {
     private static final int MAX_BODY_BYTES = 4096;
     private static final Set<String> FILTERS = Set.of("from", "to", "assetType", "stableId", "immutableVersionId",
             "sourceId", "evidence", "state", "actorId");
+    private static final Set<String> SUMMARY_PARAMETERS = Set.of("from", "to", "assetType", "stableId",
+            "immutableVersionId", "sourceId", "evidence", "state", "actorId", "aggregate");
     private static final Set<String> PAGING = Set.of("page", "size");
     private static final Set<String> FEEDBACK_TARGET = Set.of("sourceId", "runId", "assetType", "stableId", "immutableVersionId");
     private static final Pattern RFC_3339 = Pattern.compile(
@@ -89,11 +91,13 @@ class GovernanceRunReadController {
 
     @GetMapping("/runs/summary")
     @Operation(operationId = "summarizeGovernanceRuns", description = "Requires governance:run:read. "
-            + "Aggregate-only grants receive the previous UTC calendar month with no filters and small cohorts suppressed.")
+            + "Use aggregate=true to request only the previous UTC month in the aggregate grant scope. "
+            + "Aggregate summaries reject filters and suppress small cohorts.")
     ApiResponse<RunSummary> summary(@AuthenticationPrincipal PlatformPrincipal principal,
-                                    @ParameterObject @ModelAttribute Query filters, HttpServletRequest request) {
-        validateQuery(request, FILTERS, false);
-        return responses.ok("response.success.read", runs.summary(principal, filters.parse()));
+                                    @ParameterObject @ModelAttribute Query filters,
+                                    @RequestParam(defaultValue = "false") boolean aggregate, HttpServletRequest request) {
+        validateQuery(request, SUMMARY_PARAMETERS, false);
+        return responses.ok("response.success.read", runs.summary(principal, filters.parse(), aggregate));
     }
 
     @GetMapping("/runs/{sourceId}/{runId}")

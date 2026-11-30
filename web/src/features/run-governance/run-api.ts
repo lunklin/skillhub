@@ -17,7 +17,12 @@ type FeedbackUpdate = operations['updateGovernanceFeedback']['requestBody']['con
 export type FeedbackTarget = { runRef: NonNullable<RunRef> } | { versionRef: VersionRef }
 
 const scope = (actor: string, registry: string) => ['governance', 'run-read', actor, registry] as const
-const config = { retry: false, meta: { skipGlobalErrorHandler: true } } as const
+const config = {
+  staleTime: 0,
+  refetchOnWindowFocus: 'always',
+  retry: false,
+  meta: { skipGlobalErrorHandler: true },
+} as const
 
 export const runApi = {
   scope,
@@ -26,10 +31,11 @@ export const runApi = {
     queryKey: [...scope(actor, registry), 'list', filters, page],
     queryFn: ({ signal }) => governanceRead<RunList>(governanceResource('/runs') + governanceQuery({ ...filters, page }), signal),
   }),
-  summary: (actor: string, registry: string, filters: RunFilters) => queryOptions({
+  summary: (actor: string, registry: string, filters: RunFilters, aggregate = false) => queryOptions({
     ...config,
-    queryKey: [...scope(actor, registry), 'summary', filters],
-    queryFn: ({ signal }) => governanceRead<RunSummary>(governanceResource('/runs', 'summary') + governanceQuery({ ...filters }), signal),
+    queryKey: [...scope(actor, registry), 'summary', filters, aggregate],
+    queryFn: ({ signal }) => governanceRead<RunSummary>(governanceResource('/runs', 'summary')
+      + governanceQuery({ ...filters, aggregate: aggregate ? 'true' : undefined }), signal),
   }),
   detail: (actor: string, registry: string, sourceId: string, runId: string, feedbackPage: number) => queryOptions({
     ...config,

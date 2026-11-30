@@ -7226,7 +7226,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Requires governance:run:read. Aggregate-only grants receive the previous UTC calendar month with no filters and small cohorts suppressed. */
+        /** @description Requires governance:run:read. Use aggregate=true to request only the previous UTC month in the aggregate grant scope. Aggregate summaries reject filters and suppress small cohorts. */
         get: operations["summarizeGovernanceRuns"];
         put?: never;
         post?: never;
@@ -27175,6 +27175,7 @@ export interface operations {
                 evidence?: string;
                 state?: string;
                 actorId?: string;
+                aggregate?: boolean;
             };
             header?: never;
             path?: never;

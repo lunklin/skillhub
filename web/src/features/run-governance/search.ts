@@ -9,6 +9,10 @@ export const runStates = [
   'succeeded', 'failed', 'cancelled', 'conflict',
 ] as const
 export const identifierPattern = '[A-Za-z0-9][A-Za-z0-9_.~\\-]{0,127}'
+export const catalogIdentifierPattern = '[A-Za-z0-9][A-Za-z0-9._:+\\-]{0,127}'
+const catalogIdentifier = new RegExp(`^${catalogIdentifierPattern}$`)
+const sourceIdentifier = /^[A-Za-z0-9][A-Za-z0-9_.~-]{0,127}$/
+const floatingLabels = new Set(['latest', 'head', 'main', 'master', 'stable', 'current', 'default', 'next'])
 
 export interface RunFilters {
   from?: string
@@ -28,16 +32,23 @@ export interface RunSearch extends RunFilters {
   detailSourceId?: string
   detailRunId?: string
   manageSourceId?: string
+  invalidFilter?: true
 }
 
 export function readRunSearch(search: Record<string, unknown>): RunSearch {
   const assetType = assetTypes.find(type => type === search.assetType)
-  const stableId = assetType ? identifier(search.stableId) : undefined
+  const stableId = assetType ? identifier(search.stableId, catalogIdentifier) : undefined
+  const version = stableId ? identifier(search.immutableVersionId, catalogIdentifier) : undefined
+  const immutableVersionId = version && !floatingLabels.has(version.toLowerCase()) ? version : undefined
   const detailSourceId = identifier(search.detailSourceId)
   const detailRunId = detailSourceId ? identifier(search.detailRunId) : undefined
   const from = instant(search.from)
   const to = instant(search.to)
   const validPeriod = from && to && Date.parse(from) < Date.parse(to)
+  const invalidFilter = (search.from !== undefined || search.to !== undefined) && !validPeriod
+    || search.assetType !== undefined && !assetType
+    || search.stableId !== undefined && !stableId
+    || search.immutableVersionId !== undefined && !immutableVersionId
   const page = typeof search.page === 'number' || typeof search.page === 'string' ? Number(search.page) : 0
 
   return {
@@ -47,7 +58,7 @@ export function readRunSearch(search: Record<string, unknown>): RunSearch {
     to: validPeriod ? to : undefined,
     assetType,
     stableId,
-    immutableVersionId: stableId ? identifier(search.immutableVersionId) : undefined,
+    immutableVersionId,
     sourceId: identifier(search.sourceId),
     evidence: runEvidence.find(value => value === search.evidence),
     state: runStates.find(value => value === search.state),
@@ -55,12 +66,13 @@ export function readRunSearch(search: Record<string, unknown>): RunSearch {
     detailSourceId: detailRunId ? detailSourceId : undefined,
     detailRunId,
     manageSourceId: search.view === 'sources' ? identifier(search.manageSourceId) : undefined,
+    invalidFilter: invalidFilter ? true : undefined,
   }
 }
 
-function identifier(value: unknown): string | undefined {
+function identifier(value: unknown, pattern = sourceIdentifier): string | undefined {
   const text = typeof value === 'number' && Number.isSafeInteger(value) ? String(value) : value
-  return typeof text === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.~-]{0,127}$/.test(text) ? text : undefined
+  return typeof text === 'string' && pattern.test(text) ? text : undefined
 }
 
 function identity(value: unknown) {

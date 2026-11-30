@@ -13,7 +13,10 @@ public interface CatalogVersionRelationRepository {
     /** Only execution edges whose source version has been approved. */
     List<Edge> approvedExecutionEdges(VersionRef ref);
 
-    void replaceEdges(VersionRef ref, List<Edge> edges);
+    void insertEdges(VersionRef ref, List<Edge> edges);
+
+    /** Apply a visible subset of changes while preserving all other stored edges. */
+    void updateEdges(VersionRef ref, List<Edge> removed, List<Edge> added);
 
     boolean transition(VersionRef ref, long expectedRevision, State from, State to);
 

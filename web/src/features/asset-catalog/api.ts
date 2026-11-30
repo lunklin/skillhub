@@ -116,6 +116,8 @@ export const catalogApi = {
       queryKey: [...catalogApi.scope(actor, registry), direction, ref, depth, page],
       queryFn: ({ signal }) => read<CatalogSchemas['RelationPage']>(
         `${versionPath(ref)}/${direction}${queryString({ depth, page })}`, signal),
+      staleTime: 0,
+      refetchOnWindowFocus: 'always',
       retry: false,
       meta: { skipGlobalErrorHandler: true },
     }),
@@ -124,6 +126,8 @@ export const catalogApi = {
     queryFn: ({ signal }) => read<CatalogSchemas['VersionDiff']>(
       `${versionPath(ref)}/diff${queryString({ againstVersionId })}`, signal),
     enabled: Boolean(againstVersionId && ref.immutableVersionId !== againstVersionId),
+    staleTime: 0,
+    refetchOnWindowFocus: 'always',
     retry: false,
     meta: { skipGlobalErrorHandler: true },
   }),

@@ -4650,8 +4650,11 @@
   },
   "runGovernance": {
     "summary": {
+      "monthlyAggregate": "Monthly aggregate",
+      "filteredAggregate": "Aggregate metrics are unavailable for this filtered scope.",
+      "bySource": "Runs by source",
       "title": "Run metrics",
-      "period": "{{from}} to {{to}} (UTC)",
+      "period": "{{from}} to {{to}} ({{zone}})",
       "suppressed": "This reporting period has no disclosable aggregate.",
       "workCount": "Verified work",
       "assetRunCount": "Verified asset runs",
@@ -4681,7 +4684,7 @@
       "timeline": "Observed timeline",
       "noEvents": "No observed events are available.",
       "event": "Event",
-      "occurred": "Occurred (UTC)",
+      "occurred": "Occurred ({{zone}})",
       "errorCategory": "Error category",
       "duration": "Duration",
       "milliseconds": "{{duration}} ms"
@@ -4741,10 +4744,10 @@
     "na": "N/A",
     "fields": {
       "run": "Run ID",
-      "started": "Started (UTC)",
-      "received": "First received (UTC)",
-      "from": "From (UTC, inclusive)",
-      "to": "To (UTC, exclusive)",
+      "started": "Started ({{zone}})",
+      "received": "First received ({{zone}})",
+      "from": "From ({{zone}}, inclusive)",
+      "to": "To ({{zone}}, exclusive)",
       "stableId": "Stable asset ID",
       "version": "Immutable version ID",
       "state": "Run state",
@@ -4819,7 +4822,7 @@
       "conflict": "The record changed. Refresh and check it before trying again.",
       "disabled": "This governance feature is currently unavailable.",
       "failed": "The request failed.",
-      "period": "Enter both UTC times. The end must be after the start.",
+      "period": "Enter both {{zone}} times. The end must be after the start.",
       "stableId": "Enter a stable asset ID to filter by version."
     }
   },

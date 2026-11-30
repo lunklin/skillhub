@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { runApi, type RunSummary, type VersionRef } from '@/features/run-governance/run-api'
 import { runsRoute, type RunFilters, type RunSearch } from '@/features/run-governance/search'
+import { formatRunTime, governanceTimeZone } from '@/features/run-governance/time'
 import { Pagination } from '@/shared/components/pagination'
 import { Button } from '@/shared/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
@@ -16,7 +17,7 @@ export function FixedVersionLink({ version, label }: { version: VersionRef; labe
   </Link>
 }
 
-export function RunSummaryPanel({ summary }: { summary: RunSummary }) {
+export function RunSummaryPanel({ summary, monthly = false }: { summary: RunSummary; monthly?: boolean }) {
   const { t, i18n } = useTranslation()
   const percent = new Intl.NumberFormat(i18n.resolvedLanguage, { style: 'percent', maximumFractionDigits: 1 })
   const number = new Intl.NumberFormat(i18n.resolvedLanguage)
@@ -25,10 +26,12 @@ export function RunSummaryPanel({ summary }: { summary: RunSummary }) {
   const evidence = Object.entries(summary.byEvidence ?? {})
   const actors = summary.activeActors
   const coverage = summary.coverage
-  return <section className={`${catalogSection} space-y-4`} aria-label={t('runGovernance.summary.title')}>
-    <h2 className={sectionTitle}>{t('runGovernance.summary.title')}</h2>
+  const sources = Object.entries(summary.bySource ?? {})
+  const title = t(monthly ? 'runGovernance.summary.monthlyAggregate' : 'runGovernance.summary.title')
+  return <section className={`${catalogSection} space-y-4`} aria-label={title}>
+    <h2 className={sectionTitle}>{title}</h2>
     {summary.from && summary.to && <p className="text-sm text-muted-foreground">
-      {t('runGovernance.summary.period', { from: summary.from, to: summary.to })}
+      {t('runGovernance.summary.period', { from: formatRunTime(summary.from, i18n.resolvedLanguage), to: formatRunTime(summary.to, i18n.resolvedLanguage), zone: governanceTimeZone })}
     </p>}
     {summary.disclosure === 'suppressed' ? <p role="status" className="text-sm">{t('runGovernance.summary.suppressed')}</p>
       : <>
@@ -67,6 +70,12 @@ export function RunSummaryPanel({ summary }: { summary: RunSummary }) {
           <RunFact label={t('runGovernance.summary.downloads')} value={formatCount(coverage.downloads)} />
           <RunFact label={t('runGovernance.summary.installs')} value={formatCount(coverage.installs)} />
         </dl>}
+        {sources.length > 0 && <details className="border-t pt-3 text-sm">
+          <summary className="cursor-pointer font-medium">{t('runGovernance.summary.bySource')}</summary>
+          <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {sources.map(([source, count]) => <RunFact key={source} label={source} value={formatCount(count)} />)}
+          </dl>
+        </details>}
         {!!summary.byVersion?.length && <details className="border-t pt-3 text-sm">
           <summary className="cursor-pointer font-medium">{t('runGovernance.summary.byVersion')}</summary>
           <ul className="mt-2 grid gap-2">{summary.byVersion.map(item => item.versionRef && <li key={JSON.stringify(item.versionRef)}
@@ -89,7 +98,7 @@ export function RunFact({ label, value }: { label: string; value: React.ReactNod
 export function RunListPanel({ actor, registry, filters, page, onPage }: {
   actor: string; registry: string; filters: RunFilters; page: number; onPage: (page: number) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const query = useQuery(runApi.list(actor, registry, filters, page))
   if (query.isPending) return <RunStatusLoading />
   if (query.isError) return <RunRequestError error={query.error} retry={() => void query.refetch()} />
@@ -104,7 +113,7 @@ export function RunListPanel({ actor, registry, filters, page, onPage }: {
         <TableHead scope="col">{t('runGovernance.fields.version')}</TableHead>
         <TableHead scope="col">{t('runGovernance.fields.state')}</TableHead>
         <TableHead scope="col">{t('runGovernance.fields.evidence')}</TableHead>
-        <TableHead scope="col">{t('runGovernance.fields.started')}</TableHead>
+        <TableHead scope="col">{t('runGovernance.fields.started', { zone: governanceTimeZone })}</TableHead>
       </TableRow></TableHeader>
       <TableBody>{items.map(run => run.runRef && <TableRow key={JSON.stringify(run.runRef)}>
         <TableCell><RunDetailLink filterSearch={{ ...filters, page }} sourceId={run.runRef.sourceId} runId={run.runRef.runId} />
@@ -113,7 +122,7 @@ export function RunListPanel({ actor, registry, filters, page, onPage }: {
         <TableCell>{run.versionRef ? <FixedVersionLink version={run.versionRef} label={run.resolvedVersion} /> : t('runGovernance.na')}</TableCell>
         <TableCell>{t(`runGovernance.state.${run.state ?? 'unknown'}`)}</TableCell>
         <TableCell>{run.evidence ? t(`runGovernance.evidence.${run.evidence}`) : t('runGovernance.unknown')}</TableCell>
-        <TableCell className="tabular-nums">{run.startedAt ?? t('runGovernance.na')}</TableCell>
+        <TableCell className="tabular-nums">{run.startedAt ? formatRunTime(run.startedAt, i18n.resolvedLanguage) : t('runGovernance.na')}</TableCell>
       </TableRow>)}</TableBody>
     </Table>}
     {total > size && items.length > 0 && <Pagination page={page} totalPages={Math.ceil(total / size)}

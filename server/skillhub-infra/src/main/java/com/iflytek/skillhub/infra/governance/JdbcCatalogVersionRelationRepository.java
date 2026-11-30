@@ -54,14 +54,35 @@ public class JdbcCatalogVersionRelationRepository implements CatalogVersionRelat
     }
 
     @Override
-    public void replaceEdges(VersionRef ref, List<Edge> edges) {
-        jdbc.update("DELETE FROM governance_asset_version_edge WHERE " + FROM, key(ref));
+    public void insertEdges(VersionRef ref, List<Edge> edges) {
+        insertEdges(ref, edges, 0);
+    }
+
+    @Override
+    public void updateEdges(VersionRef ref, List<Edge> removed, List<Edge> added) {
+        for (Edge edge : removed) {
+            jdbc.update("DELETE FROM governance_asset_version_edge WHERE " + FROM + """
+                    AND (to_type, to_id, to_version_id, kind, required, role) = (?, ?, ?, ?, ?, ?)
+                    AND step_id IS NOT DISTINCT FROM ? AND display_snapshot IS NOT DISTINCT FROM ?
+                    """, ref.assetRef().registryId(), ref.assetRef().assetType().name(),
+                    ref.assetRef().stableId(), ref.immutableVersionId(), edge.to().assetRef().assetType().name(),
+                    edge.to().assetRef().stableId(), edge.to().immutableVersionId(), edge.kind().wireValue(),
+                    edge.required(), edge.role(), edge.stepId(), edge.displaySnapshot());
+        }
+        if (!added.isEmpty()) {
+            int next = jdbc.queryForObject("SELECT COALESCE(MAX(position) + 1, 0) "
+                    + "FROM governance_asset_version_edge WHERE " + FROM, Integer.class, key(ref));
+            insertEdges(ref, added, next);
+        }
+    }
+
+    private void insertEdges(VersionRef ref, List<Edge> edges, int start) {
         if (!edges.isEmpty()) {
             var rows = new java.util.ArrayList<Object[]>(edges.size());
             for (int position = 0; position < edges.size(); position++) {
                 Edge edge = edges.get(position);
                 rows.add(new Object[]{ref.assetRef().registryId(), ref.assetRef().assetType().name(),
-                        ref.assetRef().stableId(), ref.immutableVersionId(), position,
+                        ref.assetRef().stableId(), ref.immutableVersionId(), start + position,
                         edge.to().assetRef().assetType().name(), edge.to().assetRef().stableId(),
                         edge.to().immutableVersionId(), edge.kind().wireValue(), edge.required(), edge.role(),
                         edge.stepId(), edge.displaySnapshot()});
