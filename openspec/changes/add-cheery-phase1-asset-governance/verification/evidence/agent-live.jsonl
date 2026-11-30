@@ -1,0 +1,4 @@
+{"event": "item.started", "item": "item_1", "tool": "run_pinned_sample", "sample": "sample-ok"}
+{"event": "item.completed", "item": "item_1", "tool": "run_pinned_sample", "sample": "sample-ok"}
+{"event": "item.started", "item": "item_2", "tool": "run_pinned_sample", "sample": "sample-invalid"}
+{"event": "item.completed", "item": "item_2", "tool": "run_pinned_sample", "sample": "sample-invalid"}

@@ -1,0 +1,19 @@
+{
+  "validReplay": "pass",
+  "businessFailureWithSuccessfulTransport": "pass",
+  "foreignServerProjection": "rejected",
+  "mutationsRejected": [
+    "absentPrincipal",
+    "wrongSource",
+    "wrongPrincipal",
+    "missingBinding",
+    "differentLaunch",
+    "differentServer",
+    "failedToolTransport",
+    "missingToolStatus",
+    "wrongWorkflowRevision",
+    "wrongChildRevision",
+    "wrongClassification",
+    "unpairedReceipt"
+  ]
+}

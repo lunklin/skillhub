@@ -1,0 +1,32 @@
+{
+  "agent": "codex-cli 0.172.0",
+  "modelRequested": "gpt-6.2-sol",
+  "exitCode": 0,
+  "eventTypes": [
+    [
+      "item.completed",
+      "agent_message"
+    ],
+    [
+      "item.completed",
+      "mcp_tool_call"
+    ],
+    [
+      "item.started",
+      "mcp_tool_call"
+    ],
+    [
+      "thread.started",
+      ""
+    ],
+    [
+      "turn.completed",
+      ""
+    ],
+    [
+      "turn.started",
+      ""
+    ]
+  ],
+  "callItems": 4
+}

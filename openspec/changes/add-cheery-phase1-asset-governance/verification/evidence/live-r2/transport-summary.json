@@ -1,0 +1,22 @@
+{
+  "turns": {
+    "started": 1,
+    "completed": 1,
+    "failed": 0
+  },
+  "toolCompletions": [
+    {
+      "expectedServer": true,
+      "returnedContent": false,
+      "explicitError": true,
+      "diagnosticCategory": "approval"
+    },
+    {
+      "expectedServer": true,
+      "returnedContent": false,
+      "explicitError": true,
+      "diagnosticCategory": "approval"
+    }
+  ],
+  "execInvocations": 1
+}

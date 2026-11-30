@@ -1,0 +1,4 @@
+{"event": "item.started", "item": "item_1", "tool": "run_pinned_sample", "sample": "sample-ok", "server": "w1fixture", "toolStatus": "in_progress"}
+{"event": "item.completed", "item": "item_1", "tool": "run_pinned_sample", "sample": "sample-ok", "server": "w1fixture", "toolStatus": "failed", "toolError": true}
+{"event": "item.started", "item": "item_2", "tool": "run_pinned_sample", "sample": "sample-invalid", "server": "w1fixture", "toolStatus": "in_progress"}
+{"event": "item.completed", "item": "item_2", "tool": "run_pinned_sample", "sample": "sample-invalid", "server": "w1fixture", "toolStatus": "failed", "toolError": true}

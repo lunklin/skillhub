@@ -1,0 +1,330 @@
+{
+  "kind": "offline-scripted-responses",
+  "codex": "codex-cli 0.172.0",
+  "results": [
+    {
+      "case": "baseline",
+      "approvalPolicy": "never",
+      "onlyApprovedTool": null,
+      "scriptedResponses": 3,
+      "completed": [
+        {
+          "event": "item.completed",
+          "item": "item_0",
+          "tool": "run_pinned_sample",
+          "sample": "sample-ok",
+          "server": "w1fixture",
+          "toolStatus": "failed",
+          "toolError": true
+        },
+        {
+          "event": "item.completed",
+          "item": "item_1",
+          "tool": "run_pinned_sample",
+          "sample": "sample-invalid",
+          "server": "w1fixture",
+          "toolStatus": "failed",
+          "toolError": true
+        }
+      ],
+      "denialReasons": [
+        "approval-required-with-never",
+        "approval-required-with-never"
+      ],
+      "boundary": []
+    },
+    {
+      "case": "unrelated-tool",
+      "approvalPolicy": "never",
+      "onlyApprovedTool": "unused_fixture",
+      "scriptedResponses": 3,
+      "completed": [
+        {
+          "event": "item.completed",
+          "item": "item_0",
+          "tool": "run_pinned_sample",
+          "sample": "sample-ok",
+          "server": "w1fixture",
+          "toolStatus": "failed",
+          "toolError": true
+        },
+        {
+          "event": "item.completed",
+          "item": "item_1",
+          "tool": "run_pinned_sample",
+          "sample": "sample-invalid",
+          "server": "w1fixture",
+          "toolStatus": "failed",
+          "toolError": true
+        }
+      ],
+      "denialReasons": [
+        "approval-required-with-never",
+        "approval-required-with-never"
+      ],
+      "boundary": []
+    },
+    {
+      "case": "exact-tool",
+      "approvalPolicy": "never",
+      "onlyApprovedTool": "run_pinned_sample",
+      "scriptedResponses": 3,
+      "completed": [
+        {
+          "event": "item.completed",
+          "item": "item_0",
+          "tool": "run_pinned_sample",
+          "sample": "sample-ok",
+          "server": "w1fixture",
+          "toolStatus": "completed",
+          "correlation": "2a74db79-030d-49b9-a621-2ea4628a3880",
+          "binding": {
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6",
+            "source": "synthetic-controlled-runner",
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture"
+          },
+          "classification": "succeeded"
+        },
+        {
+          "event": "item.completed",
+          "item": "item_1",
+          "tool": "run_pinned_sample",
+          "sample": "sample-invalid",
+          "server": "w1fixture",
+          "toolStatus": "completed",
+          "correlation": "6edcd8ec-b673-458a-9893-3ce48916b332",
+          "binding": {
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6",
+            "source": "synthetic-controlled-runner",
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture"
+          },
+          "classification": "failed"
+        }
+      ],
+      "denialReasons": [
+        null,
+        null
+      ],
+      "boundary": [
+        {
+          "asset": "workflow",
+          "at": "2026-11-30T05:15:34.113269+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-ok",
+          "id": "eca58dcc-39ac-4035-9ade-7d465f893fb6",
+          "parent": null,
+          "revision": "3e005b50cf21bd7e723fd410fdaac6e623170093c39f36509ef37590347b97ea",
+          "run": "2a74db79-030d-49b9-a621-2ea4628a3880",
+          "state": "started",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "entry",
+          "at": "2026-11-30T05:15:34.113667+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-ok",
+          "id": "daadd46b-52c8-48aa-8c5e-e6328fb4c3dc",
+          "parent": "2a74db79-030d-49b9-a621-2ea4628a3880",
+          "revision": "e38dcc44fedd8dd8194cc93a112331e95b6f1348587616592c3c42f88eebacac",
+          "run": "6ebc4655-b457-4908-be8a-4699904b05c7",
+          "state": "started",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "classifier",
+          "at": "2026-11-30T05:15:34.139683+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "subprocess",
+          "case": "sample-ok",
+          "id": "87b78676-2c08-433f-b61b-88fafb519991",
+          "parent": "6ebc4655-b457-4908-be8a-4699904b05c7",
+          "revision": "65fad786315d76f1da53ee5a5231328353236a29a3df97ec4ab891726cbc3e24",
+          "run": "8e696662-c503-4a04-83cd-083109061d2e",
+          "state": "started",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "classifier",
+          "at": "2026-11-30T05:15:34.164215+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "subprocess",
+          "case": "sample-ok",
+          "id": "6fe8bd27-db6e-466b-bf8c-0d780d63170c",
+          "parent": "6ebc4655-b457-4908-be8a-4699904b05c7",
+          "revision": "65fad786315d76f1da53ee5a5231328353236a29a3df97ec4ab891726cbc3e24",
+          "run": "8e696662-c503-4a04-83cd-083109061d2e",
+          "state": "succeeded",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "entry",
+          "at": "2026-11-30T05:15:34.164403+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-ok",
+          "id": "1d96ebc9-bdd2-4088-ac57-3d0a12d093d0",
+          "parent": "2a74db79-030d-49b9-a621-2ea4628a3880",
+          "revision": "e38dcc44fedd8dd8194cc93a112331e95b6f1348587616592c3c42f88eebacac",
+          "run": "6ebc4655-b457-4908-be8a-4699904b05c7",
+          "state": "succeeded",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "workflow",
+          "at": "2026-11-30T05:15:34.164485+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-ok",
+          "id": "83457c66-b136-4202-a9d0-22b260bb2522",
+          "parent": null,
+          "revision": "3e005b50cf21bd7e723fd410fdaac6e623170093c39f36509ef37590347b97ea",
+          "run": "2a74db79-030d-49b9-a621-2ea4628a3880",
+          "state": "succeeded",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "workflow",
+          "at": "2026-11-30T05:15:34.166935+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-invalid",
+          "id": "96f88e39-6107-4af3-b029-52c63faac7d6",
+          "parent": null,
+          "revision": "3e005b50cf21bd7e723fd410fdaac6e623170093c39f36509ef37590347b97ea",
+          "run": "6edcd8ec-b673-458a-9893-3ce48916b332",
+          "state": "started",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "entry",
+          "at": "2026-11-30T05:15:34.167012+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-invalid",
+          "id": "33ff2301-b87d-431e-98b0-d9f9bf49ec05",
+          "parent": "6edcd8ec-b673-458a-9893-3ce48916b332",
+          "revision": "e38dcc44fedd8dd8194cc93a112331e95b6f1348587616592c3c42f88eebacac",
+          "run": "6413666c-7319-4eb8-9c42-43b0cf09668c",
+          "state": "started",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "classifier",
+          "at": "2026-11-30T05:15:34.192129+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "subprocess",
+          "case": "sample-invalid",
+          "id": "fb53797a-fcff-426e-a4f0-d872a1b2e0a5",
+          "parent": "6413666c-7319-4eb8-9c42-43b0cf09668c",
+          "revision": "65fad786315d76f1da53ee5a5231328353236a29a3df97ec4ab891726cbc3e24",
+          "run": "67b6963c-6d5b-470b-b373-459a5d9da1c6",
+          "state": "started",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "classifier",
+          "at": "2026-11-30T05:15:34.216362+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "subprocess",
+          "case": "sample-invalid",
+          "id": "4dcb5970-f38a-4eca-b5f7-761946120edb",
+          "parent": "6413666c-7319-4eb8-9c42-43b0cf09668c",
+          "revision": "65fad786315d76f1da53ee5a5231328353236a29a3df97ec4ab891726cbc3e24",
+          "run": "67b6963c-6d5b-470b-b373-459a5d9da1c6",
+          "state": "failed",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "entry",
+          "at": "2026-11-30T05:15:34.216535+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-invalid",
+          "id": "59825672-0e14-49cb-a15e-dee65c0d7434",
+          "parent": "6edcd8ec-b673-458a-9893-3ce48916b332",
+          "revision": "e38dcc44fedd8dd8194cc93a112331e95b6f1348587616592c3c42f88eebacac",
+          "run": "6413666c-7319-4eb8-9c42-43b0cf09668c",
+          "state": "failed",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "workflow",
+          "at": "2026-11-30T05:15:34.216605+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "fa38ea5f-8798-4941-996b-341da6d077d6"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-invalid",
+          "id": "96e91375-7c43-429a-9dd7-505d17b32e96",
+          "parent": null,
+          "revision": "3e005b50cf21bd7e723fd410fdaac6e623170093c39f36509ef37590347b97ea",
+          "run": "6edcd8ec-b673-458a-9893-3ce48916b332",
+          "state": "failed",
+          "version": "1.0.0"
+        }
+      ]
+    }
+  ]
+}

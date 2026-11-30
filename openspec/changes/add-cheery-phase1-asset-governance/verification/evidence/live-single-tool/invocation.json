@@ -1,0 +1,17 @@
+{
+  "runnerRevision": "9e065178d96ea39383ea14f11da0a20350a4dbd1",
+  "execInvocations": 1,
+  "sandbox": "read-only",
+  "approvalPolicy": "never",
+  "toolApproval": {
+    "mcp_servers.w1fixture.tools.run_pinned_sample.approval_mode": "approve"
+  },
+  "nativeCounts": {
+    "turn.started": 1,
+    "turn.completed": 1,
+    "turn.failed": 0,
+    "tool.started": 2,
+    "tool.completed": 2,
+    "otherToolItems": 0
+  }
+}

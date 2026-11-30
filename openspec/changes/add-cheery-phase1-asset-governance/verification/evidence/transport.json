@@ -1,0 +1,73 @@
+{
+  "kind": "synthetic-fixture",
+  "checks": {
+    "downloadReadSelfReportAndWrongRevision": "zero boundary events",
+    "boundedQueue": "third row rejected visibly; no oldest-row eviction",
+    "transportOutage": {
+      "networkError": "timeout",
+      "retainedOnReopen": 2
+    },
+    "receipts": "terminal first; duplicate 200, conflicting ID/sequence 409; two rows; queue drained",
+    "partialTrace": {
+      "observedNodes": 3,
+      "terminalEvents": 0,
+      "fixtureInterruptionExit": -15,
+      "recordedEvents": [
+        {
+          "asset": "workflow",
+          "at": "2026-11-30T02:29:17.545319+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "cb49bd7f-06a2-4a27-af6b-8b8f8ed761fc"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-ok",
+          "id": "47bb8f32-6c1b-4b0e-9c58-93e4264b1e47",
+          "parent": null,
+          "revision": "5070909e589be18eec54f852611eb921f27c0251df12ae9c81e6da2b7a8833b7",
+          "run": "737131c9-4a23-4bf5-8045-aaaa9127c9d3",
+          "state": "started",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "entry",
+          "at": "2026-11-30T02:29:17.545730+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "cb49bd7f-06a2-4a27-af6b-8b8f8ed761fc"
+          },
+          "boundary": "fixture-runner",
+          "case": "sample-ok",
+          "id": "18bde6a3-f518-4cb8-8be5-b52d99c1e900",
+          "parent": "737131c9-4a23-4bf5-8045-aaaa9127c9d3",
+          "revision": "e38dcc44fedd8dd8194cc93a112331e95b6f1348587616592c3c42f88eebacac",
+          "run": "d94e2015-7f9c-4a47-adf6-47d3ba2413b6",
+          "state": "started",
+          "version": "1.0.0"
+        },
+        {
+          "asset": "classifier",
+          "at": "2026-11-30T02:29:17.573666+00:00",
+          "binding": {
+            "principal": "service:synthetic-controlled-runner",
+            "server": "w1fixture",
+            "source": "synthetic-controlled-runner",
+            "trial": "cb49bd7f-06a2-4a27-af6b-8b8f8ed761fc"
+          },
+          "boundary": "subprocess",
+          "case": "sample-ok",
+          "id": "3dba77e7-4faa-42e0-90d2-1053101086f1",
+          "parent": "d94e2015-7f9c-4a47-adf6-47d3ba2413b6",
+          "revision": "3f9ea101f170fd3e565ece7428e45095bb0f9c97e9351fee923a73ccbc9509f6",
+          "run": "af47fec8-ece2-413e-b4fc-8d339f373f4b",
+          "state": "started",
+          "version": "1.0.0"
+        }
+      ]
+    }
+  }
+}
