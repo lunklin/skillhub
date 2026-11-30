@@ -176,7 +176,7 @@ const NamespaceReviewDetailPage = createLazyRouteComponent(
 const AssetCatalogPage = createLazyRouteComponent(() => import('@/pages/dashboard/asset-catalog/index'), 'AssetCatalogPage', dashboardRouteOptions)
 const AssetCatalogDetailPage = createLazyRouteComponent(() => import('@/pages/dashboard/asset-catalog/detail'), 'AssetCatalogDetailPage', dashboardRouteOptions)
 const RegisterAssetPage = createLazyRouteComponent(() => import('@/pages/dashboard/asset-catalog/register'), 'RegisterAssetPage', dashboardRouteOptions)
-const RunGovernancePage = createLazyRouteComponent(() => import('@/pages/dashboard/run-governance'), 'RunGovernancePage', dashboardRouteOptions)
+const RunGovernancePage = createLazyRouteComponent(() => import('@/pages/dashboard/run-governance/index'), 'RunGovernancePage', dashboardRouteOptions)
 const GovernancePage = createLazyRouteComponent(() => import('@/pages/dashboard/governance'), 'GovernancePage', dashboardRouteOptions)
 const GithubSyncPage = createRoleProtectedRouteComponent(
   () => import('@/pages/dashboard/github-sync'), 'GithubSyncPage', ['SUPER_ADMIN'], dashboardRouteOptions,
