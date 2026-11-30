@@ -308,6 +308,18 @@ class GovernanceRunReadPostgresTest {
         mvc.perform(postFeedback(employee, versionTarget, SUMMARY)).andExpect(status().isForbidden());
         jdbc.update("INSERT INTO governance_feedback_policy VALUES ('fixture', ?, 'L2', ?)", namespaceId, maintainer);
         jdbc.update("INSERT INTO governance_feedback_summary_policy VALUES ('fixture', ?, 'issue', ?)", namespaceId, SUMMARY);
+        mvc.perform(get(FEEDBACK + "/options").with(identity(employee))
+                        .param("sourceId", source).param("runId", "feedback-run"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].summary").value(SUMMARY));
+        mvc.perform(get(FEEDBACK + "/options").with(identity(maintainer))
+                        .param("sourceId", source).param("runId", "feedback-run"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(FEEDBACK + "/options").with(token(employee, "manage"))
+                        .param("sourceId", source).param("runId", "feedback-run"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(FEEDBACK + "/options").with(identity(employee))
+                        .param("sourceId", source).param("runId", "feedback-run").param("assetType", "skill"))
+                .andExpect(status().isBadRequest());
         mvc.perform(postFeedback(employee, versionTarget, "Unreviewed synthetic credential text"))
                 .andExpect(status().isBadRequest());
         mvc.perform(postFeedback(outsider, versionTarget, SUMMARY)).andExpect(status().isNotFound());
@@ -326,6 +338,9 @@ class GovernanceRunReadPostgresTest {
         assertThat(runFeedback.path("versionRef").path("immutableVersionId").asText()).isEqualTo(old.immutableVersionId());
         mvc.perform(get(RUNS + "/" + source + "/feedback-run").with(identity(maintainer)))
                 .andExpect(jsonPath("$.data.feedback.total").value(1));
+        mvc.perform(get(RUNS + "/" + source + "/feedback-run").with(identity(maintainer)).param("feedbackPage", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.feedback.total").value(1))
+                .andExpect(jsonPath("$.data.feedback.items").isEmpty());
         String versionPath = FEEDBACK + "/versions/skill/" + old.assetRef().stableId() + "/";
         mvc.perform(get(versionPath + current.immutableVersionId()).with(identity(employee)))
                 .andExpect(jsonPath("$.data.total").value(0));

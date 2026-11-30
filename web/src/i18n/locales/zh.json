@@ -4646,6 +4646,88 @@
     "reselect": "重新选择"
   },
   "runGovernance": {
+    "summary": {
+      "title": "執行指標",
+      "period": "{{from}} 至 {{to}}（UTC）",
+      "suppressed": "這個統計期間沒有可披露的彙總。",
+      "workCount": "可信工作數",
+      "assetRunCount": "可信資產執行數",
+      "runCount": "可見執行數",
+      "successRate": "可信成功率",
+      "successDenominator": "有可信終態的執行數",
+      "people": "已核實人員",
+      "services": "服務主體",
+      "unknownRuns": "執行主體未知",
+      "downloads": "下載數",
+      "installs": "安裝數",
+      "byVersion": "依固定版本分組",
+      "unknown": "未知",
+      "not_connected": "尚無來源接入",
+      "no_visible_returns": "範圍內沒有可見回傳",
+      "visible_returns": "已接收可見事件"
+    },
+    "list": {
+      "count_one": "{{count}} 筆可見執行",
+      "count_other": "{{count}} 筆可見執行",
+      "empty": "此範圍沒有符合條件的執行紀錄。"
+    },
+    "detail": {
+      "title": "執行 {{runId}}",
+      "root": "根執行",
+      "parent": "父執行",
+      "timeline": "觀測時間線",
+      "noEvents": "沒有可查閱的觀測事件。",
+      "event": "事件",
+      "occurred": "發生時間（UTC）",
+      "errorCategory": "錯誤分類",
+      "duration": "耗時",
+      "milliseconds": "{{duration}} 毫秒"
+    },
+    "actors": {
+      "person": "已核實人員",
+      "service": "服務",
+      "unknown": "未知"
+    },
+    "events": {
+      "started": "已開始",
+      "paused": "已暫停",
+      "resumed": "已繼續",
+      "succeeded": "成功",
+      "failed": "失敗",
+      "cancelled": "已取消"
+    },
+    "errorCategory": {
+      "validation": "驗證",
+      "permission": "權限",
+      "dependency": "依賴",
+      "timeout": "逾時",
+      "runtime": "執行時",
+      "unknown": "未知"
+    },
+    "feedback": {
+      "title": "回饋",
+      "empty": "此目標沒有可見回饋。",
+      "create": "提交回饋",
+      "summary": "核准摘要",
+      "rating": "評價",
+      "saved": "回饋已提交。",
+      "ratingValue": "評價 {{rating}}／5",
+      "assigneeValue": "負責人 {{actor}}",
+      "statusLabel": "狀態",
+      "reassign": "新負責人 ID",
+      "update": "儲存回饋更新",
+      "noOptions": "沒有可用的核准摘要。",
+      "status": {
+        "open": "待處理",
+        "in_progress": "處理中",
+        "resolved": "已解決"
+      },
+      "category": {
+        "issue": "問題",
+        "suggestion": "建議",
+        "rating": "評價"
+      }
+    },
     "title": "執行與回饋",
     "runs": "執行紀錄",
     "openAssetRuns": "查看資產執行紀錄",
@@ -4655,6 +4737,9 @@
     "unknown": "未知",
     "na": "不適用",
     "fields": {
+      "run": "執行 ID",
+      "started": "開始時間（UTC）",
+      "received": "首次接收（UTC）",
       "from": "起始時間（UTC，含）",
       "to": "結束時間（UTC，不含）",
       "stableId": "資產穩定 ID",
@@ -4736,6 +4821,67 @@
     }
   },
   "assetCatalog": {
+    "governance": {
+      "workflow": "Workflow 定義",
+      "contract": "Contract 定義",
+      "steps": "步驟（JSON）",
+      "stepsHelp": "每個步驟包含 stepId、type、dependsOn、humanConfirmation 與 errorHandoff。",
+      "edgeDefinition": "向外關係（JSON）",
+      "edgesHelp": "填寫固定版本邊陣列，每筆包含 to、kind、role、required。可用 stepId 指定 Workflow 步驟。",
+      "invalidDefinition": "請確認結構化定義與關係欄位。",
+      "fields": {
+        "goal": "目標",
+        "trigger": "觸發描述",
+        "entryStepId": "入口步驟 ID",
+        "purpose": "目的",
+        "input": "輸入",
+        "output": "輸出",
+        "acceptance": "驗收",
+        "handoff": "交接"
+      },
+      "dependsOn": "前置步驟",
+      "humanConfirmation": "人工確認",
+      "errorHandoff": "錯誤交接",
+      "relations": "固定版本關係",
+      "direction": "關係方向",
+      "dependencies": "依賴",
+      "impact": "反向影響",
+      "depth": "深度",
+      "noRelations": "沒有可見關係。",
+      "truncated": "仍有可見關係超出查詢上限。",
+      "required": "必要",
+      "optional": "選用",
+      "compare": "版本差異",
+      "against": "比較基準的不可變版本 ID",
+      "compareAction": "比較版本",
+      "compareApproved": "與已核准版本比較",
+      "sameVersion": "請選擇另一個版本比較。",
+      "before": "基準版本",
+      "after": "所選版本",
+      "removed": "已移除關係",
+      "added": "新增關係",
+      "review": "版本審核",
+      "submit": "送審",
+      "decision": "審核決策",
+      "applyDecision": "執行決策",
+      "actions": {
+        "return": "退回草稿",
+        "approve": "核准",
+        "disable": "停用版本",
+        "archive": "封存版本"
+      },
+      "edge": {
+        "entry": "入口",
+        "invokes": "呼叫",
+        "member": "成員",
+        "requires": "需要",
+        "implements": "實作契約",
+        "consumes": "使用輸入",
+        "produces": "產生輸出",
+        "uses_tool": "使用工具",
+        "references": "參考"
+      }
+    },
     "title": "AI 資產目錄",
     "summary": "目錄總覽",
     "results": "資產清單",

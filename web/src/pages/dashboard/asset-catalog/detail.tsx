@@ -1,13 +1,15 @@
-import { type ReactNode, type FormEvent } from 'react'
+import { useState, type ReactNode, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { catalogApi, type CatalogAsset, type CatalogVersion, type DraftInput } from '@/features/asset-catalog/api'
 import { runsRoute } from '@/features/run-governance/search'
+import { VersionFeedbackPanel } from '../run-governance/feedback'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { Pagination } from '@/shared/components/pagination'
 import { Button, buttonVariants } from '@/shared/ui/button'
 import { DraftFields, versionInput } from './draft-fields'
+import { VersionGovernance } from './version-governance'
 import { assetRoute, CatalogBackLink, CatalogError, CatalogLoading, CatalogSession, catalogSection, sectionTitle, textLink } from './shared'
 
 const route = getRouteApi(assetRoute)
@@ -174,6 +176,8 @@ function SelectedVersion({ actor, registry, asset, versionId }: {
         ...(version.descriptor ? [['description', version.descriptor.description] satisfies [string, ReactNode]] : []),
       ]} />
     </section>
+    <VersionGovernance actor={actor} registry={registry} asset={asset} version={version} />
+    <VersionFeedbackPanel actor={actor} version={version.versionRef} />
     {asset.canDraft && version.governanceState === 'draft' && version.revision !== null && (
       <VersionForm key={version.revision} actor={actor} registry={registry} asset={asset} version={version} />
     )}
@@ -187,6 +191,7 @@ function VersionForm({ actor, registry, asset, version }: {
   const client = useQueryClient()
   const navigate = route.useNavigate()
   const external = asset.sourceMode === 'external'
+  const [invalidDefinition, setInvalidDefinition] = useState(false)
   const mutation = useMutation({
     mutationFn: (input: DraftInput) => version && version.revision !== null
       ? catalogApi.editVersion(version.versionRef, input, version.revision)
@@ -194,15 +199,23 @@ function VersionForm({ actor, registry, asset, version }: {
     retry: false,
     meta: { skipGlobalErrorHandler: true },
   })
-  const initial = version && (version.descriptor
-    ? { resolvedVersion: version.resolvedVersion, descriptor: version.descriptor }
-    : { resolvedVersion: version.resolvedVersion, externalRevision: version.sourceSnapshot.externalRevision ?? '' })
+  const initial = version && {
+    resolvedVersion: version.resolvedVersion,
+    descriptor: version.descriptor,
+    externalRevision: version.sourceSnapshot.externalRevision ?? undefined,
+    edges: version.edges.map(({ to, kind, required, role, stepId, displaySnapshot }) => ({
+      to, kind, required, role, stepId: stepId ?? undefined, displaySnapshot: displaySnapshot ?? undefined,
+    })),
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (mutation.isPending) return
     const form = event.currentTarget
-    mutation.mutate(versionInput(new FormData(form), external), {
+    const input = versionInput(new FormData(form), external, asset.assetRef.assetType, initial)
+    setInvalidDefinition(!input)
+    if (!input) return
+    mutation.mutate(input, {
       onSuccess: saved => {
         if (!version) form.reset()
         void client.invalidateQueries({ queryKey: catalogApi.scope(actor, registry) })
@@ -214,7 +227,8 @@ function VersionForm({ actor, registry, asset, version }: {
   return <form onSubmit={submit} className={`${catalogSection} max-w-2xl`} aria-busy={mutation.isPending}>
     <fieldset disabled={mutation.isPending} className="grid gap-4">
       <legend className={`${sectionTitle} mb-3`}>{t(version ? 'assetCatalog.editDraft' : 'assetCatalog.addVersion')}</legend>
-      <DraftFields external={external} initial={initial} />
+      <DraftFields external={external} assetType={asset.assetRef.assetType} ownerId={asset.ownerId ?? actor} initial={initial} />
+      {invalidDefinition && <p role="alert" className="text-sm text-destructive">{t('assetCatalog.governance.invalidDefinition')}</p>}
       {mutation.isError && <CatalogError error={mutation.error} />}
       {mutation.isSuccess && <p role="status" className="text-sm">{t('assetCatalog.saved')}</p>}
       <div><Button type="submit">{t(mutation.isPending ? 'assetCatalog.saving' : 'assetCatalog.saveDraft')}</Button></div>

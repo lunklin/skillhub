@@ -4649,6 +4649,88 @@
     "reselect": "Select again"
   },
   "runGovernance": {
+    "summary": {
+      "title": "Run metrics",
+      "period": "{{from}} to {{to}} (UTC)",
+      "suppressed": "This reporting period has no disclosable aggregate.",
+      "workCount": "Verified work",
+      "assetRunCount": "Verified asset runs",
+      "runCount": "Visible runs",
+      "successRate": "Verified success rate",
+      "successDenominator": "Verified terminal outcomes",
+      "people": "Verified people",
+      "services": "Services",
+      "unknownRuns": "Runs with unknown actor",
+      "downloads": "Downloads",
+      "installs": "Installs",
+      "byVersion": "Runs by fixed version",
+      "unknown": "Unknown",
+      "not_connected": "No source connected",
+      "no_visible_returns": "No visible events in this scope",
+      "visible_returns": "Visible events received"
+    },
+    "list": {
+      "count_one": "{{count}} visible run",
+      "count_other": "{{count}} visible runs",
+      "empty": "No visible runs match this scope."
+    },
+    "detail": {
+      "title": "Run {{runId}}",
+      "root": "Root run",
+      "parent": "Parent run",
+      "timeline": "Observed timeline",
+      "noEvents": "No observed events are available.",
+      "event": "Event",
+      "occurred": "Occurred (UTC)",
+      "errorCategory": "Error category",
+      "duration": "Duration",
+      "milliseconds": "{{duration}} ms"
+    },
+    "actors": {
+      "person": "Verified person",
+      "service": "Service",
+      "unknown": "Unknown"
+    },
+    "events": {
+      "started": "Started",
+      "paused": "Paused",
+      "resumed": "Resumed",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "errorCategory": {
+      "validation": "Validation",
+      "permission": "Permission",
+      "dependency": "Dependency",
+      "timeout": "Timeout",
+      "runtime": "Runtime",
+      "unknown": "Unknown"
+    },
+    "feedback": {
+      "title": "Feedback",
+      "empty": "No feedback is visible for this target.",
+      "create": "Submit feedback",
+      "summary": "Approved summary",
+      "rating": "Rating",
+      "saved": "Feedback submitted.",
+      "ratingValue": "Rating {{rating}} / 5",
+      "assigneeValue": "Assigned to {{actor}}",
+      "statusLabel": "Status",
+      "reassign": "New assignee ID",
+      "update": "Save feedback changes",
+      "noOptions": "No approved summaries are available.",
+      "status": {
+        "open": "Open",
+        "in_progress": "In progress",
+        "resolved": "Resolved"
+      },
+      "category": {
+        "issue": "Issue",
+        "suggestion": "Suggestion",
+        "rating": "Rating"
+      }
+    },
     "title": "Runs and feedback",
     "runs": "Runs",
     "openAssetRuns": "View asset runs",
@@ -4658,6 +4740,9 @@
     "unknown": "Unknown",
     "na": "N/A",
     "fields": {
+      "run": "Run ID",
+      "started": "Started (UTC)",
+      "received": "First received (UTC)",
       "from": "From (UTC, inclusive)",
       "to": "To (UTC, exclusive)",
       "stableId": "Stable asset ID",
@@ -4739,6 +4824,67 @@
     }
   },
   "assetCatalog": {
+    "governance": {
+      "workflow": "Workflow definition",
+      "contract": "Contract definition",
+      "steps": "Steps (JSON)",
+      "stepsHelp": "Each step has stepId, type, dependsOn, humanConfirmation and errorHandoff.",
+      "edgeDefinition": "Outgoing relations (JSON)",
+      "edgesHelp": "Supply an array of fixed targets. Each item includes to, kind, role and required. Use stepId to attach a Workflow step.",
+      "invalidDefinition": "Check the structured definition and relation fields.",
+      "fields": {
+        "goal": "Goal",
+        "trigger": "Trigger",
+        "entryStepId": "Entry step ID",
+        "purpose": "Purpose",
+        "input": "Input",
+        "output": "Output",
+        "acceptance": "Acceptance",
+        "handoff": "Handoff"
+      },
+      "dependsOn": "Prerequisites",
+      "humanConfirmation": "Human confirmation",
+      "errorHandoff": "Error handoff",
+      "relations": "Fixed version relations",
+      "direction": "Relation direction",
+      "dependencies": "Dependencies",
+      "impact": "Impact",
+      "depth": "Depth",
+      "noRelations": "No visible relations.",
+      "truncated": "More visible relations exist beyond the query limits.",
+      "required": "Required",
+      "optional": "Optional",
+      "compare": "Version comparison",
+      "against": "Baseline immutable version ID",
+      "compareAction": "Compare versions",
+      "compareApproved": "Compare with approved version",
+      "sameVersion": "Choose a different version to compare.",
+      "before": "Baseline version",
+      "after": "Selected version",
+      "removed": "Removed relations",
+      "added": "Added relations",
+      "review": "Version review",
+      "submit": "Submit for review",
+      "decision": "Review decision",
+      "applyDecision": "Apply decision",
+      "actions": {
+        "return": "Return to draft",
+        "approve": "Approve",
+        "disable": "Disable version",
+        "archive": "Archive version"
+      },
+      "edge": {
+        "entry": "Entry",
+        "invokes": "Invokes",
+        "member": "Member",
+        "requires": "Requires",
+        "implements": "Implements",
+        "consumes": "Consumes",
+        "produces": "Produces",
+        "uses_tool": "Uses tool",
+        "references": "References"
+      }
+    },
     "title": "Asset catalog",
     "summary": "Overview",
     "results": "Assets",

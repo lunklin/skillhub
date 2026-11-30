@@ -36,6 +36,7 @@ function RegisterForm({ actor, capability }: { actor: string; capability: Catalo
   const [authorityId, setAuthority] = useState('')
   const [risk, setRisk] = useState('low')
   const [visibility, setVisibility] = useState('PRIVATE')
+  const [invalidDefinition, setInvalidDefinition] = useState(false)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -46,11 +47,14 @@ function RegisterForm({ actor, capability }: { actor: string; capability: Catalo
       || !namespace || (external && !authorityId)) return
 
     const form = new FormData(event.currentTarget)
+    const version = versionInput(form, external, selectedType)
+    setInvalidDefinition(!version)
+    if (!version) return
     const common = {
       assetType: selectedType, namespace, risk: selectedRisk, visibility: selectedVisibility,
       name: field(form, 'name'),
       businessCategory: field(form, 'businessCategory') || undefined,
-      version: versionInput(form, external),
+      version,
     }
     const draft: RegistrationInput = external
       ? { ...common, sourceMode: 'external', authorityId, externalAssetId: field(form, 'externalAssetId') }
@@ -107,7 +111,8 @@ function RegisterForm({ actor, capability }: { actor: string; capability: Catalo
           <Input id="catalog-external-id" name="externalAssetId" required maxLength={128} pattern={opaqueIdPattern} />
         </div>
       </div>}
-      <DraftFields external={external} />
+      <DraftFields external={external} assetType={assetType} ownerId={actor} />
+      {invalidDefinition && <p role="alert" className="text-sm text-destructive">{t('assetCatalog.governance.invalidDefinition')}</p>}
       {register.isError && <CatalogError error={register.error} />}
       <div><Button type="submit" disabled={!assetType || !namespace || (external && !authorityId)}>
         {t(register.isPending ? 'assetCatalog.saving' : 'assetCatalog.saveDraft')}

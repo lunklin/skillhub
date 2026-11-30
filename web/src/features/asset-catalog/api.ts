@@ -18,7 +18,7 @@ export const sourceModes = ['native_registry', 'descriptor', 'external'] as cons
 export const risks = ['low', 'medium', 'high'] as const satisfies readonly RegisterRequest['risk'][]
 export const visibilities = ['PRIVATE', 'NAMESPACE_ONLY'] as const satisfies readonly RegisterRequest['visibility'][]
 
-export type DraftInput = Pick<CatalogSchemas['VersionRequest'], 'resolvedVersion'> & (
+export type DraftInput = Pick<CatalogSchemas['VersionRequest'], 'resolvedVersion' | 'edges'> & (
   { externalRevision: string; descriptor?: never }
   | { descriptor: CatalogSchemas['DescriptorRequest']; externalRevision?: never }
 )
@@ -49,7 +49,8 @@ function read<T>(url: string, signal: AbortSignal) {
   return fetchJson<T>(url, { signal, credentials: 'same-origin', cache: 'no-store', timeoutMs: 10000 })
 }
 
-function write<T>(url: string, method: 'POST' | 'PATCH', body: RegistrationInput | DraftInput | {
+function write<T>(url: string, method: 'POST' | 'PATCH', body: RegistrationInput | DraftInput | CatalogSchemas['SubmitRequest']
+  | CatalogSchemas['ReviewRequest'] | {
   expectedRevision: number
   version: DraftInput
 }) {
@@ -59,6 +60,10 @@ function write<T>(url: string, method: 'POST' | 'PATCH', body: RegistrationInput
     headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
     body: JSON.stringify(body),
   })
+}
+
+function versionPath(version: VersionRef) {
+  return `${assetPath(version.assetRef)}/versions/${enc(version.immutableVersionId)}`
 }
 
 export const catalogApi = {
@@ -106,6 +111,26 @@ export const catalogApi = {
   editVersion: (ref: VersionRef, version: DraftInput, expectedRevision: number) => write<CatalogVersion>(
     `${assetPath(ref.assetRef)}/versions/${enc(ref.immutableVersionId)}`, 'PATCH', { version, expectedRevision },
   ),
+  relations: (actor: string, registry: string, ref: VersionRef, direction: 'dependencies' | 'impact', depth: number, page: number) =>
+    queryOptions({
+      queryKey: [...catalogApi.scope(actor, registry), direction, ref, depth, page],
+      queryFn: ({ signal }) => read<CatalogSchemas['RelationPage']>(
+        `${versionPath(ref)}/${direction}${queryString({ depth, page })}`, signal),
+      retry: false,
+      meta: { skipGlobalErrorHandler: true },
+    }),
+  diff: (actor: string, registry: string, ref: VersionRef, againstVersionId: string) => queryOptions({
+    queryKey: [...catalogApi.scope(actor, registry), 'diff', ref, againstVersionId],
+    queryFn: ({ signal }) => read<CatalogSchemas['VersionDiff']>(
+      `${versionPath(ref)}/diff${queryString({ againstVersionId })}`, signal),
+    enabled: Boolean(againstVersionId && ref.immutableVersionId !== againstVersionId),
+    retry: false,
+    meta: { skipGlobalErrorHandler: true },
+  }),
+  submit: (ref: VersionRef, expectedRevision: number) =>
+    write<CatalogVersion>(`${versionPath(ref)}/submit`, 'POST', { expectedRevision }),
+  review: (ref: VersionRef, input: CatalogSchemas['ReviewRequest']) =>
+    write<CatalogSchemas['ReviewResult']>(`${versionPath(ref)}/review`, 'POST', input),
 }
 
 export function readCatalogSearch(search: Record<string, unknown>): CatalogFilters & { page: number } {

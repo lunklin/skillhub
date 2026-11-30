@@ -196,6 +196,8 @@ class ApiTokenCapabilityCatalogTest {
                 Map.entry("GET /api/v1/governance/runs", "governance:run:read"),
                 Map.entry("GET /api/v1/governance/runs/summary", "governance:run:read"),
                 Map.entry("GET /api/v1/governance/runs/*/*", "governance:run:read"),
+                Map.entry("GET /api/v1/governance/feedback/versions/*/*/*", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/feedback/options", "governance:feedback:write"),
                 Map.entry("POST /api/v1/governance/feedback", "governance:feedback:write"),
                 Map.entry("PATCH /api/v1/governance/feedback/*", "governance:feedback:write"),
                 Map.entry("GET /api/v1/governance/sources", "governance:source:manage"),

@@ -500,7 +500,8 @@ class CatalogPostgresTest {
                         'Description from W2', 7, 'migration-owner')
                 """);
 
-        assertThat(Flyway.configure().dataSource(dataSource).load().migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(Flyway.configure().dataSource(dataSource).target("132").load().migrate().migrationsExecuted)
+                .isEqualTo(1);
         assertThat(old.queryForMap("""
                 SELECT descriptor_description, descriptor_definition, revision, governance_state
                 FROM governance_asset_version WHERE immutable_version_id = 'old-version'
