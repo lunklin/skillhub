@@ -1,0 +1,170 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createMemoryHistory, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { router } from '@/app/router'
+import i18n from '@/i18n/config'
+
+const { session } = vi.hoisted(() => ({ session: { user: { userId: 'synthetic-user' } } }))
+
+vi.mock('@/app/layout', () => ({ Layout: () => <Outlet /> }))
+vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({
+  user: session.user,
+  isLoading: false,
+}) }))
+vi.mock('@/api/client', async importOriginal => ({
+  ...await importOriginal<typeof import('@/api/client')>(),
+  getCurrentUser: async () => session.user,
+}))
+
+const assetRef = { registryId: 'synthetic', assetType: 'skill', stableId: '9007199254740993' }
+const versionRef = { assetRef, immutableVersionId: '9007199254740995' }
+const asset = {
+  assetRef, namespace: 'demo', name: 'Synthetic skill', businessCategory: null,
+  creatorId: 'synthetic-user', ownerId: 'synthetic-user', maintainerIds: ['synthetic-user'],
+  risk: null, visibility: 'PRIVATE', sourceMode: 'native_registry', authorityId: 'synthetic',
+  approvedVersionRef: null, sourceHealth: { state: 'unverified', observedRevision: null, checkedAt: null },
+  state: 'ungoverned', canDraft: false, nativeLocation: { slug: 'synthetic-skill', version: null }, externalAssetId: null,
+}
+const version = {
+  versionRef, resolvedVersion: '1.0.0', governanceState: 'ungoverned', nativeState: 'PUBLISHED',
+  sourceSnapshot: { externalRevision: null, packageFingerprint: null, complianceSnapshotDigest: null },
+  testEvidenceRefs: [], descriptor: null, revision: null,
+}
+const summary = {
+  total: 1, byType: { skill: 1 }, byState: { ungoverned: 1 }, byOwner: {}, ownerUnassigned: 0, pendingDependencies: null,
+}
+
+function envelope(data: unknown, status = 200) {
+  return new Response(JSON.stringify({ code: status === 200 ? 0 : status, data }), {
+    status, headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+function renderAt(url: string) {
+  const history = createMemoryHistory({ initialEntries: [url] })
+  const testRouter = createRouter({ routeTree: router.routeTree, history })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(<QueryClientProvider client={client}><RouterProvider router={testRouter} /></QueryClientProvider>)
+  return history
+}
+
+describe('asset catalog routes', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en')
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() })
+  })
+
+  afterEach(() => {
+    cleanup()
+    Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    vi.unstubAllGlobals()
+  })
+
+  it('applies filters, navigates to an exact native asset and reads its fixed version', async () => {
+    const requested: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const url = new URL(input, 'http://test.invalid')
+      requested.push(url.pathname + url.search)
+      const prefix = '/api/v1/governance/assets'
+      if (url.pathname === `${prefix}/capabilities`) {
+        return envelope({ registryId: 'synthetic', draftNamespaces: [], externalAuthorities: [] })
+      }
+      if (url.pathname === `${prefix}/summary`) return envelope(summary)
+      if (url.pathname === prefix) return envelope({ items: [asset], total: 1, page: 0, size: 20 })
+      if (url.pathname === `${prefix}/skill/${assetRef.stableId}`) return envelope(asset)
+      if (url.pathname === `${prefix}/skill/${assetRef.stableId}/versions`) {
+        return envelope({ items: [version], total: 1, page: 0, size: 20 })
+      }
+      if (url.pathname === `${prefix}/skill/${assetRef.stableId}/versions/${versionRef.immutableVersionId}`) return envelope(version)
+      throw new Error(`Unexpected path: ${url.pathname}`)
+    }))
+    const history = renderAt('/dashboard/assets')
+
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), { target: { value: 'Synthetic' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }))
+    const entry = await screen.findByRole('link', { name: asset.name })
+    expect(requested).toContain('/api/v1/governance/assets?q=Synthetic&page=0')
+    expect(requested).toContain('/api/v1/governance/assets/summary?q=Synthetic')
+    expect(entry.getAttribute('href')).toBe(`/dashboard/assets/skill/${assetRef.stableId}`)
+    // Follow the rendered link with memory history; jsdom cannot navigate documents.
+    await act(async () => history.push(`/dashboard/assets/skill/${assetRef.stableId}`))
+    expect(await screen.findByRole('heading', { name: asset.name })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Open Skill' }).getAttribute('href')).toBe('/space/demo/synthetic-skill')
+    const choice = await screen.findByRole('link', { name: version.resolvedVersion })
+    const href = choice.getAttribute('href') ?? ''
+    expect(href).toContain(versionRef.immutableVersionId)
+    await act(async () => history.push(href))
+    expect(await screen.findByRole('heading', { name: version.resolvedVersion })).toBeTruthy()
+    expect(screen.getByText(versionRef.immutableVersionId)).toBeTruthy()
+    expect(screen.getByText('Published')).toBeTruthy()
+  })
+
+  it('submits an external registration draft and follows its immutable version', async () => {
+    const newRef = { registryId: 'synthetic', assetType: 'knowledge', stableId: 'asset-ref' }
+    const newVersionRef = { assetRef: newRef, immutableVersionId: 'version-ref' }
+    const savedAsset = {
+      ...asset, assetRef: newRef, name: 'External guide', sourceMode: 'external',
+      authorityId: 'demo-source', externalAssetId: 'guide-1', state: 'draft', nativeLocation: null,
+    }
+    const savedVersion = {
+      ...version, versionRef: newVersionRef, resolvedVersion: 'v1', governanceState: 'draft',
+      nativeState: null, sourceSnapshot: { ...version.sourceSnapshot, externalRevision: 'rev-1' }, revision: 1,
+    }
+
+    const posted = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
+      const path = new URL(input, 'http://test.invalid').pathname
+      const prefix = '/api/v1/governance/assets'
+      if (path === `${prefix}/capabilities`) {
+        return envelope({ registryId: 'synthetic', draftNamespaces: ['demo'], externalAuthorities: ['demo-source'] })
+      }
+      if (path === prefix && init?.method === 'POST') {
+        posted(init.body)
+        return envelope({ asset: savedAsset, version: savedVersion })
+      }
+      if (path === `${prefix}/knowledge/asset-ref`) return envelope(savedAsset)
+      if (path === `${prefix}/knowledge/asset-ref/versions`) {
+        return envelope({ items: [savedVersion], total: 1, page: 0, size: 20 })
+      }
+      if (path === `${prefix}/knowledge/asset-ref/versions/version-ref`) return envelope(savedVersion)
+      throw new Error(`Unexpected path: ${path}`)
+    }))
+    renderAt('/dashboard/assets/new')
+
+    async function choose(label: string, option: string) {
+      fireEvent.keyDown(await screen.findByRole('combobox', { name: label }), { key: 'ArrowDown' })
+      fireEvent.keyDown(await screen.findByRole('option', { name: option }), { key: 'Enter' })
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    }
+    await choose('Source mode', 'External reference')
+    await choose('Asset type', 'Knowledge')
+    await choose('Namespace', 'demo')
+    await choose('Authority', 'demo-source')
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'External guide' } })
+    fireEvent.change(screen.getByLabelText('External asset ID'), { target: { value: 'guide-1' } })
+    fireEvent.change(screen.getByLabelText('Version label'), { target: { value: 'v1' } })
+    fireEvent.change(screen.getByLabelText('External revision ID'), { target: { value: 'rev-1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(posted).toHaveBeenCalledOnce())
+    expect(JSON.parse(posted.mock.calls[0][0])).toMatchObject({
+      assetType: 'knowledge', namespace: 'demo', sourceMode: 'external',
+      authorityId: 'demo-source', externalAssetId: 'guide-1', version: { resolvedVersion: 'v1', externalRevision: 'rev-1' },
+    })
+    expect(await screen.findByRole('heading', { name: 'External guide' })).toBeTruthy()
+    expect(await screen.findByText('rev-1')).toBeTruthy()
+  })
+
+  it('denies a directly entered registration route when no draft namespace is authorized', async () => {
+    const request = vi.fn(async (_input: string) => envelope({ registryId: 'synthetic', draftNamespaces: [], externalAuthorities: [] }))
+    vi.stubGlobal('fetch', request)
+
+    renderAt('/dashboard/assets/new')
+    expect((await screen.findByRole('alert')).textContent).toContain('You do not have access')
+    expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
+    expect(request.mock.calls.map(([url]) => url)).toContain('/api/v1/governance/assets/capabilities')
+    expect(request.mock.calls.map(([url]) => url)).not.toContain('/api/v1/governance/assets')
+  })
+})

@@ -60,7 +60,8 @@ public class AuthContextFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain) throws ServletException, IOException {
         String requestPath = RouteSecurityPolicyRegistry.requestPath(request);
-        if (!routeSecurityPolicyRegistry.shouldProjectRequestContext(requestPath)) {
+        if (!routeSecurityPolicyRegistry.shouldProjectRequestContext(requestPath)
+                || RouteSecurityPolicyRegistry.isGovernanceEventIngest(request.getMethod(), requestPath)) {
             filterChain.doFilter(request, response);
             return;
         }

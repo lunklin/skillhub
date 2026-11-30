@@ -3315,6 +3315,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governance/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGovernanceSources"];
+        put?: never;
+        /**
+         * Register a disabled source
+         * @description Requires governance:source:manage and namespace delegation.
+         */
+        post: operations["registerGovernanceSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/sources/{sourceId}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate a source credential and return its secret once */
+        post: operations["rotateGovernanceSourceCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/sources/{sourceId}/credentials/{credentialId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeGovernanceSourceCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/runs/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit one v1 run event
+         * @description Requires a dedicated governance:run:ingest source credential.
+         */
+        post: operations["receiveGovernanceRunEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGovernanceAssets"];
+        put?: never;
+        post: operations["registerGovernanceAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGovernanceAssetVersions"];
+        put?: never;
+        post: operations["createGovernanceAssetVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/device/authorize": {
         parameters: {
             query?: never;
@@ -4141,6 +4246,39 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["updateProfile"];
+        trace?: never;
+    };
+    "/api/v1/governance/sources/{sourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getGovernanceSource"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Enable or disable a source */
+        patch: operations["updateGovernanceSource"];
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getGovernanceAssetVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["updateGovernanceAssetVersion"];
         trace?: never;
     };
     "/api/web/suites/{namespace}/{slug}/versions": {
@@ -6979,6 +7117,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governance/assets/{assetType}/{stableId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getGovernanceAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summarizeGovernanceAssets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getGovernanceCatalogCapabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/download": {
         parameters: {
             query?: never;
@@ -9671,6 +9857,273 @@ export interface components {
         ClawHubDeleteResponse: {
             ok?: boolean;
         };
+        AssetRef: {
+            registryId: string;
+            /** @enum {string} */
+            assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+            stableId: string;
+        };
+        Registration: {
+            sourceId: string;
+            namespace: string;
+            /** @enum {string} */
+            classification: "L0" | "L1";
+            /** @enum {string} */
+            maxEvidence: "self_reported" | "adapter_reported" | "runtime_observed";
+            supportsPause: boolean;
+            versions: components["schemas"]["VersionRef"][];
+        };
+        VersionRef: {
+            assetRef: components["schemas"]["AssetRef"];
+            immutableVersionId: string;
+        };
+        ApiResponseDetails: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Details"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        CredentialState: {
+            credentialId: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+        };
+        Details: {
+            source: components["schemas"]["SourceSummary"];
+            credential: components["schemas"]["CredentialState"] | null;
+            /** @enum {string} */
+            connectionState: "NOT_CONNECTED" | "AWAITING_EVENTS" | "OBSERVED";
+            health: components["schemas"]["Health"];
+            /** Format: double */
+            coverageRate: number | null;
+            /** Format: int32 */
+            clientQueueDepth: number | null;
+        };
+        Health: {
+            /** Format: int64 */
+            accepted?: number;
+            /** Format: int64 */
+            replayed?: number;
+            /** Format: date-time */
+            lastReceivedAt?: string;
+            /** Format: int64 */
+            pendingReconciliation?: number;
+            /** Format: int64 */
+            terminalConflicts?: number;
+            /** Format: int64 */
+            incomplete?: number;
+            rejectedByReason?: {
+                [key: string]: number;
+            };
+        };
+        SourceSummary: {
+            sourceId: string;
+            registryId: string;
+            namespace: string;
+            enabled: boolean;
+            intakeEnabled: boolean;
+            /** @enum {string} */
+            classification: "L0" | "L1";
+            /** @enum {string} */
+            maxEvidence: "self_reported" | "adapter_reported" | "runtime_observed";
+            supportsPause: boolean;
+            versions: components["schemas"]["VersionRef"][];
+        };
+        IssueRequest: {
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ApiResponseIssuedCredential: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["IssuedCredential"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        IssuedCredential: {
+            credential: components["schemas"]["CredentialState"];
+            token: string;
+        };
+        ApiResponseCredentialState: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["CredentialState"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        RunEvent: {
+            /** Format: int32 */
+            schemaVersion: number;
+            eventId: string;
+            runId: string;
+            /** Format: int64 */
+            sequence: number;
+            /** @enum {string} */
+            eventType: "started" | "paused" | "resumed" | "succeeded" | "failed" | "cancelled";
+            /** Format: date-time */
+            occurredAt: string;
+            adapterVersion: string;
+            versionRef: components["schemas"]["VersionRef"];
+            namespace: string;
+            resolvedVersion: string;
+            /** @enum {string} */
+            evidence: "self_reported" | "adapter_reported" | "runtime_observed";
+            rootRunId?: string;
+            parentRunId?: string;
+            /** Format: int32 */
+            attempt?: number;
+            packageFingerprint?: string;
+            externalRevision?: string;
+            complianceSnapshotDigest?: string;
+            traceRef?: string;
+            /** @enum {string} */
+            errorCategory?: "validation" | "permission" | "dependency" | "timeout" | "runtime" | "unknown";
+            /** Format: int64 */
+            durationMs?: number;
+        };
+        ApiResponseReceipt: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Receipt"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        Receipt: {
+            /** Format: int32 */
+            schemaVersion: number;
+            receiptId: string;
+            sourceId: string;
+            eventId: string;
+            runId: string;
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            receivedAt: string;
+        };
+        DescriptorRequest: {
+            description: string;
+        };
+        RegisterRequest: {
+            /** @enum {string} */
+            assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+            namespace: string;
+            name: string;
+            businessCategory?: string;
+            /** @enum {string} */
+            risk: "low" | "medium" | "high";
+            /** @enum {string} */
+            visibility: "PRIVATE" | "NAMESPACE_ONLY";
+            /** @enum {string} */
+            sourceMode: "native_registry" | "descriptor" | "external";
+            authorityId?: string;
+            externalAssetId?: string;
+            version: components["schemas"]["VersionRequest"];
+        };
+        VersionRequest: {
+            resolvedVersion: string;
+            externalRevision?: string;
+            descriptor?: components["schemas"]["DescriptorRequest"];
+        };
+        ApiResponseDraftResult: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["DraftResult"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        Asset: {
+            assetRef: components["schemas"]["AssetRef"];
+            namespace: string;
+            name: string;
+            businessCategory: string | null;
+            creatorId: string | null;
+            maintainerIds: string[];
+            ownerId: string | null;
+            /** @enum {string|null} */
+            risk: "low" | "medium" | "high" | null;
+            visibility: string;
+            /** @enum {string} */
+            sourceMode: "native_registry" | "descriptor" | "external";
+            authorityId: string;
+            approvedVersionRef: components["schemas"]["VersionRef"] | null;
+            sourceHealth: components["schemas"]["SourceHealth"];
+            /** @enum {string} */
+            state: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
+            canDraft: boolean;
+            nativeLocation: components["schemas"]["NativeLocation"] | null;
+            externalAssetId: string | null;
+        };
+        Descriptor: {
+            description: string;
+        };
+        Draft: {
+            versionRef: components["schemas"]["VersionRef"];
+            resolvedVersion: string;
+            /** @enum {string} */
+            governanceState: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
+            nativeState: string | null;
+            sourceSnapshot: components["schemas"]["SourceSnapshot"];
+            testEvidenceRefs: string[];
+            descriptor: components["schemas"]["Descriptor"] | null;
+            /** Format: int64 */
+            revision: number | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DraftResult: {
+            asset: components["schemas"]["Asset"];
+            version: components["schemas"]["Draft"];
+        };
+        NativeLocation: {
+            slug: string;
+            version: string | null;
+        };
+        SourceHealth: {
+            /** @enum {string} */
+            state: "healthy" | "unavailable" | "drifted" | "unverified";
+            observedRevision: string | null;
+            /** Format: date-time */
+            checkedAt: string | null;
+        };
+        SourceSnapshot: {
+            externalRevision: string | null;
+            packageFingerprint: string | null;
+            complianceSnapshotDigest: string | null;
+        };
+        ApiResponseDraft: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Draft"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
         AuthorizeRequest: {
             userCode?: string;
         };
@@ -10040,6 +10493,14 @@ export interface components {
             pendingFields?: {
                 [key: string]: string;
             };
+        };
+        EnableRequest: {
+            enabled: boolean;
+        };
+        EditRequest: {
+            /** Format: int64 */
+            expectedRevision: number;
+            version: components["schemas"]["VersionRequest"];
         };
         ApiResponseListSkillSuiteVersionSummaryResponse: {
             /** Format: int32 */
@@ -12246,6 +12707,121 @@ export interface components {
             page?: number;
             /** Format: int32 */
             size?: number;
+        };
+        ApiResponseListing: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Listing"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        Listing: {
+            items: components["schemas"]["SourceSummary"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+        };
+        ApiResponsePageAsset: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageAsset"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        PageAsset: {
+            items: components["schemas"]["Asset"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+        };
+        ApiResponseAsset: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Asset"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ApiResponsePageDraft: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageDraft"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        PageDraft: {
+            items: components["schemas"]["Draft"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+        };
+        ApiResponseSummary: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Summary"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        Summary: {
+            /** Format: int64 */
+            total: number;
+            byType: {
+                [key: string]: number;
+            };
+            byState: {
+                [key: string]: number;
+            };
+            byOwner: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            ownerUnassigned: number;
+            /** Format: int64 */
+            pendingDependencies: number | null;
+        };
+        ApiResponseCapabilities: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Capabilities"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        Capabilities: {
+            registryId: string;
+            draftNamespaces: string[];
+            externalAuthorities: string[];
         };
         ApiResponseListAuthProviderResponse: {
             /** Format: int32 */
@@ -19908,6 +20484,237 @@ export interface operations {
             };
         };
     };
+    listGovernanceSources: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListing"];
+                };
+            };
+        };
+    };
+    registerGovernanceSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registration"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDetails"];
+                };
+            };
+        };
+    };
+    rotateGovernanceSourceCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIssuedCredential"];
+                };
+            };
+        };
+    };
+    revokeGovernanceSourceCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+                credentialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCredentialState"];
+                };
+            };
+        };
+    };
+    receiveGovernanceRunEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunEvent"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReceipt"];
+                };
+            };
+        };
+    };
+    listGovernanceAssets: {
+        parameters: {
+            query?: {
+                q?: string;
+                assetType?: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                namespace?: string;
+                ownerId?: string;
+                businessCategory?: string;
+                state?: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
+                sourceMode?: "native_registry" | "descriptor" | "external";
+                /** @description Zero-based page number */
+                page?: number;
+                /** @description Page size, 1–100 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageAsset"];
+                };
+            };
+        };
+    };
+    registerGovernanceAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDraftResult"];
+                };
+            };
+        };
+    };
+    listGovernanceAssetVersions: {
+        parameters: {
+            query?: {
+                /** @description Zero-based page number */
+                page?: number;
+                /** @description Page size, 1–100 */
+                size?: number;
+            };
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageDraft"];
+                };
+            };
+        };
+    };
+    createGovernanceAssetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDraft"];
+                };
+            };
+        };
+    };
     authorizeDevice: {
         parameters: {
             query?: never;
@@ -21246,6 +22053,106 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseUpdateProfileResponse"];
+                };
+            };
+        };
+    };
+    getGovernanceSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDetails"];
+                };
+            };
+        };
+    };
+    updateGovernanceSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnableRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDetails"];
+                };
+            };
+        };
+    };
+    getGovernanceAssetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDraft"];
+                };
+            };
+        };
+    };
+    updateGovernanceAssetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDraft"];
                 };
             };
         };
@@ -25540,6 +26447,77 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseMessageResponse"];
+                };
+            };
+        };
+    };
+    getGovernanceAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseAsset"];
+                };
+            };
+        };
+    };
+    summarizeGovernanceAssets: {
+        parameters: {
+            query?: {
+                q?: string;
+                assetType?: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                namespace?: string;
+                ownerId?: string;
+                businessCategory?: string;
+                state?: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
+                sourceMode?: "native_registry" | "descriptor" | "external";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseSummary"];
+                };
+            };
+        };
+    };
+    getGovernanceCatalogCapabilities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCapabilities"];
                 };
             };
         };

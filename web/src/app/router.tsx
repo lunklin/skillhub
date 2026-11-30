@@ -9,6 +9,7 @@ import { createRedirectAuthenticated, createRequireAuth, isSafeAuthReturnTo } fr
 import { clearDynamicImportReloadGuard, recoverFromDynamicImportError } from '@/shared/lib/dynamic-import-recovery'
 import { normalizeSearchQuery } from '@/shared/lib/search-query'
 import { captureInvitationFragment } from '@/shared/lib/namespace-invitation'
+import { readCatalogSearch } from '@/features/asset-catalog/api'
 import { validateReviewSearch } from '@/features/review/review-route-search'
 
 /**
@@ -171,6 +172,9 @@ const NamespaceReviewDetailPage = createLazyRouteComponent(
   'NamespaceReviewDetailPage',
   dashboardRouteOptions,
 )
+const AssetCatalogPage = createLazyRouteComponent(() => import('@/pages/dashboard/asset-catalog/index'), 'AssetCatalogPage', dashboardRouteOptions)
+const AssetCatalogDetailPage = createLazyRouteComponent(() => import('@/pages/dashboard/asset-catalog/detail'), 'AssetCatalogDetailPage', dashboardRouteOptions)
+const RegisterAssetPage = createLazyRouteComponent(() => import('@/pages/dashboard/asset-catalog/register'), 'RegisterAssetPage', dashboardRouteOptions)
 const GovernancePage = createLazyRouteComponent(() => import('@/pages/dashboard/governance'), 'GovernancePage', dashboardRouteOptions)
 const GithubSyncPage = createRoleProtectedRouteComponent(
   () => import('@/pages/dashboard/github-sync'), 'GithubSyncPage', ['SUPER_ADMIN'], dashboardRouteOptions,
@@ -572,6 +576,38 @@ const dashboardGovernanceRoute = createRoute({
   component: GovernancePage,
 })
 
+const assetCatalogRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'dashboard/assets',
+  beforeLoad: requireAuth,
+  validateSearch: readCatalogSearch,
+  component: AssetCatalogPage,
+})
+
+const registerAssetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'dashboard/assets/new',
+  beforeLoad: requireAuth,
+  component: RegisterAssetPage,
+})
+
+const assetCatalogDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'dashboard/assets/$assetType/$stableId',
+  beforeLoad: requireAuth,
+  validateSearch: (search: Record<string, unknown>): { versionId?: string; versionPage?: number } => {
+    const page = Number(search.versionPage)
+    const versionId = typeof search.versionId === 'string' || (typeof search.versionId === 'number' && Number.isSafeInteger(search.versionId))
+      ? String(search.versionId)
+      : undefined
+    return {
+      versionId,
+      versionPage: Number.isInteger(page) && page >= 0 && page <= 2147483647 ? page : undefined,
+    }
+  },
+  component: AssetCatalogDetailPage,
+})
+
 const dashboardGithubSyncRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'dashboard/github-sync',
@@ -847,6 +883,9 @@ const routeTree = rootRoute.addChildren([
   dashboardNamespaceGithubSourcesRoute,
   dashboardNamespaceReviewDetailRoute,
   dashboardGovernanceRoute,
+  assetCatalogRoute,
+  registerAssetRoute,
+  assetCatalogDetailRoute,
   dashboardGithubSyncRoute,
   dashboardGithubDeepDiscoveryRoute,
   dashboardReviewsRoute,

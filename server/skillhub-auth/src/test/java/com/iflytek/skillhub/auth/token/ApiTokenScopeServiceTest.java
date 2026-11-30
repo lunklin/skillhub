@@ -15,6 +15,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ApiTokenScopeServiceTest {
 
+    @Test
+    void governanceUserCapabilitiesAreExplicitAndSourceIngestCannotBeIssued() {
+        List<String> governance = List.of("governance:asset:read", "governance:asset:draft", "governance:source:manage");
+        scopeService.validateScopes(governance);
+        assertThrows(DomainBadRequestException.class,
+                () -> scopeService.validateScopes(List.of("governance:run:ingest")));
+        for (String scope : governance) {
+            assertFalse(scopeService.expandScopes(Set.of("skill:read", "skill:publish", "token:manage")).contains(scope));
+        }
+    }
+
     private final ApiTokenScopeService scopeService =
             new ApiTokenScopeService(new ObjectMapper(), new RouteSecurityPolicyRegistry());
 

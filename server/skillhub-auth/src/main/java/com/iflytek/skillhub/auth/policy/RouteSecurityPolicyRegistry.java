@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.auth.policy;
 
+import com.iflytek.skillhub.auth.token.ApiTokenScopes;
 import java.util.List;
 import java.util.Set;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,6 +16,11 @@ import org.springframework.util.AntPathMatcher;
  */
 @Component
 public class RouteSecurityPolicyRegistry {
+    public static final String GOVERNANCE_EVENT_INGEST_PATH = "/api/v1/governance/runs/events";
+
+    public static boolean isGovernanceEventIngest(String method, String path) {
+        return "POST".equals(method) && GOVERNANCE_EVENT_INGEST_PATH.equals(path);
+    }
 
     private static final List<RouteAuthorizationPolicy> AUTHORIZATION_POLICIES = List.of(
             RouteAuthorizationPolicy.permitAll(null, "/api/v1/health"),
@@ -186,6 +192,21 @@ public class RouteSecurityPolicyRegistry {
     );
 
     private static final List<ApiTokenPolicy> API_TOKEN_POLICIES = List.of(
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/assets", ApiTokenScopes.GOVERNANCE_ASSET_READ),
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/assets/capabilities", ApiTokenScopes.GOVERNANCE_ASSET_READ),
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/assets/summary", ApiTokenScopes.GOVERNANCE_ASSET_READ),
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/assets/*/*", ApiTokenScopes.GOVERNANCE_ASSET_READ),
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/assets/*/*/versions", ApiTokenScopes.GOVERNANCE_ASSET_READ),
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/assets/*/*/versions/*", ApiTokenScopes.GOVERNANCE_ASSET_READ),
+            ApiTokenPolicy.require(HttpMethod.POST, "/api/v1/governance/assets", ApiTokenScopes.GOVERNANCE_ASSET_DRAFT),
+            ApiTokenPolicy.require(HttpMethod.POST, "/api/v1/governance/assets/*/*/versions", ApiTokenScopes.GOVERNANCE_ASSET_DRAFT),
+            ApiTokenPolicy.require(HttpMethod.PATCH, "/api/v1/governance/assets/*/*/versions/*", ApiTokenScopes.GOVERNANCE_ASSET_DRAFT),
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/sources", ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE),
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/sources/*", ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE),
+            ApiTokenPolicy.require(HttpMethod.POST, "/api/v1/governance/sources", ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE),
+            ApiTokenPolicy.require(HttpMethod.PATCH, "/api/v1/governance/sources/*", ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE),
+            ApiTokenPolicy.require(HttpMethod.POST, "/api/v1/governance/sources/*/credentials", ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE),
+            ApiTokenPolicy.require(HttpMethod.POST, "/api/v1/governance/sources/*/credentials/*/revoke", ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE),
             ApiTokenPolicy.allow(null, "/api/v1/health"),
             ApiTokenPolicy.allow(HttpMethod.GET, "/api/v1/site-presentation"),
             ApiTokenPolicy.allow(HttpMethod.GET, "/api/v1/site-recommendations"),

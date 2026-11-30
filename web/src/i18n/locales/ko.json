@@ -4644,5 +4644,133 @@
     "selectPassed": "Select scan-passed members on this page",
     "restoreFailed": "Previous selections could not be restored. Retry or select again.",
     "reselect": "Select again"
+  },
+  "assetCatalog": {
+    "title": "자산 카탈로그",
+    "summary": "개요",
+    "results": "자산",
+    "resultsCount": "자산 {{count}}개",
+    "resultsCount_one": "자산 {{count}}개",
+    "resultsCount_other": "자산 {{count}}개",
+    "filters": "자산 필터",
+    "apply": "필터 적용",
+    "reset": "필터 초기화",
+    "all": "전체",
+    "empty": "필터와 일치하는 표시 가능한 자산이 없습니다.",
+    "firstPage": "첫 페이지로 이동",
+    "unknown": "알 수 없음",
+    "unassigned": "담당자 지정 필요",
+    "loading": "자산 카탈로그를 불러오는 중…",
+    "retry": "다시 시도",
+    "back": "자산 카탈로그로 돌아가기",
+    "register": "자산 등록",
+    "select": "항목 선택",
+    "saveDraft": "초안 저장",
+    "saving": "초안 저장 중…",
+    "saved": "초안을 저장했습니다.",
+    "addVersion": "새 버전 초안",
+    "editDraft": "버전 초안 편집",
+    "details": "자산 상세 정보",
+    "versions": "버전 기록",
+    "noVersions": "이 페이지에 버전이 없습니다.",
+    "noApproval": "승인된 버전 없음",
+    "noEvidence": "표시 가능한 증거 없음",
+    "openNamespace": "기본 네임스페이스 열기",
+    "openSkill": "Skill 열기",
+    "openSuite": "Suite 열기",
+    "revisionHelp": "원본 시스템의 변경 불가능한 리비전 ID를 입력하세요.",
+    "fields": {
+      "q": "검색",
+      "name": "이름",
+      "assetType": "자산 유형",
+      "namespace": "네임스페이스",
+      "ownerId": "담당자",
+      "businessCategory": "업무 분류",
+      "state": "거버넌스 상태",
+      "sourceMode": "출처 유형",
+      "stableId": "고정 ID",
+      "registryId": "레지스트리 ID",
+      "creatorId": "생성자",
+      "maintainerIds": "유지관리자",
+      "risk": "위험도",
+      "visibility": "공개 범위",
+      "authorityId": "원본 출처",
+      "externalAssetId": "외부 자산 ID",
+      "approvedVersion": "승인된 버전",
+      "sourceHealth": "출처 상태",
+      "observedRevision": "관측된 리비전",
+      "checkedAt": "최근 확인",
+      "resolvedVersion": "버전 레이블",
+      "externalRevision": "외부 리비전 ID",
+      "description": "설명",
+      "immutableVersionId": "불변 버전 ID",
+      "nativeState": "기본 상태",
+      "packageFingerprint": "패키지 지문",
+      "complianceSnapshotDigest": "규정 준수 스냅샷 다이제스트",
+      "testEvidenceRefs": "테스트 증거"
+    },
+    "assetType": {
+      "skill": "Skill",
+      "suite": "Suite",
+      "workflow": "워크플로",
+      "agent": "에이전트",
+      "tool": "MCP / 도구",
+      "contract": "계약",
+      "prompt_rules": "프롬프트 / 규칙",
+      "knowledge": "지식"
+    },
+    "state": {
+      "ungoverned": "거버넌스 미적용",
+      "draft": "초안",
+      "pending": "검토 대기",
+      "approved": "승인됨",
+      "disabled": "비활성화됨",
+      "archived": "보관됨"
+    },
+    "nativeState": {
+      "DRAFT": "초안",
+      "SCANNING": "스캔 중",
+      "SCAN_FAILED": "스캔 실패",
+      "UPLOADED": "업로드됨",
+      "PENDING_REVIEW": "검토 대기",
+      "PUBLISHED": "게시됨",
+      "REJECTED": "반려됨",
+      "YANKED": "철회됨"
+    },
+    "sourceMode": {
+      "native_registry": "기본 레지스트리",
+      "descriptor": "Hub 설명자",
+      "external": "외부 참조"
+    },
+    "health": {
+      "healthy": "정상",
+      "unavailable": "접근 불가",
+      "drifted": "리비전 불일치",
+      "unverified": "미확인"
+    },
+    "risk": {
+      "low": "낮음",
+      "medium": "보통",
+      "high": "높음"
+    },
+    "visibility": {
+      "PRIVATE": "비공개",
+      "NAMESPACE_ONLY": "네임스페이스 구성원",
+      "PUBLIC": "공개"
+    },
+    "metrics": {
+      "total": "표시 가능한 자산",
+      "approved": "승인됨",
+      "pending": "검토 대기",
+      "pendingDependencies": "처리 대기 종속성"
+    },
+    "errors": {
+      "denied": "이 카탈로그 작업에 대한 권한이 없습니다.",
+      "unavailable": "이 자산 또는 버전에 접근할 수 없습니다.",
+      "conflict": "초안이 중복되었거나 변경되었습니다. 새로 고친 후 다시 시도하세요.",
+      "invalid": "입력값을 확인하세요. 고정 ID에는 변경되는 레이블을 사용할 수 없습니다.",
+      "disabled": "자산 카탈로그를 일시적으로 사용할 수 없습니다.",
+      "failed": "카탈로그 요청에 실패했습니다."
+    }
   }
 }

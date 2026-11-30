@@ -50,8 +50,12 @@ class ApiTokenCapabilityCatalogTest {
             assertTrue(seen.add(key), "Duplicate policy: " + key);
             Policy original = baseline.get(key);
             if (original == null) {
-                assertTrue(additions.contains(key), "Unclassified new policy: " + key);
-                assertEquals("skill:read", policy.requiredScope(), key);
+                String required = governanceAdditions().get(key);
+                if (required == null) {
+                    assertTrue(additions.contains(key), "Unclassified new policy: " + key);
+                    required = "skill:read";
+                }
+                assertEquals(required, policy.requiredScope(), key);
             } else {
                 String expected = "skill:publish".equals(original.scope())
                         ? replacement(original) : original.scope();
@@ -60,6 +64,7 @@ class ApiTokenCapabilityCatalogTest {
         }
         Set<String> expected = new HashSet<>(baseline.keySet());
         expected.addAll(additions);
+        expected.addAll(governanceAdditions().keySet());
         assertEquals(expected, seen, "No original route may disappear or unclassified route be added");
     }
 
@@ -85,6 +90,7 @@ class ApiTokenCapabilityCatalogTest {
         List<Policy> baseline = baseline();
         List<String> oldScopes = List.of("skill:read", "skill:publish", "skill:delete", "token:manage");
         Set<String> requests = new HashSet<>(additions());
+        requests.addAll(governanceAdditions().keySet());
         for (Policy policy : baseline) {
             for (String method : List.of("GET", "POST", "PUT", "DELETE", "PATCH")) {
                 requests.add(method + " " + sample(policy.path()));
@@ -149,6 +155,43 @@ class ApiTokenCapabilityCatalogTest {
                 || path.endsWith("/package-preview") || path.endsWith("/submit-review")
                 || path.endsWith("/rerelease") || path.equals("/api/v1/skills"), original.key());
         return "skill:submit";
+    }
+
+    @Test
+    void governanceUserCapabilitiesOnlyApplyToTheirOwnRoutes() {
+        var routes = governanceAdditions();
+        for (var route : routes.entrySet()) {
+            String[] request = route.getKey().split(" ", 2);
+            String path = sample(request[1]);
+            for (String scope : new HashSet<>(routes.values())) {
+                assertEquals(scope.equals(route.getValue()),
+                        scopes.authorize(request[0], path, Set.of(scope)).allowed(), route.getKey());
+            }
+        }
+        var allGovernanceUserScopes = Set.copyOf(routes.values());
+        assertFalse(scopes.authorize("GET", "/api/v1/governance/runs", allGovernanceUserScopes).allowed());
+        assertFalse(scopes.authorize("POST", "/api/v1/governance/runs/events", allGovernanceUserScopes).allowed());
+        assertFalse(scopes.authorize("POST", "/api/v1/governance/runs/events", Set.of("governance:run:ingest")).allowed());
+        assertFalse(scopes.authorize("DELETE", "/api/v1/governance/assets/skill/42", allGovernanceUserScopes).allowed());
+    }
+
+    private Map<String, String> governanceAdditions() {
+        return Map.ofEntries(
+                Map.entry("GET /api/v1/governance/assets", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/assets/capabilities", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/assets/summary", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/assets/*/*", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/assets/*/*/versions", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/assets/*/*/versions/*", "governance:asset:read"),
+                Map.entry("POST /api/v1/governance/assets", "governance:asset:draft"),
+                Map.entry("POST /api/v1/governance/assets/*/*/versions", "governance:asset:draft"),
+                Map.entry("PATCH /api/v1/governance/assets/*/*/versions/*", "governance:asset:draft"),
+                Map.entry("GET /api/v1/governance/sources", "governance:source:manage"),
+                Map.entry("GET /api/v1/governance/sources/*", "governance:source:manage"),
+                Map.entry("POST /api/v1/governance/sources", "governance:source:manage"),
+                Map.entry("PATCH /api/v1/governance/sources/*", "governance:source:manage"),
+                Map.entry("POST /api/v1/governance/sources/*/credentials", "governance:source:manage"),
+                Map.entry("POST /api/v1/governance/sources/*/credentials/*/revoke", "governance:source:manage"));
     }
 
     private Set<String> additions() {

@@ -137,6 +137,13 @@ spring:
             enable: ${SPRING_MAIL_SMTP_STARTTLS_ENABLE:false}
 
 skillhub:
+  governance:
+    registry-id: ${SKILLHUB_GOVERNANCE_REGISTRY_ID:}
+    catalog:
+      enabled: ${SKILLHUB_GOVERNANCE_CATALOG_ENABLED:false}
+      external-authorities: ${SKILLHUB_GOVERNANCE_CATALOG_EXTERNAL_AUTHORITIES:}
+    ingest:
+      enabled: ${SKILLHUB_GOVERNANCE_INGEST_ENABLED:false}
   notification:
     email:
       # Seed only when notification.email is absent; subsequent changes use the admin UI.

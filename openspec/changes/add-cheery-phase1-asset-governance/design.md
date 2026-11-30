@@ -204,4 +204,6 @@ W1 由合成分類步驟的外部可信觀察器取得 manifest 摘要、已釘 
 
 Expand-first Flyway，依最新主線由整合者排序版本號；索引分批且可重跑，依唯一鍵核對資產、受限資料及版本引用，先保留舊讀寫。新治理接入開關預設關閉，關入口後 Registry 繼續服務，Flyway 仍會啟動。各工作包有專用 Compose project、私有 network、DB／cache／物件儲存／volume、loopback 埠、測試帳號及寫入路徑；先檢查解析後配置，預檢要實際證明資料無交叉。無法同時兩套時經主控批准採串行，每套仍與既有服務隔離。
 
+具備目錄讀取權限的使用者查詢 `GET /api/v1/governance/assets/capabilities` 時，停用狀態回傳 HTTP 200、空字串 `registryId` 及空的草稿命名空間與外部來源清單。控制台用此結果隱藏目錄入口。目錄資料讀寫仍回傳 HTTP 503。
+
 T07 記錄舊映像 digest、Flyway 版本、候選 SHA、各版本資料核對與舊應用對新 schema 的啟動及原生讀寫。優先關治理旗並保留資料；舊映像不相容時以已核定、獨立副本的相符備份演練還原。無自動 down migration、Flyway 歷史篡改或以刪資料取得通過。正式還原的資料損失窗口、停寫與執行權限須另核。

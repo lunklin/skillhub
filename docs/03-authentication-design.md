@@ -507,6 +507,19 @@ Suite／Bundle 原要求 publish 的路由保持旧授权，Suite 删除仍需 d
 兼容期省略 `scopes` 仍签发 read + publish + delete，响应 `deprecatedDefault=true`；
 显式空数组不授予能力。宽默认值已弃用，下一个次版本将收紧为仅 read，应立即显式传 scopes。
 
+W2 治理端点要求显式申请 `governance:asset:read`、`governance:asset:draft`
+或 `governance:source:manage`。各端点仍根据当前用户对资产、命名空间或来源的权限判断。
+`POST /api/v1/governance/runs/events` 使用独立的来源凭据。
+普通 API Token 和浏览器会话均无入站权限。`governance:run:ingest` 由来源凭据验证链授予。
+入站请求的追踪 ID 由服务端生成。
+
+命名空间委派允许在获授权的范围登记新来源，创建者在同一事务中获得新来源的操作委派。
+读取和操作既有来源还需要该来源的显式委派。另由企业授权负责人将获准读取目录的账号绑定到来源。
+这个目录账号用于重新验证资产版本可见性，执行事件仍归属于已认证的来源服务。
+
+资产目录和事件收件默认关闭。外部资产健康只读受控观察者在本地保存的观察结果。
+缺少当前 authority 的可信观察时，目录显示未验证。
+
 `GET /api/cli/v1/auth/whoami` 返回排序后的 `capabilities`、`legacyCompat`、`expiresAt`；
 会话的 capabilities 为 null，无需 token:manage。`GET /api/{v1,web}/me/namespaces` 及 `/page`
 返回现有空间和 `currentUserRole`，包括没有技能的空间，Token 需 read。

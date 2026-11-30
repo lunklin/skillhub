@@ -9,7 +9,7 @@ test.describe('Landing Navigation (Real API)', () => {
   test('submits the hero search to the search page', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page.getByRole('heading', { name: 'Turn team expertise into Agent-ready skills' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
 
     const searchInput = page.getByPlaceholder('Search skills...')
     await searchInput.fill('agent ops')
@@ -28,7 +28,7 @@ test.describe('Landing Navigation (Real API)', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
 
-    await expect(page.getByRole('heading', { name: 'Turn team expertise into Agent-ready skills' })).toBeVisible()
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 })

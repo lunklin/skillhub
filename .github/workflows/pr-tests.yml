@@ -8,6 +8,11 @@ on:
       - reopened
       - ready_for_review
   workflow_dispatch:
+    inputs:
+      backend_matrix:
+        description: Run the full PostgreSQL 16 and 17 backend matrix
+        type: boolean
+        default: false
 
 concurrency:
   group: pr-tests-${{ github.event.pull_request.number || github.ref }}
@@ -17,6 +22,11 @@ permissions:
   contents: read
 
 jobs:
+  backend-matrix:
+    name: Backend matrix
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.backend_matrix }}
+    uses: ./.github/workflows/backend-tests.yml
+
   web-tests:
     name: Web Build And Test (Node ${{ matrix.node }})
     strategy:
