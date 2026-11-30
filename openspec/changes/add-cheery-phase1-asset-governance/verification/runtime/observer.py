@@ -12,6 +12,19 @@ ROOT = Path(__file__).resolve().parent
 NODES = ("entry", "classifier")
 CASES = ("sample-ok", "sample-invalid")
 TOOL = "run_pinned_sample"
+SERVER = "w1fixture"
+SOURCE = "synthetic-controlled-runner"
+PRINCIPAL = "service:synthetic-controlled-runner"
+
+
+def binding(trial):
+    # Server-owned fixture identity. The only model-facing input is the sample enum.
+    return {"trial": str(uuid.UUID(trial)), "source": SOURCE, "principal": PRINCIPAL, "server": SERVER}
+
+
+def workflow_revision(pins):
+    spec = {"nodes": pins, "runner": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    return hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()
 
 
 def digest(node):
@@ -21,25 +34,25 @@ def digest(node):
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 
-def record(journal, run, parent, node, revision, state, case, boundary):
+def record(journal, run, parent, node, revision, state, case, boundary, context):
     row = {"id": str(uuid.uuid4()), "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
            "run": run, "parent": parent, "asset": node, "revision": revision,
-           "version": "1.0.0", "state": state, "case": case, "boundary": boundary}
+           "version": "1.0.0", "state": state, "case": case, "boundary": boundary, "binding": context}
     with journal.open("a", encoding="utf-8") as stream:
         stream.write(json.dumps(row, sort_keys=True) + "\n")
         stream.flush()
         os.fsync(stream.fileno())
 
 
-def invoke(case, journal, pins):
+def invoke(case, journal, pins, context):
     if case not in CASES or any(digest(node) != pins[node] for node in NODES):
         raise ValueError("unrecognized sample or revision")
     workflow, entry, child = (str(uuid.uuid4()) for _ in range(3))
-    wrev = hashlib.sha256(json.dumps(pins, sort_keys=True).encode()).hexdigest()
+    wrev = workflow_revision(pins)
 
     def observed(run, parent, node, state, boundary):
         record(journal, run, parent, node, wrev if node == "workflow" else pins[node],
-               state, case, boundary)
+               state, case, boundary, context)
 
     def step(node):
         return subprocess.run([sys.executable, "-I", "-B", str(ROOT / node / "step.py"), case],
@@ -57,11 +70,12 @@ def invoke(case, journal, pins):
     terminal = "succeeded" if success else "failed"
     observed(entry, workflow, "entry", terminal, "fixture-runner")
     observed(workflow, None, "workflow", terminal, "fixture-runner")
-    return {"correlation": workflow, "classification": terminal}
+    return {"correlation": workflow, "classification": terminal, "binding": context}
 
 
-def serve(journal, manifest):
+def serve(journal, manifest, trial):
     pins = json.loads(manifest.read_text())
+    context = binding(trial)
     for line in sys.stdin:
         request = json.loads(line)
         if "id" not in request:
@@ -82,7 +96,7 @@ def serve(journal, manifest):
                 args = params["arguments"]
                 if set(args) != {"sample"}:
                     raise ValueError("unexpected arguments")
-                result = invoke(args["sample"], journal, pins)
+                result = invoke(args["sample"], journal, pins, context)
                 reply["result"] = {"content": [{"type": "text", "text": json.dumps(result)}]}
             except (KeyError, ValueError, subprocess.SubprocessError):
                 reply["result"] = {"isError": True, "content": [{"type": "text", "text": "fixture rejected"}]}
@@ -95,4 +109,4 @@ def serve(journal, manifest):
 
 
 if __name__ == "__main__":
-    serve(Path(sys.argv[1]), Path(sys.argv[2]))
+    serve(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3])

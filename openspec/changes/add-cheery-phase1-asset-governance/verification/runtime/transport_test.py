@@ -3,15 +3,56 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import http.client
 import json
+import os
 from pathlib import Path
+import select
+import shutil
+import signal
 import socket
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import threading
+import uuid
 
-from observer import NODES, ROOT, digest, invoke
+from observer import NODES, ROOT, binding, digest, invoke
+
+
+def interrupt_observer(tmp):
+    # A separately pinned, blocking classifier fixture makes interruption reproducible.
+    # Its FIFO signals from inside the actual child after the observer has fsynced start.
+    work = tmp / "interruption"
+    work.mkdir()
+    shutil.copyfile(ROOT / "observer.py", work / "observer.py")
+    for node in NODES:
+        shutil.copytree(ROOT / node, work / node)
+    (work / "classifier/step.py").write_text(
+        "from pathlib import Path\nimport signal\n"
+        "with (Path(__file__).resolve().parents[1] / 'ready').open('w') as ready:\n"
+        "    ready.write('running\\n')\nsignal.pause()\n")
+    gate = work / "ready"
+    os.mkfifo(gate, 0o600)
+    fd = os.open(gate, os.O_RDONLY | os.O_NONBLOCK)
+    journal = work / "interrupted.jsonl"
+    proc = subprocess.Popen([sys.executable, "-B", "-c",
+        "from observer import *\ninvoke('sample-ok', Path('interrupted.jsonl'), "
+        "{n:digest(n) for n in NODES}, binding(str(uuid.uuid4())))"],
+        cwd=work, start_new_session=True, stdin=subprocess.DEVNULL)
+    try:
+        assert select.select([fd], [], [], 4)[0] and os.read(fd, 32) == b"running\n"
+    finally:
+        os.close(fd)
+        if proc.poll() is None:
+            os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=4)
+    rows = [json.loads(l) for l in journal.read_text().splitlines()]
+    assert proc.returncode == -signal.SIGTERM
+    assert [(r["asset"], r["state"]) for r in rows] == [
+        ("workflow", "started"), ("entry", "started"), ("classifier", "started")]
+    assert rows[2]["parent"] == rows[1]["run"] and rows[1]["parent"] == rows[0]["run"]
+    return {"observedNodes": len({r["run"] for r in rows}), "terminalEvents": 0,
+            "fixtureInterruptionExit": proc.returncode, "recordedEvents": rows}
 
 
 def main(out):
@@ -32,7 +73,7 @@ def main(out):
                 (tmp / "claim.txt").write_text("synthetic claim of completion")
             assert not journal.exists()
         try:
-            invoke("sample-ok", journal, {**pins, "entry": "0" * 64})
+            invoke("sample-ok", journal, {**pins, "entry": "0" * 64}, binding(str(uuid.uuid4())))
         except ValueError:
             assert not journal.exists()
         else:
@@ -127,26 +168,7 @@ def main(out):
             server.shutdown()
             server.server_close()
             th.join()
-        # Only evidence with a real terminal can resolve status. There is deliberately
-        # no synthetic child for a node not visible to the adapter.
-        child = subprocess.Popen([sys.executable, "-I", "-c",
-            "import sys; print('ready', flush=True); sys.stdin.read()"],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        try:
-            assert child.stdout.readline() == b"ready\n"
-            child.terminate()
-            exit_status = child.wait(timeout=5)
-            assert exit_status < 0
-        finally:
-            if child.poll() is None:
-                child.kill()
-                child.wait(timeout=5)
-        states = [{"run": "unfinished", "state": "started"}]
-        checks["partialTrace"] = {"observedNodes": len({r["run"] for r in states}),
-                                  "terminalEvents": sum(r["state"] in ("failed", "succeeded", "cancelled") for r in states),
-                                  "fixtureInterruptionExit": exit_status,
-                                  "unobservedChild": None}
-        assert checks["partialTrace"]["terminalEvents"] == 0
+        checks["partialTrace"] = interrupt_observer(tmp)
     out.write_text(json.dumps({"kind": "synthetic-fixture", "checks": checks}, indent=2) + "\n")
 
 

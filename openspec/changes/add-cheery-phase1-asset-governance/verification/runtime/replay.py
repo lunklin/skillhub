@@ -9,8 +9,9 @@ import subprocess
 import sys
 import tempfile
 import threading
+import uuid
 
-from observer import CASES, NODES, ROOT, TOOL, digest
+from observer import CASES, NODES, ROOT, SERVER, TOOL, binding, digest
 from trial import verify_receipts
 
 
@@ -20,6 +21,8 @@ def main(request_file, out):
     starts = [r for r in rows if r["event"] == "item.started" and r["tool"] == TOOL]
     if [r["sample"] for r in starts] != list(CASES):
         raise ValueError("Expected the two allowlisted requests from the isolated trial")
+    context = binding(str(uuid.uuid4()))
+    (out / "launch.json").write_text(json.dumps(context, indent=2) + "\n")
     with tempfile.TemporaryDirectory(prefix="w1-replay-") as temp:
         home = Path(temp)
         workspace = home / "empty"
@@ -31,7 +34,7 @@ def main(request_file, out):
         (profile / "config.toml").write_text(
             f'[projects.{json.dumps(str(workspace.resolve()))}]\ntrust_level="trusted"\n'
             f'[mcp_servers.w1fixture]\ncommand={json.dumps(sys.executable)}\n'
-            f'args={json.dumps(["-I", "-B", str(ROOT / "observer.py"), str(boundary), str(manifest)])}\n'
+            f'args={json.dumps(["-I", "-B", str(ROOT / "observer.py"), str(boundary), str(manifest), context["trial"]])}\n'
             'required=true\n')
         env = {"HOME": temp, "CODEX_HOME": str(profile), "PATH": os.environ["PATH"],
                "OPENAI_API_KEY": "", "CODEX_API_KEY": ""}
@@ -61,14 +64,17 @@ def main(request_file, out):
                           "approvalPolicy": "never", "sandbox": "read-only"})["thread"]["id"]
             verified = []
             for i, req in enumerate(starts, start=3):
-                result = call(i, "mcpServer/tool/call", {"threadId": thread, "server": "w1fixture",
+                result = call(i, "mcpServer/tool/call", {"threadId": thread, "server": SERVER,
                               "tool": TOOL, "arguments": {"sample": req["sample"]}})
                 body = json.loads(result["content"][0]["text"])
                 if result.get("isError"):
                     raise RuntimeError("Fixture rejected")
                 # These are harness receipts, not a reconstruction of live Codex output.
-                verified.extend([req, {**req, "event": "item.completed", "correlation": body["correlation"]}])
-            verify_receipts(verified, boundary)
+                replay_start = {**req, "server": SERVER}
+                verified.extend([replay_start, {**replay_start, "event": "item.completed", "toolStatus": "completed",
+                                                 "binding": body["binding"], "classification": body["classification"],
+                                                 "correlation": body["correlation"]}])
+            verify_receipts(verified, boundary, context["trial"])
             shutil.copyfile(manifest, out / "pins.json")
             shutil.copyfile(boundary, out / "boundary.jsonl")
             (out / "replay-receipts.jsonl").write_text("".join(json.dumps(x) + "\n" for x in verified))

@@ -15,12 +15,22 @@
 | 啟動失敗，沒有 Agent turn | [bootstrap-failure.json](evidence/bootstrap-failure.json) | CLI 拒絕同時使用 `--trust` 與 `--ignore-user-config`。以無登入 profile 重現啟動錯誤後，改用只含訂閱認證入口的臨時 profile，無需忽略使用者配置檔。此失敗非 Agent 執行。 |
 | **真實 Codex Agent** | Codex CLI 0.172.0，ChatGPT 登入、申請 Sol、read-only sandbox、空 workspace、僅合成輸入。[CLI 結果](evidence/agent-live.json)、[最小化原生事件](evidence/agent-live.jsonl)、[版本 pin](evidence/pins.json) | 1 次真實 turn、2 個不同 tool item；`sample-ok`、`sample-invalid` 各有原生 `item.started/completed`。CLI exit 0。沒有對應 correlation、沒有可信觀察器 journal；不能算為兩次 Skill Run、成功、失敗或任何子步驟。無法從當時保留的欄位斷言根因，更不能把模型輸出 `DONE` 當證明。 |
 | **無推論的真實 CLI 介面重播** | [replay.py](runtime/replay.py) 用另一個無憑證 `codex app-server` 的 `thread/start`、`mcpServer/tool/call`，只重送上列兩項固定請求；不送 `turn/start`。[回執](evidence/replay-receipts.jsonl)、[12 筆步驟記錄](evidence/replay-boundary.jsonl) | 每個 fixture Workflow 有入口與實際執行的 classifier 子程序，3 節點各有開始／終結；正例成功、刻意無效樣本失敗。回執 correlation 對到各自根 Run，實際子節點透過 parent 連結；fixture 逐次檢查 descriptor＋程式指紋。兩種結果都在 **重播** 發生，沒有替原 live turn 補造 12 筆歷史。不是辨識任意原生 Skill 載入的 hook。 |
-| **合成傳輸與負例** | [transport_test.py](runtime/transport_test.py)、[觀測結果](evidence/transport.json) | 真 loopback 連線中斷；兩筆 SQLite 待送事件於關閉／重開 DB 後仍在，第三筆有界拒絕；恢復後終結先送，201／重送 200，異內容／序號衝突 409，收據核對後清空。複製／讀取文件、純文字自述、錯版均無步驟 journal。測試子程序受中斷，只有 start 的合成 trace 不推定成功、失敗或不可見 child。這不是完整 CLI 安裝、整個 Agent 的取消、產品 PostgreSQL 投影或生產 outbox。 |
+| **合成傳輸與負例** | [transport_test.py](runtime/transport_test.py)、[觀測結果](evidence/transport.json) | 真 loopback 連線中斷；兩筆 SQLite 待送事件於關閉／重開 DB 後仍在，第三筆有界拒絕；恢復後終結先送，201／重送 200，異內容／序號衝突 409，收據核對後清空。複製／讀取文件、純文字自述、錯版均無步驟 journal。試驗程序受中斷，只有 start 的實測 journal 不推定成功、失敗或不可見 child。這不是完整 CLI 安裝、整個 Agent 的取消、產品 PostgreSQL 投影或生產 outbox。 |
 | **另一端工具相容檢查** | Claude Code 2.1.332 的 `--help`：「`--include-hook-events` … only works with `--output-format=stream-json`」 | 有候選 hook 事件通道；未做 Claude 模型試跑，欄位粒度及能否可靠標識 Skill 仍未知。僅靠 session 或 tool event 不給 `runtime_observed`。 |
 
 資料最小化：`agent-live.jsonl` 是從 CLI JSONL 當場選取的原生事件欄位，不是完整 transcript。沒有保存 prompt、模型回覆、帳號、憑證、原始業務輸出或私有服務位址。`replay-receipts.jsonl` 是測試端依重播結果產生的配對記錄，`replay-boundary.jsonl` 是觀察器自己的原始事件。連線使用 loopback HTTP 僅供合成 fixture，不是正式環境 TLS、認證來源或 server-verified actor 的驗收。試驗沒有連接 SkillHub 正式資料庫或 Run 服務。
 
 **限額內的修正與複驗。** 初版 live 將 journal 放在 workspace 外指定的交付目錄；新版本在隔離 profile 同一臨時根的 workspace 外收件，結束後才輸出最小證據，並驗證 12 筆步驟、兩次根回執、版本與 parent。使用無推論 app-server 在該配置重播兩輪通過。實際 live 工具錯誤類別初版未保留；新投影會保留 `toolStatus/toolError`（若 CLI 提供），不留錯誤原文。單次 W1 live 試跑已使用，不以額外模型請求或更寬 sandbox 來宣稱成功。下次受控試跑的通過條件是**同一 live turn**的原生 call、不可變步驟起訖、來源主體及回執可配對；上一輪 ID 不可沿用。
+
+**獨立 GPT 反向檢查與修正。** 初審對 `5b289fb01eb1a364ce92f98ae5b775ae90280ede` 判定 W1-A 規格 pass、W1-C 雙棧 pass、W1-B 與 W2 no-go。審查者實際重跑 strict validate、CLI 重播、傳輸與雙棧測試，並用單欄位變異證明原驗證器會誤判。修正版改動限 PoC，沒有新增模型推論：
+
+| 原發現 | 變更與可重現證據 |
+|---|---|
+| P1：無可信來源／主體仍可能合格 | 受控 fixture 啟動時由主控指派一次性 trial UUID，observer 自身設定唯一 source、服務 principal 與 server；工具參數不能指定它們。比對原生 MCP server、兩個不同 item、當次根收據與所有 journal 的綁定。這是測試服務身分，不是經 Hub 驗證的正式帳號。見 [啟動綁定](evidence/replay-launch.json)。 |
+| P1：工具傳輸失敗或根版本錯誤仍可能合格 | 工具傳輸必須明確 `completed`；樣本業務可為 `failed`。Workflow 摘要固定依賴 manifest 和 runner 程式碼，各層核對固定 revision。[12 組單變量反例](evidence/verifier-regressions.json) 全部拒絕，另有錯誤 server 名稱的原生事件過濾及合法負樣本控制。 |
+| P2：中斷測試未讀回真正 journal | 在另一份固定指紋的合成 classifier 程序內發出 ready；觀察器已落盤 start 後才中斷該試驗子群組，**從同一 journal 讀回 3 個有 parent 的 start、0 個 terminal**。原始列在 [transport.json](evidence/transport.json)。實際 SkillHub CLI 安裝流程本輪未跑。 |
+
+原 live 檔仍是 R1 查核的同一份，沒有回填新欄位。修正後的 source/principal、版本及中斷實證均屬 **無推論重播或合成試驗**。另以無推論方式在初版外置 journal 路徑重測也能收件，因此路徑差異不是已證實的 live 根因。稽核時可從 R1 SHA 取得原始弱驗證器及當時 replay，再對照新版的失敗斷言。
 
 ## W1-C — 隔離與復原
 
@@ -39,6 +49,7 @@
 ```sh
 out="$(mktemp -d)"
 python3 -B runtime/replay.py evidence/agent-live.jsonl "$out/replay"
+python3 -B runtime/verifier_test.py "$out/replay"
 python3 -B runtime/transport_test.py "$out/transport.json"
 python3 -B isolation/verify.py --isolated-trial "$out/isolation.json"
 ```
