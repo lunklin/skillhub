@@ -61,3 +61,14 @@ python3 -B isolation/verify.py --isolated-trial "$out/isolation.json"
 1. W1-A 可供技術評審；W1-C 已證明隔離樣板。W1-B 的 live 端到端仍缺證。建議只核准一次同配置的修正後 live 複驗；若仍無可信收據，記錄確切錯誤類別，回到 adapter 設計，不放寬權限或改用其他付費 Provider。
 2. 只有觀測門檻通過、G1.5 人驗且介面凍結後才開 W2（T02、T04）。T03 依賴 T02；T06 依賴 T02＋T04；T05 依賴 T03＋T04；T07 依賴 T03＋T05＋T06。不得把 checker 的 `ready` 當放行。AC01–20 皆非本輪產品通過項目。
 3. 需明確企業授權的來源主體與 namespace 映射、時間／容量／保留政策、停用版本的晚到終結授權等，依 design 留待對應關卡。所有 fixture 與證據只使用合成資料，尚無正式員工採集或部署。
+
+### G1.5 追加的一次真實試跑：仍不放行 W2
+
+經單次授權，以受獨立複驗的 `45134e1053bb98d81dceb0a4d6f8cd109db5d5c4` 原樣執行 `runtime/trial.py --subscription-trial`。一次 Codex `exec`、一個完成的 turn；沒有重試。兩個樣本的 pin 與原 fixture 一致。[原生工具事件](evidence/live-r2/codex-events.jsonl) 和 [傳輸分類](evidence/live-r2/transport-summary.json) 顯示：
+
+| 輸入 | 工具傳輸 | 步驟收據 | 業務結果 |
+|---|---|---|---|
+| `sample-ok` | `w1fixture`，`in_progress → failed`，`toolError=true` | 無 | 未知 |
+| `sample-invalid` | `w1fixture`，`in_progress → failed`，`toolError=true` | 無 | 未知（不能算作「預期失敗」通過） |
+
+兩次工具錯誤均歸類為 `approval`：當次錯誤含 approval 字樣，沒有返回工具內容；未保留錯誤正文。這個分類不證明是哪一條設定造成，也不等於使用者在畫面拒絕。Codex CLI 雖退出 0，外層 `verify_receipts` 因沒有 boundary journal 正確拒絕。當次 launch 與 pins 只證明試跑配置；不能拿前一次回放的 12 筆步驟來補證。此次收據數為 0，W1-B 的同次 live 門檻仍未達。建議先在無推論條件下釐清受控工具的核准流程，不再照原樣重跑，不變更實際全域權限。
