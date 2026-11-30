@@ -76,7 +76,10 @@ public class CatalogService {
 
     @Transactional(readOnly = true)
     public Capabilities capabilities(PlatformPrincipal principal) {
-        String actor = actor(principal, READ);
+        String actor = authorizedActor(principal, READ);
+        if (!readyFor(registry)) {
+            return new Capabilities("", List.of(), List.of());
+        }
         var namespaces = hasScope(principal, DRAFT) ? query.draftNamespaces(actor) : List.<String>of();
         return new Capabilities(registry, namespaces, namespaces.isEmpty() ? List.of() : externalAuthorities);
     }
@@ -163,15 +166,20 @@ public class CatalogService {
     }
 
     private String actor(PlatformPrincipal principal, String scope) {
+        String actor = authorizedActor(principal, scope);
+        if (!readyFor(registry)) {
+            throw CatalogException.disabled();
+        }
+        return actor;
+    }
+
+    private String authorizedActor(PlatformPrincipal principal, String scope) {
         if (principal == null || principal.userId() == null || principal.userId().isBlank()
                 || users.findById(principal.userId()).filter(user -> user.isActive()).isEmpty()) {
             throw CatalogException.unauthenticated();
         }
         if (!hasScope(principal, scope)) {
             throw CatalogException.forbidden();
-        }
-        if (!readyFor(registry)) {
-            throw CatalogException.disabled();
         }
         return principal.userId();
     }

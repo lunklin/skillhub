@@ -8,10 +8,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
+import com.iflytek.skillhub.domain.user.UserAccount;
+import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.dto.ApiResponseFactory;
 import com.iflytek.skillhub.observability.RequestIdAccessor;
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,11 +36,15 @@ class CatalogControllerTest {
 
     @BeforeEach
     void setup() {
-        mvc = MockMvcBuilders.standaloneSetup(new CatalogController(catalog,
-                        new ApiResponseFactory(new StaticMessageSource(), Clock.systemUTC(), requestId)))
-                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
+        mvc = catalogMvc(catalog);
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(actor, null, List.of()));
+    }
+
+    private MockMvc catalogMvc(CatalogService service) {
+        return MockMvcBuilders.standaloneSetup(new CatalogController(service,
+                        new ApiResponseFactory(new StaticMessageSource(), Clock.systemUTC(), requestId)))
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
     }
 
     @AfterEach
@@ -86,5 +93,31 @@ class CatalogControllerTest {
                 .andExpect(jsonPath("$.code").value(404))
                 .andExpect(jsonPath("$.errorCode").value("RESOURCE_UNAVAILABLE"))
                 .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    void reportsDisabledCatalogToAuthorizedClientsWithoutReadingAssets() throws Exception {
+        var query = mock(CatalogQueryRepository.class);
+        var users = mock(UserAccountRepository.class);
+        when(users.findById(actor.userId())).thenReturn(Optional.of(
+                new UserAccount(actor.userId(), "Demo", null, null)));
+        var disabledCatalog = new CatalogService(query, null, null, null, requestId, null, Clock.systemUTC(),
+                users, false, "demo-registry", "demo-source");
+        var disabledMvc = catalogMvc(disabledCatalog);
+
+        disabledMvc.perform(get(ROOT + "/capabilities")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.registryId").value(""))
+                .andExpect(jsonPath("$.data.draftNamespaces").isArray())
+                .andExpect(jsonPath("$.data.draftNamespaces").isEmpty())
+                .andExpect(jsonPath("$.data.externalAuthorities").isArray())
+                .andExpect(jsonPath("$.data.externalAuthorities").isEmpty());
+        disabledMvc.perform(get(ROOT)).andExpect(status().isServiceUnavailable());
+        var token = new PlatformPrincipal(actor.userId(), "Demo", null, null, "api_token", Set.of("USER"), Set.of());
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(token, null, List.of()));
+        disabledMvc.perform(get(ROOT + "/capabilities")).andExpect(status().isForbidden());
+        SecurityContextHolder.clearContext();
+        disabledMvc.perform(get(ROOT + "/capabilities")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(query);
     }
 }
