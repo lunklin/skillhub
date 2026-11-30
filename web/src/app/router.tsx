@@ -10,6 +10,7 @@ import { clearDynamicImportReloadGuard, recoverFromDynamicImportError } from '@/
 import { normalizeSearchQuery } from '@/shared/lib/search-query'
 import { captureInvitationFragment } from '@/shared/lib/namespace-invitation'
 import { readCatalogSearch } from '@/features/asset-catalog/api'
+import { readRunSearch } from '@/features/run-governance/search'
 import { validateReviewSearch } from '@/features/review/review-route-search'
 
 /**
@@ -175,6 +176,7 @@ const NamespaceReviewDetailPage = createLazyRouteComponent(
 const AssetCatalogPage = createLazyRouteComponent(() => import('@/pages/dashboard/asset-catalog/index'), 'AssetCatalogPage', dashboardRouteOptions)
 const AssetCatalogDetailPage = createLazyRouteComponent(() => import('@/pages/dashboard/asset-catalog/detail'), 'AssetCatalogDetailPage', dashboardRouteOptions)
 const RegisterAssetPage = createLazyRouteComponent(() => import('@/pages/dashboard/asset-catalog/register'), 'RegisterAssetPage', dashboardRouteOptions)
+const RunGovernancePage = createLazyRouteComponent(() => import('@/pages/dashboard/run-governance'), 'RunGovernancePage', dashboardRouteOptions)
 const GovernancePage = createLazyRouteComponent(() => import('@/pages/dashboard/governance'), 'GovernancePage', dashboardRouteOptions)
 const GithubSyncPage = createRoleProtectedRouteComponent(
   () => import('@/pages/dashboard/github-sync'), 'GithubSyncPage', ['SUPER_ADMIN'], dashboardRouteOptions,
@@ -591,6 +593,14 @@ const registerAssetRoute = createRoute({
   component: RegisterAssetPage,
 })
 
+const runGovernanceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'dashboard/runs',
+  beforeLoad: requireAuth,
+  validateSearch: readRunSearch,
+  component: RunGovernancePage,
+})
+
 const assetCatalogDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'dashboard/assets/$assetType/$stableId',
@@ -884,6 +894,7 @@ const routeTree = rootRoute.addChildren([
   dashboardNamespaceReviewDetailRoute,
   dashboardGovernanceRoute,
   assetCatalogRoute,
+  runGovernanceRoute,
   registerAssetRoute,
   assetCatalogDetailRoute,
   dashboardGithubSyncRoute,

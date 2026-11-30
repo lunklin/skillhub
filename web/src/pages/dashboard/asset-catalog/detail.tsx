@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { catalogApi, type CatalogAsset, type CatalogVersion, type DraftInput } from '@/features/asset-catalog/api'
+import { runsRoute } from '@/features/run-governance/search'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { Pagination } from '@/shared/components/pagination'
 import { Button, buttonVariants } from '@/shared/ui/button'
@@ -28,10 +29,22 @@ function AssetDetails({ actor, registry }: { actor: string; registry: string }) 
   return <div className="space-y-6">
     <DashboardPageHeader title={asset.data.name}
       subtitle={t(`assetCatalog.assetType.${asset.data.assetRef.assetType}`)}
-      actions={<NativeLink asset={asset.data} />} />
+      actions={<div className="flex flex-wrap gap-2">
+        <NativeLink asset={asset.data} />
+        <AssetRunsLink asset={asset.data} />
+      </div>} />
     <AssetMetadata asset={asset.data} />
     <VersionHistory actor={actor} registry={registry} asset={asset.data} />
   </div>
+}
+
+function AssetRunsLink({ asset, version }: { asset: CatalogAsset; version?: CatalogVersion }) {
+  const { t } = useTranslation()
+  return <Link to={runsRoute} className={buttonVariants({ variant: 'outline' })} search={{
+    assetType: asset.assetRef.assetType,
+    stableId: asset.assetRef.stableId,
+    immutableVersionId: version?.versionRef.immutableVersionId,
+  }}>{t(version ? 'runGovernance.openVersionRuns' : 'runGovernance.openAssetRuns')}</Link>
 }
 
 function NativeLink({ asset, version }: { asset: CatalogAsset; version?: CatalogVersion }) {
@@ -143,7 +156,10 @@ function SelectedVersion({ actor, registry, asset, versionId }: {
     <section className={`${catalogSection} space-y-4`} aria-labelledby="asset-version-details">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="asset-version-details" className={sectionTitle}>{version.resolvedVersion}</h2>
-        <NativeLink asset={asset} version={version} />
+        <div className="flex flex-wrap gap-2">
+          <NativeLink asset={asset} version={version} />
+          <AssetRunsLink asset={asset} version={version} />
+        </div>
       </div>
       <Metadata items={[
         ['immutableVersionId', version.versionRef.immutableVersionId],
