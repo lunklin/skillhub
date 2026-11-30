@@ -1,0 +1,6 @@
+{
+  "trial": "32a2bef9-20c6-498b-a8f7-e067274c05ef",
+  "source": "synthetic-controlled-runner",
+  "principal": "service:synthetic-controlled-runner",
+  "server": "w1fixture"
+}

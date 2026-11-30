@@ -2,7 +2,33 @@
 
 需求：[Issue #7](https://github.com/lunklin/skillhub/issues/7)、[已合併 PR #10](https://github.com/lunklin/skillhub/pull/10)、[W1 Issue #11](https://github.com/lunklin/skillhub/issues/11)。基線 `2f908c6657b7b0d5de0ab44028ebe3e80184c341`，文件與 PR #8 的兩個 v1.0 blob 一致，並非以文件分支 head 代替 merge SHA。
 
-**主控建議：暫不進入 W2。** 正式 OpenSpec 已形成、隔離試驗通過。真實 Codex 確實發出了工具呼叫，未在同一次試跑取得與固定版本步驟配對的終結收據。離線重播能執行同一合成樣本並產生完整起訖；它證實 wrapper 可用，但不足以解除 W1-B 門檻。本目錄是隔離驗證用程式與可公開的合成證據，不是 Hub 產品服務或正式採集管線。
+**最新結論：W1-B 受控執行觀測門檻通過，提交 G1.5 人工驗收。** 經核准的單次真實 Codex turn 已取得同次固定版本起訖與兩筆根收據。W1-A 規格與 W1-C 雙棧隔離已有獨立審查，先前缺證的試跑與離線對照仍保留在下文。這是 W1 技術可行性證據，不是產品端 AC08 或 W2 開工授權。
+
+### 單工具臨時核准：真實 Agent 結果
+
+在 `9e065178d96ea39383ea14f11da0a20350a4dbd1` 的 `runtime/trial.py` 上僅為這一次 `codex exec` 加入 `-c 'mcp_servers.w1fixture.tools.run_pinned_sample.approval_mode="approve"'`。使用真實 Codex CLI 0.172.0、ChatGPT 訂閱路徑、申請 Sol、唯讀 sandbox、既有工具白名單。沒有改全域配置、重跑或使用離線 Responses 對端。[呼叫參數與原生事件計數](evidence/live-single-tool/invocation.json)：一次 exec、一個完成的 turn、兩個 MCP 呼叫項。
+
+| 樣本 | 工具傳輸 | 業務結果 | 當次 Workflow 根收據 |
+|---|---|---|---|
+| `sample-ok` | completed | succeeded | `161a31f1-456d-47b1-ad77-ce3614f5ebe2` |
+| `sample-invalid` | completed | failed（預期） | `967e9f67-1a62-469b-a0f0-ab440df2f57e` |
+
+用 R2 已獨立複驗的 `verify_receipts` 讀回[真實工具事件](evidence/live-single-tool/codex-events.jsonl)及[同次步驟 journal](evidence/live-single-tool/boundary.jsonl)：兩個根收據逐筆配對，每個樣本都有 Workflow、entry、classifier 三層的開始／終結，共 6 個 Run、12 個事件。主控另核對時間順序、啟動與服務主體綁定、固定版本指紋、與既有回放 Run ID 無交集。負樣本的傳輸正常、業務失敗，並非因未執行而算作預期失敗。這次沒有另開模型做獨立複審；過去的審查判決只適用其當時的候選。
+
+無推論重驗本次證據（從本目錄執行）：
+
+```sh
+python3 -B - <<'PY'
+import json, sys
+from pathlib import Path
+sys.path.insert(0, "runtime")
+from trial import verify_receipts
+e = Path("evidence/live-single-tool")
+calls = [json.loads(line) for line in (e / "codex-events.jsonl").read_text().splitlines()]
+verify_receipts(calls, e / "boundary.jsonl", json.loads((e / "launch.json").read_text())["trial"])
+print("live receipt verification passed")
+PY
+```
 
 ## W1-A — 工程契約
 
@@ -56,7 +82,7 @@ python3 -B isolation/verify.py --isolated-trial "$out/isolation.json"
 
 離線重播**不會**重現 Agent 在 live turn 的決策。另一次 live 試驗使用 `runtime/trial.py --subscription-trial <新輸出目錄>`，必須有新的試跑批額，先查訂閱窗口與零追加費用，不應納入自動 CI。
 
-## 後續波次與待決策
+## 初審時的後續波次與待決策（當時 live 證據不足）
 
 1. W1-A 可供技術評審；W1-C 已證明隔離樣板。W1-B 的 live 端到端仍缺證。建議只核准一次同配置的修正後 live 複驗；若仍無可信收據，記錄確切錯誤類別，回到 adapter 設計，不放寬權限或改用其他付費 Provider。
 2. 只有觀測門檻通過、G1.5 人驗且介面凍結後才開 W2（T02、T04）。T03 依賴 T02；T06 依賴 T02＋T04；T05 依賴 T03＋T04；T07 依賴 T03＋T05＋T06。不得把 checker 的 `ready` 當放行。AC01–20 皆非本輪產品通過項目。
