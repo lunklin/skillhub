@@ -1,6 +1,7 @@
 package com.iflytek.skillhub.governance.catalog;
 
 import static com.iflytek.skillhub.domain.governance.CatalogAsset.*;
+import static com.iflytek.skillhub.domain.governance.CatalogVersionRelations.*;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -14,7 +15,7 @@ public final class CatalogDtos {
             AssetRef assetRef, String namespace, String name, String businessCategory,
             String creatorId, List<String> maintainerIds, String ownerId, Risk risk, String visibility,
             SourceMode sourceMode, String authorityId, VersionRef approvedVersionRef, SourceHealth sourceHealth,
-            State state, boolean canDraft, NativeLocation nativeLocation, String externalAssetId) {}
+            State state, boolean canDraft, boolean canReview, NativeLocation nativeLocation, String externalAssetId) {}
 
     public record NativeLocation(String slug, String version) {}
     public record Page<T>(List<T> items, long total, int page, int size) {}
@@ -35,19 +36,57 @@ public final class CatalogDtos {
         }
     }
 
-    public record VersionRequest(String resolvedVersion, String externalRevision, DescriptorRequest descriptor) {
+    public record VersionRequest(String resolvedVersion, String externalRevision, DescriptorRequest descriptor,
+                                 List<EdgeRequest> edges) {
+        public VersionRequest(String resolvedVersion, String externalRevision, DescriptorRequest descriptor) {
+            this(resolvedVersion, externalRevision, descriptor, null);
+        }
+
         @JsonAnySetter
         public void rejectExtra(String key, JsonNode value) {
             throw CatalogException.invalid();
         }
     }
 
-    public record DescriptorRequest(String description) {
+    public record DescriptorRequest(String description, Workflow workflow, Contract contract) {
+        public DescriptorRequest(String description) {
+            this(description, null, null);
+        }
+
         @JsonAnySetter
         public void rejectExtra(String key, JsonNode value) {
             throw CatalogException.invalid();
         }
     }
+
+    public record EdgeRequest(VersionRef to, Kind kind, Boolean required, String role,
+                              String stepId, String displaySnapshot) {
+        @JsonAnySetter
+        public void rejectExtra(String key, JsonNode value) {
+            throw CatalogException.invalid();
+        }
+    }
+
+    public record SubmitRequest(Long expectedRevision) {
+        @JsonAnySetter
+        public void rejectExtra(String key, JsonNode value) {
+            throw CatalogException.invalid();
+        }
+    }
+
+    public record ReviewRequest(Long expectedRevision, Decision decision) {
+        @JsonAnySetter
+        public void rejectExtra(String key, JsonNode value) {
+            throw CatalogException.invalid();
+        }
+    }
+
+    public record ReviewResult(Draft version, VersionRef approvedVersionRef) {}
+    public record VersionDiff(Draft before, Draft after, List<Edge> addedEdges, List<Edge> removedEdges) {}
+    public record RelatedVersion(VersionRef versionRef, String resolvedVersion, String namespace,
+                                 String name, String ownerId, int depth, List<Edge> edges) {}
+    public record RelationPage(List<RelatedVersion> items, long total, int page, int size,
+                               boolean truncated, String notice) {}
 
     public record EditRequest(Long expectedRevision, VersionRequest version) {
         @JsonAnySetter

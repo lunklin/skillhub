@@ -2,6 +2,7 @@ package com.iflytek.skillhub.governance.catalog;
 
 import static com.iflytek.skillhub.domain.governance.CatalogAsset.*;
 import static com.iflytek.skillhub.governance.catalog.CatalogDtos.*;
+import com.iflytek.skillhub.domain.governance.CatalogVersionRelations.Decision;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -96,13 +97,68 @@ class CatalogControllerTest {
     }
 
     @Test
+    void fixedVersionCommandsBindReviewAndReadParameters() throws Exception {
+        String version = ROOT + "/workflow/asset/versions/version";
+        mvc.perform(post(version + "/submit").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"expectedRevision":3}
+                                """))
+                .andExpect(status().isOk());
+        verify(catalog).submit(actor, Type.workflow, "asset", "version", new SubmitRequest(3L));
+
+        mvc.perform(post(version + "/review").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"expectedRevision":4,"decision":"return"}
+                                """))
+                .andExpect(status().isOk());
+        verify(catalog).review(actor, Type.workflow, "asset", "version", new ReviewRequest(4L, Decision.RETURN));
+
+        mvc.perform(get(version + "/dependencies"))
+                .andExpect(status().isOk());
+        verify(catalog).relations(actor, Type.workflow, "asset", "version", false, 1, 0, 20);
+
+        mvc.perform(get(version + "/impact").param("page", "2").param("size", "4").param("depth", "3"))
+                .andExpect(status().isOk());
+        verify(catalog).relations(actor, Type.workflow, "asset", "version", true, 3, 2, 4);
+
+        mvc.perform(get(version + "/diff").param("againstVersionId", "older"))
+                .andExpect(status().isOk());
+        verify(catalog).diff(actor, Type.workflow, "asset", "version", "older");
+    }
+
+    @Test
+    void rejectsUnknownReviewFieldsAndIncompleteDiffQuery() throws Exception {
+        String version = ROOT + "/workflow/asset/versions/version";
+        mvc.perform(post(version + "/review").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"expectedRevision":4,"decision":"approve","reviewerId":"other"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_INPUT"));
+        mvc.perform(get(version + "/diff"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_INPUT"));
+        mvc.perform(patch(version).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"expectedRevision":4,"version":{"resolvedVersion":"v1","edges":[{
+                                  "to":{"assetRef":{"registryId":"test","assetType":"skill","stableId":"1"},
+                                        "immutableVersionId":"2","unexpected":true},
+                                  "kind":"entry","required":true,"role":"child","stepId":"start"
+                                }]}}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("INVALID_INPUT"));
+        verifyNoInteractions(catalog);
+    }
+
+    @Test
     void reportsDisabledCatalogToAuthorizedClientsWithoutReadingAssets() throws Exception {
         var query = mock(CatalogQueryRepository.class);
         var users = mock(UserAccountRepository.class);
         when(users.findById(actor.userId())).thenReturn(Optional.of(
                 new UserAccount(actor.userId(), "Demo", null, null)));
         var disabledCatalog = new CatalogService(query, null, null, null, requestId, null, Clock.systemUTC(),
-                users, false, "demo-registry", "demo-source");
+                users, null, null, false, "demo-registry", "demo-source", "");
         var disabledMvc = catalogMvc(disabledCatalog);
 
         disabledMvc.perform(get(ROOT + "/capabilities")).andExpect(status().isOk())

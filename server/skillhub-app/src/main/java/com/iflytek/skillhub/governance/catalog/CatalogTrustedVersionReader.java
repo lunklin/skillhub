@@ -79,6 +79,10 @@ public class CatalogTrustedVersionReader {
             }
             return verified(ref, namespace, resolvedVersion, claims, version.sourceSnapshot());
         }
+        if (asset.sourceMode() == SourceMode.descriptor) {
+            return ref.equals(asset.approvedVersionRef()) && version.governanceState() == State.approved
+                    ? verified(ref, namespace, resolvedVersion, claims, version.sourceSnapshot()) : Optional.empty();
+        }
         if (asset.sourceMode() != SourceMode.native_registry || !"PUBLISHED".equals(version.nativeState())) {
             return Optional.empty();
         }

@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.BindException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -119,6 +120,62 @@ public class CatalogController {
         return responses.ok("response.success.updated", catalog.editVersion(actor, assetType, stableId, immutableVersionId, input));
     }
 
+    @GetMapping("/{assetType}/{stableId}/versions/{immutableVersionId}/diff")
+    @Operation(operationId = "diffGovernanceAssetVersions", description = "Requires " + CatalogService.READ + ".")
+    public ApiResponse<VersionDiff> diff(@AuthenticationPrincipal PlatformPrincipal actor,
+            @PathVariable Type assetType, @PathVariable String stableId, @PathVariable String immutableVersionId,
+            @RequestParam String againstVersionId, HttpServletRequest request) {
+        validateQuery(request, Set.of("againstVersionId"), false);
+        return responses.ok("response.success.read",
+                catalog.diff(actor, assetType, stableId, immutableVersionId, againstVersionId));
+    }
+
+    @GetMapping("/{assetType}/{stableId}/versions/{immutableVersionId}/dependencies")
+    @Operation(operationId = "listGovernanceAssetVersionDependencies",
+            description = "Requires " + CatalogService.READ + ". " + CatalogRelationGraph.QUERY_LIMITS)
+    public ApiResponse<RelationPage> dependencies(@AuthenticationPrincipal PlatformPrincipal actor,
+            @PathVariable Type assetType, @PathVariable String stableId, @PathVariable String immutableVersionId,
+            @Parameter(description = "Maximum traversal depth, 1–5") @RequestParam(defaultValue = "1") int depth,
+            @Parameter(description = "Zero-based page number") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size, 1–100") @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        validateQuery(request, Set.of("depth"), true);
+        return responses.ok("response.success.read",
+                catalog.relations(actor, assetType, stableId, immutableVersionId, false, depth, page, size));
+    }
+
+    @GetMapping("/{assetType}/{stableId}/versions/{immutableVersionId}/impact")
+    @Operation(operationId = "getGovernanceAssetVersionImpact",
+            description = "Requires " + CatalogService.READ + ". " + CatalogRelationGraph.QUERY_LIMITS)
+    public ApiResponse<RelationPage> impact(@AuthenticationPrincipal PlatformPrincipal actor,
+            @PathVariable Type assetType, @PathVariable String stableId, @PathVariable String immutableVersionId,
+            @Parameter(description = "Maximum traversal depth, 1–5") @RequestParam(defaultValue = "1") int depth,
+            @Parameter(description = "Zero-based page number") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size, 1–100") @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        validateQuery(request, Set.of("depth"), true);
+        return responses.ok("response.success.read",
+                catalog.relations(actor, assetType, stableId, immutableVersionId, true, depth, page, size));
+    }
+
+    @PostMapping("/{assetType}/{stableId}/versions/{immutableVersionId}/submit")
+    @Operation(operationId = "submitGovernanceAssetVersion", description = "Requires " + CatalogService.DRAFT + ".")
+    public ApiResponse<Draft> submit(@AuthenticationPrincipal PlatformPrincipal actor,
+            @PathVariable Type assetType, @PathVariable String stableId, @PathVariable String immutableVersionId,
+            @RequestBody SubmitRequest input, HttpServletRequest request) {
+        validateQuery(request, Set.of(), false);
+        return responses.ok("response.success.updated", catalog.submit(actor, assetType, stableId, immutableVersionId, input));
+    }
+
+    @PostMapping("/{assetType}/{stableId}/versions/{immutableVersionId}/review")
+    @Operation(operationId = "reviewGovernanceAssetVersion", description = "Requires " + CatalogService.REVIEW + ".")
+    public ApiResponse<ReviewResult> review(@AuthenticationPrincipal PlatformPrincipal actor,
+            @PathVariable Type assetType, @PathVariable String stableId, @PathVariable String immutableVersionId,
+            @RequestBody ReviewRequest input, HttpServletRequest request) {
+        validateQuery(request, Set.of(), false);
+        return responses.ok("response.success.updated", catalog.review(actor, assetType, stableId, immutableVersionId, input));
+    }
+
     private void validateQuery(HttpServletRequest request, Set<String> accepted, boolean paginated) {
         request.getParameterMap().forEach((key, values) -> {
             if (values.length != 1 || (!accepted.contains(key) && !(paginated && PAGING.contains(key)))) {
@@ -140,7 +197,8 @@ public class CatalogController {
                 base.timestamp(), base.requestId(), exception.code(), null));
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, BindException.class})
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, BindException.class,
+            MissingServletRequestParameterException.class})
     ResponseEntity<ApiResponse<Void>> malformed() {
         return rejected(CatalogException.invalid());
     }

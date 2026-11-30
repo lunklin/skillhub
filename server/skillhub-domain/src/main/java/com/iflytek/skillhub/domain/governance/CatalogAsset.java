@@ -1,5 +1,7 @@
 package com.iflytek.skillhub.domain.governance;
 
+import static com.iflytek.skillhub.domain.governance.CatalogVersionRelations.*;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -18,8 +20,8 @@ public final class CatalogAsset {
     public enum Visibility { PRIVATE, NAMESPACE_ONLY }
     public enum HealthState { healthy, unavailable, drifted, unverified }
 
-    public record AssetRef(String registryId, Type assetType, String stableId) {}
-    public record VersionRef(AssetRef assetRef, String immutableVersionId) {}
+    public record AssetRef(String registryId, Type assetType, String stableId) implements StrictDefinition {}
+    public record VersionRef(AssetRef assetRef, String immutableVersionId) implements StrictDefinition {}
     public record SourceSnapshot(String externalRevision, String packageFingerprint, String complianceSnapshotDigest) {}
     public record SourceHealth(HealthState state, String observedRevision, Instant checkedAt) {
         public static SourceHealth unverified() {
@@ -27,14 +29,23 @@ public final class CatalogAsset {
         }
     }
 
-    public record Descriptor(String description) {}
+    public record Descriptor(String description, Workflow workflow, Contract contract) {
+        public Descriptor(String description) {
+            this(description, null, null);
+        }
+    }
     public record DraftContent(String resolvedVersion, String externalRevision, Descriptor descriptor) {}
     public record Registration(long namespaceId, String creatorId, AssetRef assetRef, String name,
                                String businessCategory, Risk risk, Visibility visibility,
                                SourceMode sourceMode, String authorityId, String externalAssetId) {}
     public record Draft(VersionRef versionRef, String resolvedVersion, State governanceState, String nativeState,
                         SourceSnapshot sourceSnapshot, List<String> testEvidenceRefs, Descriptor descriptor,
-                        Long revision, Instant createdAt) {}
+                        Long revision, Instant createdAt, List<Edge> edges) {
+        public Draft withDetails(SourceSnapshot snapshot, List<Edge> visibleEdges) {
+            return new Draft(versionRef, resolvedVersion, governanceState, nativeState, snapshot,
+                    testEvidenceRefs, descriptor, revision, createdAt, visibleEdges);
+        }
+    }
 
     public static boolean validId(String value) {
         return value != null && ID.matcher(value).matches();

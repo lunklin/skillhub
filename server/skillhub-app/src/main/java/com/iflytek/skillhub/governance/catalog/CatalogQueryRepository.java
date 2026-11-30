@@ -2,6 +2,10 @@ package com.iflytek.skillhub.governance.catalog;
 
 import static com.iflytek.skillhub.domain.governance.CatalogAsset.*;
 import static com.iflytek.skillhub.governance.catalog.CatalogDtos.*;
+import static com.iflytek.skillhub.domain.governance.CatalogVersionRelations.*;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -145,9 +149,11 @@ public class CatalogQueryRepository {
             """;
 
     private final NamedParameterJdbcTemplate jdbc;
+    private final ObjectMapper mapper;
 
-    public CatalogQueryRepository(NamedParameterJdbcTemplate jdbc) {
+    public CatalogQueryRepository(NamedParameterJdbcTemplate jdbc, ObjectMapper mapper) {
         this.jdbc = jdbc;
+        this.mapper = mapper;
     }
 
     Page<Asset> list(String registry, String actor, Filters filters, int page, int size) {
@@ -242,7 +248,7 @@ public class CatalogQueryRepository {
             return """
                     WITH visible_version AS (
                         SELECT immutable_version_id, resolved_version, governance_state, created_at,
-                            CAST(NULL AS varchar) AS native_state, revision, external_revision, descriptor_description
+                            CAST(NULL AS varchar) AS native_state, revision, external_revision, descriptor_description, descriptor_definition
                         FROM governance_asset_version
                         WHERE registry_id = :registry AND asset_type = :type AND stable_id = :stableId
                     )
@@ -254,7 +260,7 @@ public class CatalogQueryRepository {
                         SELECT CAST(v.id AS varchar) AS immutable_version_id, v.version AS resolved_version,
                             'ungoverned' AS governance_state, v.status AS native_state, v.created_at,
                             CAST(NULL AS bigint) AS revision, CAST(NULL AS varchar) AS external_revision,
-                            CAST(NULL AS varchar) AS descriptor_description
+                            CAST(NULL AS varchar) AS descriptor_description, CAST(NULL AS jsonb) AS descriptor_definition
                         FROM visible_skill s JOIN skill_version v ON v.skill_id = s.id
                         WHERE s.id = CAST(:stableId AS bigint) AND (v.status = 'PUBLISHED' OR s.manages)
                     )
@@ -265,7 +271,7 @@ public class CatalogQueryRepository {
                     SELECT CAST(v.id AS varchar) AS immutable_version_id, v.version AS resolved_version,
                         'ungoverned' AS governance_state, v.status AS native_state, v.created_at,
                         CAST(NULL AS bigint) AS revision, CAST(NULL AS varchar) AS external_revision,
-                        CAST(NULL AS varchar) AS descriptor_description
+                        CAST(NULL AS varchar) AS descriptor_description, CAST(NULL AS jsonb) AS descriptor_definition
                     FROM skill_suite s JOIN skill_suite_version v ON v.suite_id = s.id
                     JOIN namespace n ON n.id = s.namespace_id
                     LEFT JOIN namespace_member m ON m.namespace_id = n.id AND m.user_id = :actor
@@ -288,7 +294,7 @@ public class CatalogQueryRepository {
                 row.getString("creator_id"), owner == null ? List.of() : List.of(owner), owner,
                 risk == null ? null : Risk.valueOf(risk), row.getString("visibility"), sourceMode,
                 row.getString("authority_id"), approved == null ? null : new VersionRef(ref, approved),
-                SourceHealth.unverified(), State.valueOf(row.getString("state")), row.getBoolean("can_draft"),
+                SourceHealth.unverified(), State.valueOf(row.getString("state")), row.getBoolean("can_draft"), false,
                 slug == null ? null : new NativeLocation(slug, row.getString("native_version")),
                 row.getString("external_asset_id"));
     }
@@ -299,7 +305,195 @@ public class CatalogQueryRepository {
         return new Draft(new VersionRef(asset, row.getString("immutable_version_id")), row.getString("resolved_version"),
                 State.valueOf(row.getString("governance_state")), row.getString("native_state"),
                 new SourceSnapshot(row.getString("external_revision"), null, null), List.of(),
-                description == null ? null : new Descriptor(description), row.getObject("revision", Long.class), createdAt);
+                descriptor(description, row.getString("descriptor_definition")), row.getObject("revision", Long.class),
+                createdAt, List.of());
+    }
+
+    private Descriptor descriptor(String description, String definition) {
+        if (definition == null) {
+            return description == null ? null : new Descriptor(description);
+        }
+        try {
+            var structured = mapper.readValue(definition, Descriptor.class);
+            return new Descriptor(description, structured.workflow(), structured.contract());
+        } catch (JsonProcessingException invalid) {
+            throw new IllegalStateException("Cannot read catalog descriptor", invalid);
+        }
+    }
+
+    boolean activeMember(String namespace, String actor) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM namespace n
+                    JOIN namespace_member m ON m.namespace_id = n.id
+                    WHERE n.slug = :namespace AND n.status = 'ACTIVE' AND m.user_id = :actor
+                      AND m.role IN ('OWNER','ADMIN','MEMBER'))
+                """, new MapSqlParameterSource("namespace", namespace).addValue("actor", actor), Boolean.class));
+    }
+
+    boolean lockActiveActor(String actor) {
+        return !jdbc.queryForList("""
+                SELECT id FROM user_account WHERE id = :actor AND status = 'ACTIVE' FOR SHARE
+                """, new MapSqlParameterSource("actor", actor), String.class).isEmpty();
+    }
+
+    /**
+     * Lock the current authority rows and any existing membership before re-reading approval prerequisites.
+     * Missing projections fail closed and native writers keep their existing lock/transaction boundaries.
+     */
+    boolean lockApprovalTarget(Asset asset, VersionRef ref, String actor) {
+        var parameters = params(ref.assetRef(), actor).addValue("versionId", ref.immutableVersionId())
+                .addValue("namespace", asset.namespace());
+        if (!jdbc.query("""
+                SELECT n.id FROM namespace n WHERE n.slug = :namespace AND n.status = 'ACTIVE' FOR SHARE
+                """, parameters, (row, index) -> row.getLong(1)).isEmpty()) {
+            jdbc.query("""
+                    SELECT m.namespace_id FROM namespace_member m JOIN namespace n ON n.id = m.namespace_id
+                    WHERE n.slug = :namespace AND m.user_id = :actor FOR SHARE OF m
+                    """, parameters, (row, index) -> row.getLong(1));
+        } else {
+            return false;
+        }
+
+        String rows = switch (asset.sourceMode()) {
+            case descriptor, external -> """
+                    SELECT a.stable_id FROM governance_asset a
+                    JOIN namespace n ON n.id = a.namespace_id
+                    WHERE (a.registry_id, a.asset_type, a.stable_id) = (:registry, :type, :stableId)
+                      AND n.slug = :namespace
+                    FOR SHARE OF a
+                    """;
+            case native_registry -> ref.assetRef().assetType() == Type.skill ? """
+                    SELECT v.id FROM skill_version v JOIN skill s ON s.id = v.skill_id
+                    JOIN namespace n ON n.id = s.namespace_id
+                    WHERE v.id = CAST(:versionId AS bigint) AND s.id = CAST(:stableId AS bigint)
+                      AND n.slug = :namespace
+                    FOR SHARE OF v, s
+                    """ : """
+                    SELECT v.id FROM skill_suite_version v JOIN skill_suite s ON s.id = v.suite_id
+                    JOIN namespace n ON n.id = s.namespace_id
+                    WHERE v.id = CAST(:versionId AS bigint) AND s.id = CAST(:stableId AS bigint)
+                      AND n.slug = :namespace
+                    FOR SHARE OF v, s
+                    """;
+        };
+        return !jdbc.query(rows, parameters, (row, index) -> row.getString(1)).isEmpty();
+    }
+
+    boolean installableSkill(VersionRef ref) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM skill_version v JOIN skill s ON s.id = v.skill_id
+                    WHERE v.id = CAST(:versionId AS bigint) AND s.id = CAST(:stableId AS bigint)
+                      AND v.status = 'PUBLISHED' AND v.download_ready AND v.yanked_at IS NULL
+                      AND s.status = 'ACTIVE' AND NOT s.hidden)
+                """, params(ref.assetRef(), "").addValue("versionId", ref.immutableVersionId()), Boolean.class));
+    }
+
+    List<Edge> nativeSuiteEdges(VersionRef ref) {
+        return jdbc.query(nativeEdgesSql(false), edgeParams(ref, ""), (row, index) -> edge(ref.assetRef().registryId(), row));
+    }
+
+    /**
+     * Limit only after both version endpoints are authorized. The origin is either a requested,
+     * authorized version or a neighbor authorized by this same projection on the previous hop.
+     */
+    List<RelatedVersion> neighbors(VersionRef origin, String actor, boolean reverse, int depth, int limit) {
+        String originKey = reverse ? "to" : "from";
+        String neighborKey = reverse ? "from" : "to";
+        String sql = ASSETS + """
+                , edges AS (
+                    SELECT from_type, from_id, from_version_id, to_type, to_id, to_version_id,
+                           kind, required, role, step_id, display_snapshot, position
+                    FROM governance_asset_version_edge
+                    WHERE registry_id = :registry AND (%1$s_type, %1$s_id, %1$s_version_id) =
+                          (:type, :stableId, :versionId)
+                    UNION ALL
+                    %3$s
+                )
+                SELECT e.*, a.namespace, a.name, a.owner_id,
+                    COALESCE(g.resolved_version, sk.version, su.version) AS resolved_version
+                FROM edges e
+                JOIN visible_asset a ON (a.asset_type, a.stable_id) = (e.%2$s_type, e.%2$s_id)
+                LEFT JOIN governance_asset_version g ON a.source_mode <> 'native_registry'
+                    AND (g.registry_id, g.asset_type, g.stable_id, g.immutable_version_id) =
+                        (:registry, e.%2$s_type, e.%2$s_id, e.%2$s_version_id)
+                LEFT JOIN LATERAL (
+                    SELECT v.version FROM skill_version v JOIN visible_skill s ON s.id = v.skill_id
+                    WHERE a.source_mode = 'native_registry' AND a.asset_type = 'skill'
+                      AND v.id = %4$s AND CAST(s.id AS varchar) = a.stable_id
+                      AND (v.status = 'PUBLISHED' OR s.manages)
+                ) sk ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT v.version FROM skill_suite_version v JOIN skill_suite s ON s.id = v.suite_id
+                    JOIN namespace n ON n.id = s.namespace_id
+                    LEFT JOIN namespace_member m ON m.namespace_id = n.id AND m.user_id = :actor
+                    %5$s
+                    WHERE a.source_mode = 'native_registry' AND a.asset_type = 'suite'
+                      AND v.id = %4$s AND CAST(s.id AS varchar) = a.stable_id AND (%6$s)
+                ) su ON TRUE
+                WHERE COALESCE(g.resolved_version, sk.version, su.version) IS NOT NULL
+                ORDER BY e.%2$s_type, e.%2$s_id, e.%2$s_version_id, e.position, e.kind
+                LIMIT :limit
+                """.formatted(originKey, neighborKey, nativeEdgesSql(reverse),
+                safeNativeId("e." + neighborKey + "_version_id"), SUITE_REVIEW_JOIN, SUITE_VERSION_ACL);
+
+        return jdbc.query(sql, edgeParams(origin, actor).addValue("limit", limit), (row, index) -> {
+            Edge edge = edge(origin.assetRef().registryId(), row);
+            return new RelatedVersion(reverse ? edge.from() : edge.to(), row.getString("resolved_version"),
+                    row.getString("namespace"), row.getString("name"), row.getString("owner_id"), depth, List.of(edge));
+        });
+    }
+
+    private static String nativeEdgesSql(boolean reverse) {
+        String origin = reverse
+                ? ":type = 'skill' AND m.skill_id = :nativeStableId AND m.skill_version_id = :nativeVersionId"
+                : ":type = 'suite' AND v.suite_id = :nativeStableId AND v.id = :nativeVersionId";
+        return """
+                SELECT CAST('suite' AS varchar) AS from_type, CAST(v.suite_id AS varchar) AS from_id,
+                       CAST(v.id AS varchar) AS from_version_id, CAST('skill' AS varchar) AS to_type,
+                       CAST(m.skill_id AS varchar) AS to_id, CAST(m.skill_version_id AS varchar) AS to_version_id,
+                       edge.kind, true AS required, edge.kind AS role, CAST(NULL AS varchar) AS step_id,
+                       CAST(NULL AS varchar) AS display_snapshot, m.position
+                FROM skill_suite_version_member m JOIN skill_suite_version v ON v.id = m.suite_version_id
+                CROSS JOIN LATERAL (
+                    SELECT CAST('member' AS varchar) AS kind UNION ALL SELECT 'entry' WHERE m.entry
+                ) edge
+                WHERE m.skill_id IS NOT NULL AND m.skill_version_id IS NOT NULL AND %s
+                """.formatted(origin);
+    }
+
+    private MapSqlParameterSource edgeParams(VersionRef ref, String actor) {
+        return params(ref.assetRef(), actor).addValue("versionId", ref.immutableVersionId())
+                .addValue("nativeStableId", nativeId(ref.assetRef().stableId()), java.sql.Types.BIGINT)
+                .addValue("nativeVersionId", nativeId(ref.immutableVersionId()), java.sql.Types.BIGINT);
+    }
+
+    private static Long nativeId(String value) {
+        try {
+            long id = Long.parseLong(value);
+            return id > 0 && Long.toString(id).equals(value) ? id : null;
+        } catch (NumberFormatException invalid) {
+            return null;
+        }
+    }
+
+    private static String safeNativeId(String column) {
+        return """
+                CASE WHEN %1$s ~ '^[1-9][0-9]{0,18}$' THEN
+                    CASE WHEN CAST(%1$s AS numeric) <= 9223372036854775807 THEN CAST(%1$s AS bigint) END
+                END
+                """.formatted(column);
+    }
+
+    private Edge edge(String registry, ResultSet row) throws SQLException {
+        return new Edge(edgeRef(registry, "from", row), edgeRef(registry, "to", row),
+                Kind.fromWire(row.getString("kind")), row.getBoolean("required"), row.getString("role"),
+                row.getString("step_id"), row.getString("display_snapshot"));
+    }
+
+    private VersionRef edgeRef(String registry, String prefix, ResultSet row) throws SQLException {
+        return new VersionRef(new AssetRef(registry, Type.valueOf(row.getString(prefix + "_type")),
+                row.getString(prefix + "_id")), row.getString(prefix + "_version_id"));
     }
 
     private MapSqlParameterSource params(AssetRef ref, String actor) {
