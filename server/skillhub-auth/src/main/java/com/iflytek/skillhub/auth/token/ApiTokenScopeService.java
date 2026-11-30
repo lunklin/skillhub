@@ -21,7 +21,9 @@ public class ApiTokenScopeService {
             ApiTokenScopes.READ, ApiTokenScopes.SUBMIT, ApiTokenScopes.PUBLISH_PRIVATE,
             ApiTokenScopes.MANAGE, ApiTokenScopes.DELETE, ApiTokenScopes.TOKEN_MANAGE,
             ApiTokenScopes.LEGACY_PUBLISH, ApiTokenScopes.GOVERNANCE_ASSET_READ,
-            ApiTokenScopes.GOVERNANCE_ASSET_DRAFT, ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE);
+            ApiTokenScopes.GOVERNANCE_ASSET_DRAFT, ApiTokenScopes.GOVERNANCE_ASSET_REVIEW,
+            ApiTokenScopes.GOVERNANCE_RUN_READ, ApiTokenScopes.GOVERNANCE_FEEDBACK_WRITE,
+            ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE);
 
     private static final TypeReference<List<String>> STRING_LIST = new TypeReference<>() {
     };
