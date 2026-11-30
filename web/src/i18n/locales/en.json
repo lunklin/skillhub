@@ -4667,15 +4667,15 @@
       "actor": "Actor ID"
     },
     "state": {
-      "UNKNOWN": "Unknown",
-      "RUNNING": "Running",
-      "PAUSED": "Paused",
-      "INCOMPLETE": "Incomplete",
-      "PENDING_RECONCILIATION": "Pending reconciliation",
-      "SUCCEEDED": "Succeeded",
-      "FAILED": "Failed",
-      "CANCELLED": "Cancelled",
-      "CONFLICT": "Conflict"
+      "unknown": "Unknown",
+      "running": "Running",
+      "paused": "Paused",
+      "incomplete": "Incomplete",
+      "pending_reconciliation": "Pending reconciliation",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "conflict": "Conflict"
     },
     "evidence": {
       "self_reported": "Self-reported",

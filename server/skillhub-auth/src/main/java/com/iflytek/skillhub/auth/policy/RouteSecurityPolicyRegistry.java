@@ -209,6 +209,8 @@ public class RouteSecurityPolicyRegistry {
             ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/runs", ApiTokenScopes.GOVERNANCE_RUN_READ),
             ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/runs/summary", ApiTokenScopes.GOVERNANCE_RUN_READ),
             ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/runs/*/*", ApiTokenScopes.GOVERNANCE_RUN_READ),
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/feedback/versions/*/*/*", ApiTokenScopes.GOVERNANCE_ASSET_READ),
+            ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/feedback/options", ApiTokenScopes.GOVERNANCE_FEEDBACK_WRITE),
             ApiTokenPolicy.require(HttpMethod.POST, "/api/v1/governance/feedback", ApiTokenScopes.GOVERNANCE_FEEDBACK_WRITE),
             ApiTokenPolicy.require(HttpMethod.PATCH, "/api/v1/governance/feedback/*", ApiTokenScopes.GOVERNANCE_FEEDBACK_WRITE),
             ApiTokenPolicy.require(HttpMethod.GET, "/api/v1/governance/sources", ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE),

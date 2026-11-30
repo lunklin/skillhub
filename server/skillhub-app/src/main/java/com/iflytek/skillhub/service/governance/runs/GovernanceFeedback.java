@@ -8,6 +8,7 @@ import com.iflytek.skillhub.domain.governance.feedback.RunFeedback;
 import com.iflytek.skillhub.domain.governance.feedback.RunFeedback.Anchor;
 import com.iflytek.skillhub.domain.governance.feedback.RunFeedback.Status;
 import com.iflytek.skillhub.domain.governance.feedback.RunFeedbackRepository;
+import com.iflytek.skillhub.domain.governance.feedback.RunFeedbackRepository.ApprovedSummary;
 import com.iflytek.skillhub.domain.governance.feedback.RunFeedbackRepository.Grant;
 import com.iflytek.skillhub.dto.GovernanceRunReadDtos.*;
 import com.iflytek.skillhub.governance.catalog.CatalogService;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.List;
 
 import static com.iflytek.skillhub.domain.governance.ingest.GovernanceFailure.Reason.*;
 
@@ -43,20 +45,22 @@ public class GovernanceFeedback {
         return visible(access.versionAnchor(ref, actor), actor, page, size);
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<ApprovedSummary> options(PlatformPrincipal principal, FeedbackTarget target) {
+        String actor = access.actor(principal, GovernanceRunAccess.WRITE_FEEDBACK);
+        Anchor anchor = anchor(target, actor);
+        submissionAssignee(anchor, actor);
+        return repository.approvedSummaries(access.registry(), anchor.namespaceId());
+    }
+
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public FeedbackEntry create(PlatformPrincipal principal, FeedbackCreateRequest input) {
         String actor = access.actor(principal, GovernanceRunAccess.WRITE_FEEDBACK);
         Anchor anchor = anchor(input.target(), actor);
-        String registry = access.registry();
-        long namespace = anchor.namespaceId();
-        String assignee = repository.defaultAssignee(registry, namespace).orElseThrow(FORBIDDEN::failure);
-        if (!repository.grant(registry, namespace, actor).map(Grant::canSubmit).orElse(false)) {
-            throw FORBIDDEN.failure();
-        }
-        if (!repository.permitsSummary(registry, namespace, input.category(), input.summary())) {
+        String assignee = submissionAssignee(anchor, actor);
+        if (!repository.permitsSummary(access.registry(), anchor.namespaceId(), input.category(), input.summary())) {
             throw INVALID_INPUT.failure();
         }
-        requireEligibleAssignee(anchor, assignee);
         var saved = repository.insert(anchor, actor, assignee, input.category(), input.rating(), input.summary(), clock.instant());
         audit(actor, "GOVERNANCE_FEEDBACK_CREATED", saved);
         return response(saved);
@@ -97,6 +101,17 @@ public class GovernanceFeedback {
     private Anchor anchor(FeedbackTarget target, String actor) {
         return target.runRef() == null ? access.versionAnchor(target.versionRef(), actor)
                 : access.run(target.runRef(), actor).orElseThrow(RESOURCE_UNAVAILABLE::failure).anchor();
+    }
+
+    private String submissionAssignee(Anchor anchor, String actor) {
+        String registry = access.registry();
+        long namespace = anchor.namespaceId();
+        if (!repository.grant(registry, namespace, actor).map(Grant::canSubmit).orElse(false)) {
+            throw FORBIDDEN.failure();
+        }
+        String assignee = repository.defaultAssignee(registry, namespace).orElseThrow(FORBIDDEN::failure);
+        requireEligibleAssignee(anchor, assignee);
+        return assignee;
     }
 
     private void requireEligibleAssignee(Anchor anchor, String assignee) {

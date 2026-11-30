@@ -66,6 +66,16 @@ public class JdbcRunFeedbackRepository implements RunFeedbackRepository {
     }
 
     @Override
+    public List<ApprovedSummary> approvedSummaries(String registry, long namespaceId) {
+        return jdbc.query("""
+                SELECT category, summary FROM governance_feedback_summary_policy
+                WHERE registry_id = :registry AND namespace_id = :namespace
+                ORDER BY category, summary
+                """, scope(registry, namespaceId),
+                (rs, row) -> new ApprovedSummary(Category.valueOf(rs.getString(1)), rs.getString(2)));
+    }
+
+    @Override
     public Optional<RunFeedback> find(String registry, long id) {
         return jdbc.query("""
                 SELECT * FROM governance_feedback WHERE registry_id = :registry AND id = :id

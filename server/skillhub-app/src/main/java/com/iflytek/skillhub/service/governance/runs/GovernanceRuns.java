@@ -74,10 +74,10 @@ public class GovernanceRuns {
         return statistics.summary(window, sourceStatus);
     }
 
-    public RunDetail detail(PlatformPrincipal principal, RunRef ref) {
+    public RunDetail detail(PlatformPrincipal principal, RunRef ref, int feedbackPage) {
         String actor = access.actor(principal, GovernanceRunAccess.READ);
         var run = access.run(ref, actor).orElseThrow(RESOURCE_UNAVAILABLE::failure);
-        return new RunDetail(display(run, actor), query.timeline(run), feedback.visible(run.anchor(), actor, 0, 20));
+        return new RunDetail(display(run, actor), query.timeline(run), feedback.visible(run.anchor(), actor, feedbackPage, 20));
     }
 
     private static boolean aggregateOnly(List<RunReadQueryRepository.Access> grants) {

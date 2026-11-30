@@ -5,8 +5,8 @@ export const runsRoute = '/dashboard/runs'
 
 export const runEvidence = ['self_reported', 'adapter_reported', 'runtime_observed'] as const
 export const runStates = [
-  'UNKNOWN', 'RUNNING', 'PAUSED', 'INCOMPLETE', 'PENDING_RECONCILIATION',
-  'SUCCEEDED', 'FAILED', 'CANCELLED', 'CONFLICT',
+  'unknown', 'running', 'paused', 'incomplete', 'pending_reconciliation',
+  'succeeded', 'failed', 'cancelled', 'conflict',
 ] as const
 export const identifierPattern = '[A-Za-z0-9][A-Za-z0-9_.~\\-]{0,127}'
 

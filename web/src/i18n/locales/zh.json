@@ -4664,15 +4664,15 @@
       "actor": "執行主體 ID"
     },
     "state": {
-      "UNKNOWN": "未知",
-      "RUNNING": "執行中",
-      "PAUSED": "已暫停",
-      "INCOMPLETE": "未完結",
-      "PENDING_RECONCILIATION": "待對帳",
-      "SUCCEEDED": "成功",
-      "FAILED": "失敗",
-      "CANCELLED": "已取消",
-      "CONFLICT": "衝突"
+      "unknown": "未知",
+      "running": "執行中",
+      "paused": "已暫停",
+      "incomplete": "未完結",
+      "pending_reconciliation": "待對帳",
+      "succeeded": "成功",
+      "failed": "失敗",
+      "cancelled": "已取消",
+      "conflict": "衝突"
     },
     "evidence": {
       "self_reported": "自行回報",

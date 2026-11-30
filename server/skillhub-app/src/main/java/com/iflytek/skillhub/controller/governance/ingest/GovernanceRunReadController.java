@@ -7,6 +7,7 @@ import com.iflytek.skillhub.domain.governance.CatalogAsset.AssetRef;
 import com.iflytek.skillhub.domain.governance.CatalogAsset.Type;
 import com.iflytek.skillhub.domain.governance.CatalogAsset.VersionRef;
 import com.iflytek.skillhub.domain.governance.feedback.RunFeedback.*;
+import com.iflytek.skillhub.domain.governance.feedback.RunFeedbackRepository.ApprovedSummary;
 import com.iflytek.skillhub.domain.governance.ingest.GovernanceFailure;
 import com.iflytek.skillhub.domain.governance.ingest.RunEvent.Evidence;
 import com.iflytek.skillhub.domain.governance.ingest.RunProjection.State;
@@ -36,6 +37,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -49,6 +51,7 @@ class GovernanceRunReadController {
     private static final Set<String> FILTERS = Set.of("from", "to", "assetType", "stableId", "immutableVersionId",
             "sourceId", "evidence", "state", "actorId");
     private static final Set<String> PAGING = Set.of("page", "size");
+    private static final Set<String> FEEDBACK_TARGET = Set.of("sourceId", "runId", "assetType", "stableId", "immutableVersionId");
     private static final Pattern RFC_3339 = Pattern.compile(
             "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})");
     private static final Pattern FEEDBACK_ID = Pattern.compile("[1-9][0-9]{0,18}");
@@ -96,9 +99,11 @@ class GovernanceRunReadController {
     @GetMapping("/runs/{sourceId}/{runId}")
     @Operation(operationId = "getGovernanceRun", description = "Requires governance:run:read and Run detail access.")
     ApiResponse<RunDetail> detail(@AuthenticationPrincipal PlatformPrincipal principal,
-                                  @PathVariable String sourceId, @PathVariable String runId, HttpServletRequest request) {
-        validateQuery(request, Set.of(), false);
-        return responses.ok("response.success.read", runs.detail(principal, runRef(sourceId, runId)));
+                                  @PathVariable String sourceId, @PathVariable String runId,
+                                  @RequestParam(defaultValue = "0") int feedbackPage, HttpServletRequest request) {
+        validateQuery(request, Set.of("feedbackPage"), false);
+        validatePage(feedbackPage, 20);
+        return responses.ok("response.success.read", runs.detail(principal, runRef(sourceId, runId), feedbackPage));
     }
 
     @GetMapping("/feedback/versions/{assetType}/{stableId}/{immutableVersionId}")
@@ -113,6 +118,15 @@ class GovernanceRunReadController {
         validatePage(page, size);
         var ref = versionRef(settings.registryId(), assetType, stableId, immutableVersionId);
         return responses.ok("response.success.read", feedback.version(principal, ref, page, size));
+    }
+
+    @GetMapping("/feedback/options")
+    @Operation(operationId = "listGovernanceFeedbackOptions", description = "Approved summaries for exactly one visible "
+            + "Run or fixed version, available with the feedback scope and an explicit L2 submission grant.")
+    ApiResponse<List<ApprovedSummary>> feedbackOptions(@AuthenticationPrincipal PlatformPrincipal principal,
+                            @ParameterObject @ModelAttribute OptionsTarget target, HttpServletRequest request) {
+        validateQuery(request, FEEDBACK_TARGET, false);
+        return responses.ok("response.success.read", feedback.options(principal, target.parse(settings.registryId())));
     }
 
     @PostMapping("/feedback")
@@ -291,6 +305,18 @@ class GovernanceRunReadController {
             return new RunReadFilter(instant(from), instant(to), assetType, stableId, immutableVersionId,
                     sourceId == null ? null : GovernanceJson.checkedId(sourceId), enumValue(evidence, Evidence.class),
                     enumValue(state, State.class), actorId == null ? null : GovernanceRunReadController.actorId(actorId));
+        }
+    }
+
+    record OptionsTarget(String sourceId, String runId, Type assetType, String stableId, String immutableVersionId) {
+        FeedbackTarget parse(String registry) {
+            if (sourceId != null && runId != null && assetType == null && stableId == null && immutableVersionId == null) {
+                return new FeedbackTarget(runRef(sourceId, runId), null);
+            }
+            if (sourceId == null && runId == null && assetType != null && stableId != null && immutableVersionId != null) {
+                return new FeedbackTarget(null, versionRef(registry, assetType, stableId, immutableVersionId));
+            }
+            throw INVALID_INPUT.failure();
         }
     }
 }
