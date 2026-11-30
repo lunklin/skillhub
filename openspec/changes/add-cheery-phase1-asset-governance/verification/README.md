@@ -72,3 +72,17 @@ python3 -B isolation/verify.py --isolated-trial "$out/isolation.json"
 | `sample-invalid` | `w1fixture`，`in_progress → failed`，`toolError=true` | 無 | 未知（不能算作「預期失敗」通過） |
 
 兩次工具錯誤均歸類為 `approval`：當次錯誤含 approval 字樣，沒有返回工具內容；未保留錯誤正文。這個分類不證明是哪一條設定造成，也不等於使用者在畫面拒絕。Codex CLI 雖退出 0，外層 `verify_receipts` 因沒有 boundary journal 正確拒絕。當次 launch 與 pins 只證明試跑配置；不能拿前一次回放的 12 筆步驟來補證。此次收據數為 0，W1-B 的同次 live 門檻仍未達。建議先在無推論條件下釐清受控工具的核准流程，不再照原樣重跑，不變更實際全域權限。
+
+### W1-B 工具核准對照（離線，不計入 AC08）
+
+用本機 Codex 0.172.0 的 `exec` 走正常工具核准流程。Responses 的對端是只回固定測試資料的 loopback HTTP server，依序要求兩個樣本並結束；沒有模型或帳戶。每組有獨立的臨時 `HOME`、`CODEX_HOME` 及工作目錄。macOS 網路規則將 CLI 的 IP 出站限於該 loopback 埠；`-a never`、唯讀工作區、MCP server、工具白名單及實際 `observer.py` 均固定。只改臨時設定中**哪一個工具名稱**有明確核准。這與先前直接呼叫 app-server 重播不同：對照組必須能重現核准拒絕。
+
+| 臨時工具設定 | `sample-ok` | `sample-invalid` | 邊界證據 |
+|---|---|---|---|
+| 不設定工具核准 | 核准被拒 | 核准被拒 | 無 journal、0 收據 |
+| 核准無關的測試工具名 | 核准被拒 | 核准被拒 | 無 journal、0 收據 |
+| 只核准 `w1fixture.run_pinned_sample` | 傳輸完成、業務成功 | 傳輸完成、業務失敗 | 2 筆根收據、12 筆步驟事件；版本、主體、父子與當次啟動均通過既有驗證器 |
+
+兩次完整對照結果一致。前兩組都命中 0.172.0 的拒絕訊息 `MCP tool call requires approval, but approval policy is never`；與[該版本的拒絕分支](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/core/src/mcp_tool_call.rs#L1923-L1930)及之前 live 留下的錯誤分類一致。工具在 `enabled_tools` 中只代表可被選到，不等於獲准執行。PStack *prove-it-works* 的判準在此是「拒絕時無步驟、核准時有當次可驗收據」，不是只看 exit code。
+
+從本目錄在 macOS 執行 `python3 -B runtime/approval_test.py "$(mktemp -d)/approval.json"`。見[腳本](runtime/approval_test.py)及[三組原始證據](evidence/approval-offline.json)。離線結果支持**值得再試一次，但不要沿用原設定**：下一次如獲授權，僅在該次臨時 profile 對這個固定工具設定 `approval_mode="approve"`，保留原有 sandbox、工具白名單與 scope。仍須以真實 Codex turn 核對兩個根收據。本輪未變更 live runner 或全域政策，也未授權 W2。
