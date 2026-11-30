@@ -8,7 +8,7 @@ import { Button, buttonVariants } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
-import { assetTypes, catalogApi, sourceModes, states, type CatalogCapabilities, type CatalogFilters, type Summary } from '@/features/asset-catalog/api'
+import { assetTypes, catalogApi, readCatalogSearch, sourceModes, states, type CatalogCapabilities, type CatalogFilters, type Summary } from '@/features/asset-catalog/api'
 import { assetRoute, catalogRoute, catalogSection, CatalogError, CatalogLoading, CatalogSelect, CatalogSession, createRoute, sectionTitle, textLink } from './shared'
 
 const route = getRouteApi(catalogRoute)
@@ -85,10 +85,10 @@ function Catalog({ actor, capability }: { actor: string; capability: CatalogCapa
 
 function CatalogFiltersForm({ filters, onApply }: { filters: CatalogFilters; onApply: (filters: CatalogFilters) => void }) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState(filters)
+  const [draft, setDraft] = useState<Partial<Record<keyof CatalogFilters, string>>>(filters)
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    onApply(draft)
+    onApply(readCatalogSearch(draft))
   }
 
   return (

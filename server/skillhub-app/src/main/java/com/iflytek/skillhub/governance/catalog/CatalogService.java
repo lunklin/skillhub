@@ -178,7 +178,7 @@ public class CatalogService {
 
     private boolean hasScope(PlatformPrincipal principal, String scope) {
         return !"api_token".equals(principal.oauthProvider())
-                || (!principal.legacyCompat() && principal.tokenCapabilities() != null
+                || (principal.tokenCapabilities() != null
                     && principal.tokenCapabilities().contains(scope));
     }
 

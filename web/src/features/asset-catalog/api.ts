@@ -1,88 +1,33 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { fetchJson, getCsrfHeaders } from '@/api/client'
+import type { components, operations } from '@/api/generated/schema'
 
-export const assetTypes = ['skill', 'suite', 'workflow', 'agent', 'tool', 'contract', 'prompt_rules', 'knowledge'] as const
-export const states = ['ungoverned', 'draft', 'pending', 'approved', 'disabled', 'archived'] as const
-export const sourceModes = ['native_registry', 'descriptor', 'external'] as const
+type CatalogSchemas = components['schemas']
+export type AssetRef = CatalogSchemas['AssetRef']
+type VersionRef = CatalogSchemas['VersionRef']
+export type CatalogAsset = CatalogSchemas['Asset']
+export type CatalogVersion = CatalogSchemas['Draft']
+export type CatalogCapabilities = CatalogSchemas['Capabilities']
+export type Summary = CatalogSchemas['Summary']
+export type CatalogFilters = Omit<NonNullable<operations['listGovernanceAssets']['parameters']['query']>, 'page' | 'size'>
 
-type AssetType = typeof assetTypes[number]
-type State = typeof states[number]
-type SourceMode = typeof sourceModes[number]
-type Risk = 'low' | 'medium' | 'high'
-type Visibility = 'PRIVATE' | 'NAMESPACE_ONLY'
-type Health = 'healthy' | 'unavailable' | 'drifted' | 'unverified'
+type RegisterRequest = CatalogSchemas['RegisterRequest']
+export const assetTypes = ['skill', 'suite', 'workflow', 'agent', 'tool', 'contract', 'prompt_rules', 'knowledge'] as const satisfies readonly AssetRef['assetType'][]
+export const states = ['ungoverned', 'draft', 'pending', 'approved', 'disabled', 'archived'] as const satisfies readonly CatalogAsset['state'][]
+export const sourceModes = ['native_registry', 'descriptor', 'external'] as const satisfies readonly CatalogAsset['sourceMode'][]
+export const risks = ['low', 'medium', 'high'] as const satisfies readonly RegisterRequest['risk'][]
+export const visibilities = ['PRIVATE', 'NAMESPACE_ONLY'] as const satisfies readonly RegisterRequest['visibility'][]
 
-export type AssetRef = { registryId: string; assetType: AssetType; stableId: string }
-type VersionRef = { assetRef: AssetRef; immutableVersionId: string }
-
-export type CatalogAsset = {
-  assetRef: AssetRef
-  namespace: string
-  name: string
-  businessCategory: string | null
-  creatorId: string | null
-  maintainerIds: string[]
-  ownerId: string | null
-  risk: Risk | null
-  visibility: Visibility | 'PUBLIC'
-  sourceMode: SourceMode
-  authorityId: string
-  approvedVersionRef: VersionRef | null
-  sourceHealth: { state: Health; observedRevision: string | null; checkedAt: string | null }
-  state: State
-  canDraft: boolean
-  nativeLocation: { slug: string; version: string | null } | null
-  externalAssetId: string | null
-}
-
-export type CatalogVersion = {
-  versionRef: VersionRef
-  resolvedVersion: string
-  governanceState: State
-  nativeState: string | null
-  sourceSnapshot: {
-    externalRevision: string | null
-    packageFingerprint: string | null
-    complianceSnapshotDigest: string | null
-  }
-  testEvidenceRefs: string[]
-  descriptor: { description: string } | null
-  revision: number | null
-  createdAt: string
-}
-
-export type CatalogCapabilities = { registryId: string; draftNamespaces: string[]; externalAuthorities: string[] }
-
-export type CatalogFilters = Partial<Record<
-  'q' | 'assetType' | 'namespace' | 'ownerId' | 'businessCategory' | 'state' | 'sourceMode', string
->>
-
-type Page<T> = { items: T[]; total: number; page: number; size: number }
-
-export type Summary = {
-  total: number
-  byType: Record<string, number>
-  byState: Record<string, number>
-  byOwner: Record<string, number>
-  ownerUnassigned: number
-  pendingDependencies: number | null
-}
-
-export type DraftInput = { resolvedVersion: string } & (
-  { externalRevision: string; descriptor?: never } | { descriptor: { description: string }; externalRevision?: never }
+export type DraftInput = Pick<CatalogSchemas['VersionRequest'], 'resolvedVersion'> & (
+  { externalRevision: string; descriptor?: never }
+  | { descriptor: CatalogSchemas['DescriptorRequest']; externalRevision?: never }
 )
-
-export type RegistrationInput = {
-  assetType: string
-  namespace: string
-  name: string
-  businessCategory?: string
-  risk: string
-  visibility: string
-  version: DraftInput
-} & (
-  { sourceMode: 'external'; authorityId: string; externalAssetId: string } | { sourceMode: 'descriptor' }
-)
+export type RegistrationInput = Omit<RegisterRequest, 'version' | 'sourceMode' | 'authorityId' | 'externalAssetId'>
+  & { version: DraftInput }
+  & (
+    { sourceMode: 'external'; authorityId: string; externalAssetId: string }
+    | { sourceMode: 'descriptor' }
+  )
 
 const root = '/api/v1/governance/assets'
 const enc = encodeURIComponent
@@ -128,7 +73,7 @@ export const catalogApi = {
   }),
   list: (actor: string, registry: string, filters: CatalogFilters, page: number) => queryOptions({
     queryKey: [...catalogApi.scope(actor, registry), 'list', filters, page],
-    queryFn: ({ signal }) => read<Page<CatalogAsset>>(root + queryString({ ...filters, page }), signal),
+    queryFn: ({ signal }) => read<CatalogSchemas['PageAsset']>(root + queryString({ ...filters, page }), signal),
     retry: false,
     meta: { skipGlobalErrorHandler: true },
   }),
@@ -146,7 +91,7 @@ export const catalogApi = {
   }),
   versions: (actor: string, registry: string, ref: AssetPath, page: number) => queryOptions({
     queryKey: [...catalogApi.scope(actor, registry), 'versions', ref, page],
-    queryFn: ({ signal }) => read<Page<CatalogVersion>>(`${assetPath(ref)}/versions${queryString({ page })}`, signal),
+    queryFn: ({ signal }) => read<CatalogSchemas['PageDraft']>(`${assetPath(ref)}/versions${queryString({ page })}`, signal),
     retry: false,
     meta: { skipGlobalErrorHandler: true },
   }),
@@ -156,7 +101,7 @@ export const catalogApi = {
     retry: false,
     meta: { skipGlobalErrorHandler: true },
   }),
-  register: (input: RegistrationInput) => write<{ asset: CatalogAsset; version: CatalogVersion }>(root, 'POST', input),
+  register: (input: RegistrationInput) => write<CatalogSchemas['DraftResult']>(root, 'POST', input),
   addVersion: (ref: AssetPath, input: DraftInput) => write<CatalogVersion>(`${assetPath(ref)}/versions`, 'POST', input),
   editVersion: (ref: VersionRef, version: DraftInput, expectedRevision: number) => write<CatalogVersion>(
     `${assetPath(ref.assetRef)}/versions/${enc(ref.immutableVersionId)}`, 'PATCH', { version, expectedRevision },
@@ -171,12 +116,12 @@ export function readCatalogSearch(search: Record<string, unknown>): CatalogFilte
   const page = Number(search.page)
   return {
     q: text('q'),
-    assetType: text('assetType'),
+    assetType: assetTypes.find(value => value === search.assetType),
     namespace: text('namespace'),
     ownerId: text('ownerId'),
     businessCategory: text('businessCategory'),
-    state: text('state'),
-    sourceMode: text('sourceMode'),
+    state: states.find(value => value === search.state),
+    sourceMode: sourceModes.find(value => value === search.sourceMode),
     page: Number.isInteger(page) && page >= 0 && page <= 2147483647 ? page : 0,
   }
 }

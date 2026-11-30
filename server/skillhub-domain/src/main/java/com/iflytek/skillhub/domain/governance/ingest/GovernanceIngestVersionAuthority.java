@@ -11,7 +11,7 @@ public interface GovernanceIngestVersionAuthority {
      * point within this same transaction. Missing, hidden and no-longer-reportable all return empty.
      * The source's own version allowlist is checked independently by the receiver.
      */
-    Optional<VerifiedVersion> verify(GovernanceSource source, RunEvent.VersionRef versionRef);
+    Optional<VerifiedVersion> verify(GovernanceSource source, RunEvent.VersionRef versionRef, String resolvedVersion);
 
     record VerifiedVersion(RunEvent.VersionRef versionRef, String namespace, String resolvedVersion,
                            String packageFingerprint, String externalRevision, String complianceSnapshotDigest) {

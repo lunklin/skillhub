@@ -10,6 +10,9 @@ public final class ApiTokenScopes {
     public static final String PUBLISH_PRIVATE = "skill:publish-private";
     public static final String MANAGE = "skill:manage";
     public static final String DELETE = "skill:delete";
+    public static final String GOVERNANCE_ASSET_READ = "governance:asset:read";
+    public static final String GOVERNANCE_ASSET_DRAFT = "governance:asset:draft";
+    public static final String GOVERNANCE_SOURCE_MANAGE = "governance:source:manage";
     public static final String TOKEN_MANAGE = "token:manage";
     public static final String LEGACY_PUBLISH = "skill:publish";
     public static final String SUITE_LEGACY_WRITE = "suite:legacy-write";

@@ -21,6 +21,7 @@ import com.iflytek.skillhub.service.governance.ingest.GovernanceIngestConfig;
 import com.iflytek.skillhub.service.governance.ingest.GovernanceReceiver;
 import com.iflytek.skillhub.service.governance.ingest.GovernanceSources;
 import com.iflytek.skillhub.service.governance.ingest.SourceToken;
+import com.iflytek.skillhub.support.PostgresTestImage;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.ServletRequest;
@@ -30,7 +31,6 @@ import jakarta.servlet.http.HttpServletRequestWrapper;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +62,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
+import org.testcontainers.containers.Network;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.sql.Timestamp;
@@ -89,7 +94,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Requires a disposable, isolated PostgreSQL DB named t04_fixture. The suite creates its own schema. */
+/** Verifies the receiver against a disposable PostgreSQL server and the real intake filter chain. */
 @SpringJUnitWebConfig(GovernanceIngestPostgresTest.TestConfig.class)
 @TestPropertySource(properties = {
         "skillhub.governance.registry-id=fixture",
@@ -97,9 +102,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "skillhub.governance.ingest.max-body-bytes=1024",
         "skillhub.governance.ingest.requests-per-minute=16"
 })
-@EnabledIfEnvironmentVariable(named = "SKILLHUB_GOVERNANCE_TEST_JDBC_URL",
-        matches = "jdbc:postgresql://[A-Za-z0-9_.-]+:(?!5432/)[0-9]+/t04_fixture")
+@Testcontainers
 class GovernanceIngestPostgresTest {
+    @Container
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PostgresTestImage.name())
+            .withNetwork(Network.newNetwork());
+
     private static final String EVENTS = GovernanceIngestSecurity.PATH;
     private static final String SOURCES = "/api/v1/governance/sources";
     private static final Instant NOW = Instant.parse("2026-11-30T10:00:00.123456789Z");
@@ -491,7 +499,7 @@ class GovernanceIngestPostgresTest {
         volatile boolean reportable = true;
 
         @Override
-        public Optional<VerifiedVersion> verify(GovernanceSource source, VersionRef versionRef) {
+        public Optional<VerifiedVersion> verify(GovernanceSource source, VersionRef versionRef, String resolvedVersion) {
             var exact = new VersionRef(new AssetRef(
                     "fixture", AssetType.SKILL, "101"), "201");
             return reportable && exact.equals(versionRef) ? Optional.of(new VerifiedVersion(exact, source.namespace(),
@@ -510,9 +518,10 @@ class GovernanceIngestPostgresTest {
     static class TestConfig {
         @Bean
         DataSource dataSource() {
-            String url = System.getenv("SKILLHUB_GOVERNANCE_TEST_JDBC_URL");
             String schema = "t04_" + UUID.randomUUID().toString().replace("-", "");
-            var dataSource = new DriverManagerDataSource(url + "?currentSchema=" + schema, "postgres", "");
+            var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(),
+                    POSTGRES.getUsername(), POSTGRES.getPassword());
+            dataSource.setSchema(schema);
             Flyway.configure().dataSource(dataSource).schemas(schema).locations("classpath:db/migration").load().migrate();
             return dataSource;
         }

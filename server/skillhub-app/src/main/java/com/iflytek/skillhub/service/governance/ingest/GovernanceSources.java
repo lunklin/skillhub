@@ -176,8 +176,8 @@ public class GovernanceSources {
         return new Details(summary(source), credential, connectionState, health, null, null);
     }
 
-    private Summary summary(GovernanceSource source) {
-        return new Summary(source.sourceId(), source.registryId(), source.namespace(), source.enabled(),
+    private SourceSummary summary(GovernanceSource source) {
+        return new SourceSummary(source.sourceId(), source.registryId(), source.namespace(), source.enabled(),
                 source.namespaceActive() && source.enabled() && settings.ingest().enabled(), source.classification(),
                 source.maxEvidence(), source.supportsPause(), source.versions());
     }
@@ -198,11 +198,11 @@ public class GovernanceSources {
 
     public record Registration(String sourceId, String namespace, Classification classification, Evidence maxEvidence,
                                boolean supportsPause, List<VersionRef> versions) {}
-    public record Summary(String sourceId, String registryId, String namespace, boolean enabled, boolean intakeEnabled,
+    public record SourceSummary(String sourceId, String registryId, String namespace, boolean enabled, boolean intakeEnabled,
                           Classification classification, Evidence maxEvidence, boolean supportsPause, List<VersionRef> versions) {}
-    public record Listing(List<Summary> items, long total, int page, int size) {}
+    public record Listing(List<SourceSummary> items, long total, int page, int size) {}
     public enum ConnectionState { NOT_CONNECTED, AWAITING_EVENTS, OBSERVED }
-    public record Details(Summary source, CredentialState credential, ConnectionState connectionState,
+    public record Details(SourceSummary source, CredentialState credential, ConnectionState connectionState,
                           GovernanceIngestHealthQueryRepository.Health health, Double coverageRate, Integer clientQueueDepth) {}
     public record CredentialState(String credentialId, Instant expiresAt, Instant revokedAt) {}
     public record IssuedCredential(CredentialState credential, String token) {

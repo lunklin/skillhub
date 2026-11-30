@@ -40,7 +40,7 @@ class GovernanceRunEventsController {
     }
 
     @PostMapping(GovernanceIngestSecurity.PATH)
-    @Operation(summary = "Submit one v1 run event", description = "Requires a dedicated governance:run:ingest source credential.",
+    @Operation(operationId = "receiveGovernanceRunEvent", summary = "Submit one v1 run event", description = "Requires a dedicated governance:run:ingest source credential.",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = RunEvent.class))))
     ApiResponse<Receipt> receive(@AuthenticationPrincipal GovernanceIngestSecurity.SourceIdentity identity,

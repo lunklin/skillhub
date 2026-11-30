@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/client'
-import { assetTypes, catalogApi, type CatalogCapabilities, type RegistrationInput } from '@/features/asset-catalog/api'
+import { assetTypes, catalogApi, risks, visibilities, type CatalogCapabilities, type RegistrationInput } from '@/features/asset-catalog/api'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -39,11 +39,15 @@ function RegisterForm({ actor, capability }: { actor: string; capability: Catalo
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (register.isPending || !assetType || !namespace || (external && !authorityId)) return
+    const selectedType = (external ? assetTypes : descriptorTypes).find(value => value === assetType)
+    const selectedRisk = risks.find(value => value === risk)
+    const selectedVisibility = visibilities.find(value => value === visibility)
+    if (register.isPending || !selectedType || !selectedRisk || !selectedVisibility
+      || !namespace || (external && !authorityId)) return
 
     const form = new FormData(event.currentTarget)
     const common = {
-      assetType, namespace, risk, visibility,
+      assetType: selectedType, namespace, risk: selectedRisk, visibility: selectedVisibility,
       name: field(form, 'name'),
       businessCategory: field(form, 'businessCategory') || undefined,
       version: versionInput(form, external),
@@ -89,10 +93,10 @@ function RegisterForm({ actor, capability }: { actor: string; capability: Catalo
       <div className="grid gap-4 sm:grid-cols-2">
         <CatalogSelect label={t('assetCatalog.fields.risk')} value={risk} onChange={setRisk}
           disabled={register.isPending}
-          options={['low', 'medium', 'high'].map(value => ({ value, label: t(`assetCatalog.risk.${value}`) }))} />
+          options={risks.map(value => ({ value, label: t(`assetCatalog.risk.${value}`) }))} />
         <CatalogSelect label={t('assetCatalog.fields.visibility')} value={visibility} onChange={setVisibility}
           disabled={register.isPending}
-          options={['PRIVATE', 'NAMESPACE_ONLY'].map(value => ({ value, label: t(`assetCatalog.visibility.${value}`) }))} />
+          options={visibilities.map(value => ({ value, label: t(`assetCatalog.visibility.${value}`) }))} />
       </div>
       {external && <div className="grid gap-4 sm:grid-cols-2">
         <CatalogSelect label={t('assetCatalog.fields.authorityId')} value={authorityId} onChange={setAuthority}

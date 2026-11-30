@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.controller.governance.ingest;
 
+import com.iflytek.skillhub.auth.policy.RouteSecurityPolicyRegistry;
 import com.iflytek.skillhub.domain.governance.ingest.GovernanceFailure;
 import com.iflytek.skillhub.domain.governance.ingest.GovernanceSource.Credential;
 import com.iflytek.skillhub.service.governance.ingest.GovernanceIngestSettings;
@@ -35,15 +36,15 @@ import static com.iflytek.skillhub.domain.governance.ingest.GovernanceFailure.Re
 
 @Configuration(proxyBeanMethods = false)
 class GovernanceIngestSecurity {
-    static final String PATH = "/api/v1/governance/runs/events";
+    static final String PATH = RouteSecurityPolicyRegistry.GOVERNANCE_EVENT_INGEST_PATH;
     private static final String SCOPE = "governance:run:ingest";
 
     @Bean
     @Order(-2)
     SecurityFilterChain governanceIngestFilterChain(HttpSecurity http, GovernanceReceiver receiver,
                                                    GovernanceIngestSettings settings, GovernanceHttpErrors errors) throws Exception {
-        return http.securityMatcher(request -> "POST".equals(request.getMethod())
-                        && (request.getContextPath() + PATH).equals(request.getRequestURI()))
+        return http.securityMatcher(request -> RouteSecurityPolicyRegistry.isGovernanceEventIngest(
+                        request.getMethod(), RouteSecurityPolicyRegistry.requestPath(request)))
                 .csrf(csrf -> csrf.disable())
                 .logout(logout -> logout.disable())
                 .requestCache(cache -> cache.disable())

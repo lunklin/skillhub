@@ -117,7 +117,10 @@ public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = RouteSecurityPolicyRegistry.requestPath(request);
-        return !(path.startsWith("/api/v1/")
+        // This filter is also a servlet bean. Let the dedicated machine-identity chain
+        // own this route even when the servlet container invokes the shared filter.
+        return RouteSecurityPolicyRegistry.isGovernanceEventIngest(request.getMethod(), path)
+            || !(path.startsWith("/api/v1/")
             || path.startsWith("/api/web/")
             || path.startsWith("/api/cli/"));
     }

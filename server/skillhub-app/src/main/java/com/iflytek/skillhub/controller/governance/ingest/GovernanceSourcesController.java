@@ -44,6 +44,7 @@ class GovernanceSourcesController {
     }
 
     @GetMapping
+    @Operation(operationId = "listGovernanceSources")
     ApiResponse<Listing> list(@AuthenticationPrincipal PlatformPrincipal principal,
                               @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
                               HttpServletRequest request) {
@@ -55,6 +56,7 @@ class GovernanceSourcesController {
     }
 
     @GetMapping("/{sourceId}")
+    @Operation(operationId = "getGovernanceSource")
     ApiResponse<Details> details(@AuthenticationPrincipal PlatformPrincipal principal, @PathVariable String sourceId,
                                  HttpServletRequest request) {
         withoutQuery(request);
@@ -62,7 +64,7 @@ class GovernanceSourcesController {
     }
 
     @PostMapping
-    @Operation(summary = "Register a disabled source", description = "Requires governance:source:manage and namespace delegation.",
+    @Operation(operationId = "registerGovernanceSource", summary = "Register a disabled source", description = "Requires governance:source:manage and namespace delegation.",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = GovernanceSources.Registration.class))))
     ApiResponse<Details> register(@AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {
@@ -83,7 +85,7 @@ class GovernanceSourcesController {
     }
 
     @PatchMapping("/{sourceId}")
-    @Operation(summary = "Enable or disable a source",
+    @Operation(operationId = "updateGovernanceSource", summary = "Enable or disable a source",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = EnableRequest.class))))
     ApiResponse<Details> enable(@AuthenticationPrincipal PlatformPrincipal principal, @PathVariable String sourceId,
@@ -96,7 +98,7 @@ class GovernanceSourcesController {
     }
 
     @PostMapping("/{sourceId}/credentials")
-    @Operation(summary = "Rotate a source credential and return its secret once",
+    @Operation(operationId = "rotateGovernanceSourceCredential", summary = "Rotate a source credential and return its secret once",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true,
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = IssueRequest.class))))
     ApiResponse<IssuedCredential> rotate(@AuthenticationPrincipal PlatformPrincipal principal, @PathVariable String sourceId,
@@ -110,6 +112,7 @@ class GovernanceSourcesController {
     }
 
     @PostMapping("/{sourceId}/credentials/{credentialId}/revoke")
+    @Operation(operationId = "revokeGovernanceSourceCredential")
     ApiResponse<CredentialState> revoke(@AuthenticationPrincipal PlatformPrincipal principal, @PathVariable String sourceId,
                                         @PathVariable String credentialId, HttpServletRequest request) {
         withoutQuery(request);

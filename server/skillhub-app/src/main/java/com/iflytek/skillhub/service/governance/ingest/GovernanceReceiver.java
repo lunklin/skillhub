@@ -43,7 +43,7 @@ public class GovernanceReceiver {
     public GovernanceReceiver(GovernanceIngestRepository repository, Optional<GovernanceIngestVersionAuthority> authority,
                               GovernanceIngestSettings settings, Clock clock, ObjectMapper mapper) {
         this.repository = repository;
-        this.authority = authority.orElse((source, versionRef) -> Optional.empty());
+        this.authority = authority.orElse((source, versionRef, resolvedVersion) -> Optional.empty());
         this.settings = settings;
         this.clock = clock;
         this.canonical = mapper.copy().configure(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY, true)
@@ -83,7 +83,7 @@ public class GovernanceReceiver {
         if (event.occurredAt().isAfter(clock.instant().plus(settings.ingest().maxFutureSkew()))) {
             throw INVALID_INPUT.failure();
         }
-        if (authority.verify(source, event.versionRef()).filter(version -> version.matches(event)).isEmpty()) {
+        if (authority.verify(source, event.versionRef(), event.resolvedVersion()).filter(version -> version.matches(event)).isEmpty()) {
             throw RESOURCE_UNAVAILABLE.failure();
         }
 
