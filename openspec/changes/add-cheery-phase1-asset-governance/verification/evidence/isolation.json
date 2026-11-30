@@ -1,0 +1,68 @@
+{
+  "baseline": "2f908c6657b7b0d5de0ab44028ebe3e80184c341",
+  "imageIds": [
+    "sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685",
+    "sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de"
+  ],
+  "checks": [
+    {
+      "check": "independent-checkout-and-project",
+      "slot": "a",
+      "revision": "2f908c6657b7b0d5de0ab44028ebe3e80184c341",
+      "project": "w1test03797b69c13ca",
+      "databaseVolume": "w1test03797b69c13ca_data",
+      "isolatedNetwork": true
+    },
+    {
+      "check": "independent-checkout-and-project",
+      "slot": "b",
+      "revision": "2f908c6657b7b0d5de0ab44028ebe3e80184c341",
+      "project": "w1test03797b69c13cb",
+      "databaseVolume": "w1test03797b69c13cb_data",
+      "isolatedNetwork": true
+    },
+    {
+      "check": "marker-and-loopback-preview",
+      "slot": "a",
+      "marker": "a",
+      "postgresVersion": "160015",
+      "assignedLoopbackPort": 55010,
+      "http": 200
+    },
+    {
+      "check": "marker-and-loopback-preview",
+      "slot": "b",
+      "marker": "b",
+      "postgresVersion": "160015",
+      "assignedLoopbackPort": 55011,
+      "http": 200
+    },
+    {
+      "check": "cross-project-db-unreachable",
+      "direction": "ab",
+      "pgIsReady": 2
+    },
+    {
+      "check": "cross-project-db-unreachable",
+      "direction": "ba",
+      "pgIsReady": 2
+    },
+    {
+      "check": "snapshot-and-restore",
+      "restored": "a",
+      "backupSHA256": "fec36c46c19815b4a5eb5f111fc8943169322842a09823a2474ec060b30e7c65"
+    },
+    {
+      "check": "independent-teardown",
+      "survivingMarker": "b",
+      "survivingPreview": 200,
+      "distinctPorts": true
+    },
+    {
+      "check": "cleanup",
+      "testResourcesRemaining": 0,
+      "existingRunningContainersRetained": true
+    }
+  ],
+  "timestamp": "2026-11-30T02:22:27.898757+00:00"
+}

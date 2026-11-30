@@ -1,0 +1,4 @@
+{"event": "item.started", "item": "item_1", "tool": "run_pinned_sample", "sample": "sample-ok"}
+{"event": "item.completed", "item": "item_1", "tool": "run_pinned_sample", "sample": "sample-ok", "correlation": "66f32de8-220b-4933-82f0-154309b06b49"}
+{"event": "item.started", "item": "item_2", "tool": "run_pinned_sample", "sample": "sample-invalid"}
+{"event": "item.completed", "item": "item_2", "tool": "run_pinned_sample", "sample": "sample-invalid", "correlation": "6c6fc2d2-dbcc-48b2-8572-ab0c4e6ef8b1"}

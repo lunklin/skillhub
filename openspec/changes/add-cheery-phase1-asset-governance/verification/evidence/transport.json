@@ -1,0 +1,18 @@
+{
+  "kind": "synthetic-fixture",
+  "checks": {
+    "downloadReadSelfReportAndWrongRevision": "zero boundary events",
+    "boundedQueue": "third row rejected visibly; no oldest-row eviction",
+    "transportOutage": {
+      "networkError": "timeout",
+      "retainedOnReopen": 2
+    },
+    "receipts": "terminal first; duplicate 200, conflicting ID/sequence 409; two rows; queue drained",
+    "partialTrace": {
+      "observedNodes": 1,
+      "terminalEvents": 0,
+      "fixtureInterruptionExit": -15,
+      "unobservedChild": null
+    }
+  }
+}
