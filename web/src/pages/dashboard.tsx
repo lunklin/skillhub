@@ -5,7 +5,7 @@ import { useAuth } from '@/features/auth/use-auth'
 import { APP_SHELL_PAGE_CLASS_NAME } from '@/app/page-shell-style'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import {
-  Star, Heart, Package, Boxes, Key, Shield, Flag, Globe, Library,
+  Star, Heart, Package, Boxes, Key, Shield, Flag, Globe, Library, ListChecks,
   UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Github,
 } from 'lucide-react'
 
@@ -50,6 +50,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       { key: 'skills', icon: Package, label: 'sidebar.mySkills', to: '/dashboard/skills', analyticsId: 'navigation.owned.skills' },
       { key: 'suites', icon: Boxes, label: 'sidebar.mySuites', to: '/dashboard/suites', analyticsId: 'navigation.owned.suites' },
       { key: 'assetCatalog', icon: Library, label: 'assetCatalog.title', to: '/dashboard/assets', catalogCapability: true },
+      { key: 'governanceRuns', icon: ListChecks, label: 'runGovernance.title', to: '/dashboard/runs', catalogCapability: true },
       { key: 'namespaces', icon: Globe, label: 'sidebar.namespaces', to: '/dashboard/namespaces', analyticsId: 'namespace.list.open' },
       { key: 'stars', icon: Star, label: 'sidebar.stars', to: '/dashboard/stars', analyticsId: 'navigation.starred.open' },
       { key: 'subscriptions', icon: Heart, label: 'sidebar.subscriptions', to: '/dashboard/subscriptions', analyticsId: 'navigation.subscriptions.open' },

@@ -43,6 +43,8 @@ Controller 做傳輸與可信身分，app 開交易與協調權威查詢，domai
 
 未納入企業治理的原生記錄顯示 `ungoverned`，舊分發仍按原生狀態。原生 published 不隱含企業 approved；必要原生依賴仍須滿足原生的可用及 ACL 規則。Run 入站核對精確版本及已核准 source 範圍，接受執行證據本身不授予企業核准。核准後的版本內容與邊不可修改，重作必須建立新版；退回的候選可按草稿流程修正。無效轉移或過期修訂回 409，原指標、快照與稽核一致提交或回滾。原生刪除政策保留；歷史 tombstone 只放穩定識別和已准許快照，無法確認 ACL 不顯示。
 
+V134 在原生 Skill 版本刪除時，為已核准的治理關係、已發布或撤回的 Suite 成員及已接受的 Run 保留固定版本識別、版本標籤、建立時間與 namespace ID。原資產仍存在時按目前目錄管理權裁權，整個資產刪除後限目前的原 namespace OWNER／ADMIN。精確版本讀取用 `nativeState: DELETED` 標記歷史，來源快照、描述與證據留空，既有下載、刪除與稽核流程照舊。入站以版本列共享鎖維持查核至收件提交。刪除先提交時拒絕新收件，收件先提交時刪除保留該版本的歷史識別。必要依賴核准仍要求即時有效的原生版本。V134 啟用前已刪除的原生記錄無法從版本權威重建，保持不可查。
+
 ### 2. 版本邊、核准與影響
 
 `Edge = {from,to,kind,required,role,stepId?,displaySnapshot?}`。兩端皆 VersionRef，role 可區分 entry／main／child 及用途。Workflow 步驟使用同版唯一 stepId，入口有效，前置 ID 必須可解析。先驗步驟 DAG，再驗資產執行子圖。型別白名單如下，未列組合或違反 required 規則拒絕。
@@ -188,6 +190,8 @@ Wrapper 在排隊前校驗允許的 TLS 目的地、設定及 L0/L1 狀態，拒
 | 活躍 | 已驗個人按 ID 去重，服務／未知分列；僅有受權彙總時不回個人識別 |
 | 成功率 | 主指標基於可採信觀測；`succeeded/(succeeded+failed)`，分母零為 null 並顯示 N/A。取消、暫停、未完結、未知、衝突、待對帳分列。不是業務驗收評分 |
 | 下載／安裝及覆蓋 | 分開展示；僅就可知試點分母對帳，未知為 null。無回傳時只說明可見資料集合，來源可分未接入與已接入 |
+
+Web 以建置設定 `VITE_GOVERNANCE_TIME_ZONE` 指定核定的 IANA 時區。未指定時使用 UTC。無法唯一換算的日光節約時間須在表單更正，服務仍接收 UTC 區間。具混合授權的主體以 `GET /api/v1/governance/runs/summary?aggregate=true` 取得上一個完整 UTC 月的彙總授權範圍。此查詢套用相同的最小組合門檻，拒絕篩選且省略識別分組。明細與月度彙總在 Web 各自顯示。
 
 CLI 契約提案為 `skillhub governance assets|version|dependencies|impact --json`，沿用逐 registry 登入、輸出與退出碼規則，固定版本操作必須給資產型別、stableId 與 immutableVersionId。MCP 本地 stdio 提供 `list_assets,get_asset_version,list_dependencies,get_impact`，使用各呼叫主體 token，僅接相同 REST，不以共享管理員身份代理其餘工具。wrapper 是獨立受控試點，與 stdio 查詢分開，不作每次安裝的自動 hook。
 

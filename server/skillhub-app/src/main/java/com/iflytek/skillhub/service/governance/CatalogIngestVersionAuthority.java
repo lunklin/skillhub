@@ -34,7 +34,7 @@ public class CatalogIngestVersionAuthority implements GovernanceIngestVersionAut
         var type = CatalogAsset.Type.valueOf(ref.assetType().name().toLowerCase(Locale.ROOT));
         var asset = new CatalogAsset.AssetRef(ref.registryId(), type, ref.stableId());
         var version = new CatalogAsset.VersionRef(asset, versionRef.immutableVersionId());
-        return catalog.verify(version, source.namespace(), resolvedVersion, reader, null).map(verified -> new VerifiedVersion(
+        return catalog.verifyForIntake(version, source.namespace(), resolvedVersion, reader).map(verified -> new VerifiedVersion(
                 versionRef, verified.namespace(), verified.resolvedVersion(),
                 verified.snapshot().packageFingerprint(), verified.snapshot().externalRevision(),
                 verified.snapshot().complianceSnapshotDigest()));

@@ -12,6 +12,9 @@ public final class ApiTokenScopes {
     public static final String DELETE = "skill:delete";
     public static final String GOVERNANCE_ASSET_READ = "governance:asset:read";
     public static final String GOVERNANCE_ASSET_DRAFT = "governance:asset:draft";
+    public static final String GOVERNANCE_ASSET_REVIEW = "governance:asset:review";
+    public static final String GOVERNANCE_RUN_READ = "governance:run:read";
+    public static final String GOVERNANCE_FEEDBACK_WRITE = "governance:feedback:write";
     public static final String GOVERNANCE_SOURCE_MANAGE = "governance:source:manage";
     public static final String TOKEN_MANAGE = "token:manage";
     public static final String LEGACY_PUBLISH = "skill:publish";

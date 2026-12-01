@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from '@ta
 import { RouterProvider } from '@tanstack/react-router'
 import { Toaster } from '@/shared/components/toaster'
 import { handleApiError } from '@/shared/lib/api-error'
+import { clearDeniedGovernanceData } from '@/features/run-governance/authorization-cache'
 import { refreshSkillPermissionsAfterForbidden } from '@/features/skill/refresh-skill-permissions'
 import { router } from './router'
 import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
@@ -30,6 +31,7 @@ const queryClient = new QueryClient({
   },
   queryCache: new QueryCache({
     onError: (error, query) => {
+      clearDeniedGovernanceData(queryClient.getQueryCache(), query, error)
       if (query.meta?.skipGlobalErrorHandler) {
         return
       }

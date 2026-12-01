@@ -3388,6 +3388,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governance/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires governance:feedback:write and an L2 grant. The target contains exactly one of runRef or versionRef. The summary must match the approved L2 policy. */
+        post: operations["createGovernanceFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/assets": {
         parameters: {
             query?: never;
@@ -3414,6 +3431,40 @@ export interface paths {
         get: operations["listGovernanceAssetVersions"];
         put?: never;
         post: operations["createGovernanceAssetVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires governance:asset:draft. */
+        post: operations["submitGovernanceAssetVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires governance:asset:review. */
+        post: operations["reviewGovernanceAssetVersion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4263,6 +4314,23 @@ export interface paths {
         head?: never;
         /** Enable or disable a source */
         patch: operations["updateGovernanceSource"];
+        trace?: never;
+    };
+    "/api/v1/governance/feedback/{feedbackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Requires governance:feedback:write and current assignment. Supply expectedRevision and at least one of status or assigneeId. */
+        patch: operations["updateGovernanceFeedback"];
         trace?: never;
     };
     "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}": {
@@ -7117,6 +7185,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governance/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires governance:run:read. Paired RFC 3339 from/to select [from,to), at most 90 days. The default is the last 30 days. */
+        get: operations["listGovernanceRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/runs/{sourceId}/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires governance:run:read and Run detail access. */
+        get: operations["getGovernanceRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/runs/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires governance:run:read. Use aggregate=true to request only the previous UTC month in the aggregate grant scope. Aggregate summaries reject filters and suppress small cohorts. */
+        get: operations["summarizeGovernanceRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/feedback/versions/{assetType}/{stableId}/{immutableVersionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires governance:asset:read, visibility of the exact version and author or assignee access. */
+        get: operations["listGovernanceVersionFeedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/feedback/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Approved summaries for exactly one visible Run or fixed version, available with the feedback scope and an explicit L2 submission grant. */
+        get: operations["listGovernanceFeedbackOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/governance/assets/{assetType}/{stableId}": {
         parameters: {
             query?: never;
@@ -7125,6 +7278,57 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getGovernanceAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires governance:asset:read. Returns up to 200 visible versions across up to 2000 visible edges. A truncated result is partial. */
+        get: operations["getGovernanceAssetVersionImpact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires governance:asset:read. */
+        get: operations["diffGovernanceAssetVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}/dependencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Requires governance:asset:read. Returns up to 200 visible versions across up to 2000 visible edges. A truncated result is partial. */
+        get: operations["listGovernanceAssetVersionDependencies"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10019,8 +10223,73 @@ export interface components {
             /** Format: date-time */
             receivedAt: string;
         };
+        FeedbackCreateRequest: {
+            target?: components["schemas"]["FeedbackTarget"];
+            /** @enum {string} */
+            category?: "issue" | "suggestion" | "rating";
+            /** Format: int32 */
+            rating?: number;
+            summary?: string;
+        };
+        FeedbackTarget: {
+            runRef?: components["schemas"]["RunRef"];
+            versionRef?: components["schemas"]["VersionRef"];
+        };
+        RunRef: {
+            sourceId?: string;
+            runId?: string;
+        };
+        ApiResponseFeedbackEntry: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["FeedbackEntry"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        FeedbackEntry: {
+            feedbackId?: string;
+            target?: components["schemas"]["FeedbackTarget"];
+            versionRef?: components["schemas"]["VersionRef"];
+            /** @enum {string} */
+            category?: "issue" | "suggestion" | "rating";
+            /** Format: int32 */
+            rating?: number;
+            summary?: string;
+            authorId?: string;
+            assigneeId?: string;
+            /** @enum {string} */
+            status?: "open" | "in_progress" | "resolved";
+            /** Format: int64 */
+            revision?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        Contract: {
+            purpose: string;
+            input: string;
+            output: string;
+            acceptance: string;
+            handoff: string;
+        };
         DescriptorRequest: {
             description: string;
+            workflow?: components["schemas"]["Workflow"];
+            contract?: components["schemas"]["Contract"];
+        };
+        EdgeRequest: {
+            to: components["schemas"]["VersionRef"];
+            /** @enum {string} */
+            kind: "entry" | "invokes" | "member" | "requires" | "implements" | "consumes" | "produces" | "uses_tool" | "references";
+            required: boolean;
+            role: string;
+            stepId?: string;
+            displaySnapshot?: string;
         };
         RegisterRequest: {
             /** @enum {string} */
@@ -10038,10 +10307,25 @@ export interface components {
             externalAssetId?: string;
             version: components["schemas"]["VersionRequest"];
         };
+        Step: {
+            stepId: string;
+            type: string;
+            dependsOn: string[];
+            humanConfirmation: boolean;
+            errorHandoff: string;
+        };
         VersionRequest: {
             resolvedVersion: string;
             externalRevision?: string;
             descriptor?: components["schemas"]["DescriptorRequest"];
+            edges?: components["schemas"]["EdgeRequest"][];
+        };
+        Workflow: {
+            goal: string;
+            ownerId: string;
+            trigger: string;
+            entryStepId: string;
+            steps: components["schemas"]["Step"][];
         };
         ApiResponseDraftResult: {
             /** Format: int32 */
@@ -10073,11 +10357,14 @@ export interface components {
             /** @enum {string} */
             state: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
             canDraft: boolean;
+            canReview: boolean;
             nativeLocation: components["schemas"]["NativeLocation"] | null;
             externalAssetId: string | null;
         };
         Descriptor: {
             description: string;
+            workflow: components["schemas"]["Workflow"] | null;
+            contract: components["schemas"]["Contract"] | null;
         };
         Draft: {
             versionRef: components["schemas"]["VersionRef"];
@@ -10092,10 +10379,21 @@ export interface components {
             revision: number | null;
             /** Format: date-time */
             createdAt: string;
+            edges: components["schemas"]["Edge"][];
         };
         DraftResult: {
             asset: components["schemas"]["Asset"];
             version: components["schemas"]["Draft"];
+        };
+        Edge: {
+            from: components["schemas"]["VersionRef"];
+            to: components["schemas"]["VersionRef"];
+            /** @enum {string} */
+            kind: "entry" | "invokes" | "member" | "requires" | "implements" | "consumes" | "produces" | "uses_tool" | "references";
+            required: boolean;
+            role: string;
+            stepId: string | null;
+            displaySnapshot: string | null;
         };
         NativeLocation: {
             slug: string;
@@ -10123,6 +10421,31 @@ export interface components {
             requestId?: string;
             errorCode?: string;
             errorArgs?: string[];
+        };
+        SubmitRequest: {
+            /** Format: int64 */
+            expectedRevision: number;
+        };
+        ReviewRequest: {
+            /** Format: int64 */
+            expectedRevision: number;
+            /** @enum {string} */
+            decision: "return" | "approve" | "disable" | "archive";
+        };
+        ApiResponseReviewResult: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["ReviewResult"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ReviewResult: {
+            version: components["schemas"]["Draft"];
+            approvedVersionRef: components["schemas"]["VersionRef"] | null;
         };
         AuthorizeRequest: {
             userCode?: string;
@@ -10496,6 +10819,13 @@ export interface components {
         };
         EnableRequest: {
             enabled: boolean;
+        };
+        FeedbackUpdateRequest: {
+            assigneeId?: string;
+            /** @enum {string} */
+            status?: "open" | "in_progress" | "resolved";
+            /** Format: int64 */
+            expectedRevision?: number;
         };
         EditRequest: {
             /** Format: int64 */
@@ -12728,6 +13058,174 @@ export interface components {
             /** Format: int32 */
             size: number;
         };
+        ApiResponseRunPageRunItem: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["RunPageRunItem"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        RunActor: {
+            kind?: string;
+            id?: string;
+        };
+        RunItem: {
+            runRef?: components["schemas"]["RunRef"];
+            versionRef?: components["schemas"]["VersionRef"];
+            namespace?: string;
+            resolvedVersion?: string;
+            actor?: components["schemas"]["RunActor"];
+            /** @enum {string} */
+            evidence?: "self_reported" | "adapter_reported" | "runtime_observed";
+            state?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            firstReceivedAt?: string;
+            root?: components["schemas"]["RunRef"];
+            parent?: components["schemas"]["RunRef"];
+        };
+        RunPageRunItem: {
+            items?: components["schemas"]["RunItem"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponseRunDetail: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["RunDetail"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        RunDetail: {
+            run?: components["schemas"]["RunItem"];
+            timeline?: components["schemas"]["TimelineEvent"][];
+            feedback?: components["schemas"]["RunPageFeedbackEntry"];
+        };
+        RunPageFeedbackEntry: {
+            items?: components["schemas"]["FeedbackEntry"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        TimelineEvent: {
+            /** Format: int64 */
+            sequence?: number;
+            /** @enum {string} */
+            eventType?: "started" | "paused" | "resumed" | "succeeded" | "failed" | "cancelled";
+            /** Format: date-time */
+            occurredAt?: string;
+            /** @enum {string} */
+            evidence?: "self_reported" | "adapter_reported" | "runtime_observed";
+            /** @enum {string} */
+            errorCategory?: "validation" | "permission" | "dependency" | "timeout" | "runtime" | "unknown";
+            /** Format: int64 */
+            durationMs?: number;
+        };
+        ActorCounts: {
+            /** Format: int64 */
+            people?: number;
+            /** Format: int64 */
+            services?: number;
+            /** Format: int64 */
+            unknownRuns?: number;
+        };
+        ApiResponseRunSummary: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["RunSummary"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        RunCoverage: {
+            sourceStatus?: string;
+            /** Format: double */
+            coverageRate?: number;
+            /** Format: int64 */
+            downloads?: number;
+            /** Format: int64 */
+            installs?: number;
+        };
+        RunSummary: {
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+            disclosure?: string;
+            /** Format: int64 */
+            runCount?: number;
+            /** Format: int64 */
+            workCount?: number;
+            /** Format: int64 */
+            assetRunCount?: number;
+            /** Format: int64 */
+            successDenominator?: number;
+            /** Format: double */
+            successRate?: number;
+            byState?: {
+                [key: string]: number;
+            };
+            byEvidence?: {
+                [key: string]: number;
+            };
+            activeActors?: components["schemas"]["ActorCounts"];
+            bySource?: {
+                [key: string]: number;
+            };
+            byVersion?: components["schemas"]["VersionCount"][];
+            coverage?: components["schemas"]["RunCoverage"];
+        };
+        VersionCount: {
+            versionRef?: components["schemas"]["VersionRef"];
+            /** Format: int64 */
+            count?: number;
+        };
+        ApiResponseRunPageFeedbackEntry: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["RunPageFeedbackEntry"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ApiResponseListApprovedSummary: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["ApprovedSummary"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ApprovedSummary: {
+            /** @enum {string} */
+            category?: "issue" | "suggestion" | "rating";
+            summary?: string;
+        };
         ApiResponsePageAsset: {
             /** Format: int32 */
             code?: number;
@@ -12778,6 +13276,55 @@ export interface components {
             page: number;
             /** Format: int32 */
             size: number;
+        };
+        ApiResponseRelationPage: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["RelationPage"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        RelatedVersion: {
+            versionRef: components["schemas"]["VersionRef"];
+            resolvedVersion: string;
+            namespace: string;
+            name: string;
+            ownerId: string | null;
+            /** Format: int32 */
+            depth: number;
+            edges: components["schemas"]["Edge"][];
+        };
+        RelationPage: {
+            items: components["schemas"]["RelatedVersion"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            truncated: boolean;
+            notice: string;
+        };
+        ApiResponseVersionDiff: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["VersionDiff"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        VersionDiff: {
+            before: components["schemas"]["Draft"];
+            after: components["schemas"]["Draft"];
+            addedEdges: components["schemas"]["Edge"][];
+            removedEdges: components["schemas"]["Edge"][];
         };
         ApiResponseSummary: {
             /** Format: int32 */
@@ -20604,6 +21151,30 @@ export interface operations {
             };
         };
     };
+    createGovernanceFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFeedbackEntry"];
+                };
+            };
+        };
+    };
     listGovernanceAssets: {
         parameters: {
             query?: {
@@ -20711,6 +21282,62 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDraft"];
+                };
+            };
+        };
+    };
+    submitGovernanceAssetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDraft"];
+                };
+            };
+        };
+    };
+    reviewGovernanceAssetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReviewResult"];
                 };
             };
         };
@@ -22101,6 +22728,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseDetails"];
+                };
+            };
+        };
+    };
+    updateGovernanceFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFeedbackEntry"];
                 };
             };
         };
@@ -26451,6 +27104,151 @@ export interface operations {
             };
         };
     };
+    listGovernanceRuns: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                assetType?: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId?: string;
+                immutableVersionId?: string;
+                sourceId?: string;
+                evidence?: string;
+                state?: string;
+                actorId?: string;
+                /** @description Zero-based page */
+                page?: number;
+                /** @description Page size, 1–100 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRunPageRunItem"];
+                };
+            };
+        };
+    };
+    getGovernanceRun: {
+        parameters: {
+            query?: {
+                feedbackPage?: number;
+            };
+            header?: never;
+            path: {
+                sourceId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRunDetail"];
+                };
+            };
+        };
+    };
+    summarizeGovernanceRuns: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                assetType?: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId?: string;
+                immutableVersionId?: string;
+                sourceId?: string;
+                evidence?: string;
+                state?: string;
+                actorId?: string;
+                aggregate?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRunSummary"];
+                };
+            };
+        };
+    };
+    listGovernanceVersionFeedback: {
+        parameters: {
+            query?: {
+                /** @description Zero-based page */
+                page?: number;
+                /** @description Page size, 1–100 */
+                size?: number;
+            };
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRunPageFeedbackEntry"];
+                };
+            };
+        };
+    };
+    listGovernanceFeedbackOptions: {
+        parameters: {
+            query?: {
+                sourceId?: string;
+                runId?: string;
+                assetType?: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId?: string;
+                immutableVersionId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListApprovedSummary"];
+                };
+            };
+        };
+    };
     getGovernanceAsset: {
         parameters: {
             query?: never;
@@ -26470,6 +27268,94 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ApiResponseAsset"];
+                };
+            };
+        };
+    };
+    getGovernanceAssetVersionImpact: {
+        parameters: {
+            query?: {
+                /** @description Maximum traversal depth, 1–5 */
+                depth?: number;
+                /** @description Zero-based page number */
+                page?: number;
+                /** @description Page size, 1–100 */
+                size?: number;
+            };
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRelationPage"];
+                };
+            };
+        };
+    };
+    diffGovernanceAssetVersions: {
+        parameters: {
+            query: {
+                againstVersionId: string;
+            };
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseVersionDiff"];
+                };
+            };
+        };
+    };
+    listGovernanceAssetVersionDependencies: {
+        parameters: {
+            query?: {
+                /** @description Maximum traversal depth, 1–5 */
+                depth?: number;
+                /** @description Zero-based page number */
+                page?: number;
+                /** @description Page size, 1–100 */
+                size?: number;
+            };
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseRelationPage"];
                 };
             };
         };

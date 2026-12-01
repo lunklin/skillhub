@@ -1,3 +1,4 @@
+import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
@@ -44,12 +45,13 @@ export function CatalogSession({ children }: {
   const { user, isLoading } = useAuth()
   const actor = user?.userId ?? ''
   const capabilities = useCatalogCapabilities(actor, Boolean(actor))
-  if (isLoading || (actor && capabilities.isPending)) return <CatalogLoading />
+  if (isLoading) return <CatalogLoading />
   if (!actor) return <CatalogError error={new ApiError('', 401)} />
   if (capabilities.isError) {
     return <CatalogError error={capabilities.error} retry={() => void capabilities.refetch()} />
   }
-  if (!capabilities.data?.registryId) return <CatalogError error={new ApiError('', 503)} />
+  if (!hasAuthorizedData(capabilities)) return <CatalogLoading />
+  if (!capabilities.data.registryId) return <CatalogError error={new ApiError('', 503)} />
   return <div key={JSON.stringify([actor, capabilities.data.registryId])} className="min-w-0 space-y-6">
     {children(actor, capabilities.data)}
   </div>

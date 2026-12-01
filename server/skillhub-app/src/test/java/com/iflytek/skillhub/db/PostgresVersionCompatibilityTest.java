@@ -19,6 +19,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.Network;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.startupcheck.OneShotStartupCheckStrategy;
 import org.testcontainers.utility.MountableFile;
@@ -62,9 +63,11 @@ class PostgresVersionCompatibilityTest {
 
     @Test
     void historyAndDataFromLegacyFlywaySurviveUpgradeAndValidate() {
-        try (var postgres = new PostgreSQLContainer<>(PostgresTestImage.name())) {
+        try (var network = Network.newNetwork();
+             var postgres = new PostgreSQLContainer<>(PostgresTestImage.name())
+                     .withNetwork(network).withNetworkAliases("legacy-postgres")) {
             postgres.start();
-            runLegacyFlyway(postgres);
+            runLegacyFlyway(postgres, network);
 
             var source = dataSource(postgres);
             var jdbc = new JdbcTemplate(source);
@@ -112,12 +115,11 @@ class PostgresVersionCompatibilityTest {
         return appender;
     }
 
-    private static void runLegacyFlyway(PostgreSQLContainer<?> postgres) {
-        // Both containers share Docker's default bridge network; no extra network is created.
-        String postgresIp = postgres.getContainerInfo().getNetworkSettings().getIpAddress();
+    private static void runLegacyFlyway(PostgreSQLContainer<?> postgres, Network network) {
         try (var legacy = new GenericContainer<>(LEGACY_FLYWAY_IMAGE)
+                .withNetwork(network)
                 .withCopyFileToContainer(MountableFile.forClasspathResource("db/migration"), "/flyway/sql")
-                .withCommand("-url=jdbc:postgresql://" + postgresIp + ":5432/" + postgres.getDatabaseName(),
+                .withCommand("-url=jdbc:postgresql://legacy-postgres:5432/" + postgres.getDatabaseName(),
                         "-user=" + postgres.getUsername(), "-password=" + postgres.getPassword(),
                         "-locations=filesystem:/flyway/sql", "-target=" + LEGACY_TARGET, "migrate")
                 .withStartupCheckStrategy(new OneShotStartupCheckStrategy().withTimeout(Duration.ofMinutes(3)))) {

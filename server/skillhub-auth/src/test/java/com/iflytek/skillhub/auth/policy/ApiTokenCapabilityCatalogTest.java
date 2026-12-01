@@ -167,9 +167,11 @@ class ApiTokenCapabilityCatalogTest {
                 assertEquals(scope.equals(route.getValue()),
                         scopes.authorize(request[0], path, Set.of(scope)).allowed(), route.getKey());
             }
+            assertFalse(scopes.authorize(request[0], path, Set.of("skill:read", "skill:publish", "token:manage")).allowed(),
+                    route.getKey());
         }
         var allGovernanceUserScopes = Set.copyOf(routes.values());
-        assertFalse(scopes.authorize("GET", "/api/v1/governance/runs", allGovernanceUserScopes).allowed());
+        assertFalse(scopes.authorize("GET", "/api/v1/governance/runs/sample/run/events", allGovernanceUserScopes).allowed());
         assertFalse(scopes.authorize("POST", "/api/v1/governance/runs/events", allGovernanceUserScopes).allowed());
         assertFalse(scopes.authorize("POST", "/api/v1/governance/runs/events", Set.of("governance:run:ingest")).allowed());
         assertFalse(scopes.authorize("DELETE", "/api/v1/governance/assets/skill/42", allGovernanceUserScopes).allowed());
@@ -183,9 +185,21 @@ class ApiTokenCapabilityCatalogTest {
                 Map.entry("GET /api/v1/governance/assets/*/*", "governance:asset:read"),
                 Map.entry("GET /api/v1/governance/assets/*/*/versions", "governance:asset:read"),
                 Map.entry("GET /api/v1/governance/assets/*/*/versions/*", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/assets/*/*/versions/*/diff", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/assets/*/*/versions/*/dependencies", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/assets/*/*/versions/*/impact", "governance:asset:read"),
                 Map.entry("POST /api/v1/governance/assets", "governance:asset:draft"),
                 Map.entry("POST /api/v1/governance/assets/*/*/versions", "governance:asset:draft"),
                 Map.entry("PATCH /api/v1/governance/assets/*/*/versions/*", "governance:asset:draft"),
+                Map.entry("POST /api/v1/governance/assets/*/*/versions/*/submit", "governance:asset:draft"),
+                Map.entry("POST /api/v1/governance/assets/*/*/versions/*/review", "governance:asset:review"),
+                Map.entry("GET /api/v1/governance/runs", "governance:run:read"),
+                Map.entry("GET /api/v1/governance/runs/summary", "governance:run:read"),
+                Map.entry("GET /api/v1/governance/runs/*/*", "governance:run:read"),
+                Map.entry("GET /api/v1/governance/feedback/versions/*/*/*", "governance:asset:read"),
+                Map.entry("GET /api/v1/governance/feedback/options", "governance:feedback:write"),
+                Map.entry("POST /api/v1/governance/feedback", "governance:feedback:write"),
+                Map.entry("PATCH /api/v1/governance/feedback/*", "governance:feedback:write"),
                 Map.entry("GET /api/v1/governance/sources", "governance:source:manage"),
                 Map.entry("GET /api/v1/governance/sources/*", "governance:source:manage"),
                 Map.entry("POST /api/v1/governance/sources", "governance:source:manage"),

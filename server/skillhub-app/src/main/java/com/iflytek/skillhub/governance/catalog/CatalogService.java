@@ -2,15 +2,21 @@ package com.iflytek.skillhub.governance.catalog;
 
 import static com.iflytek.skillhub.domain.governance.CatalogAsset.*;
 import static com.iflytek.skillhub.governance.catalog.CatalogDtos.*;
+import static com.iflytek.skillhub.domain.governance.CatalogVersionRelations.*;
 
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.audit.AuditDetail;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.governance.CatalogDraftRepository;
+import com.iflytek.skillhub.domain.governance.CatalogVersionRelations;
+import com.iflytek.skillhub.domain.governance.CatalogVersionRelationRepository;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.observability.RequestIdAccessor;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Objects;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
@@ -24,10 +30,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class CatalogService {
     public static final String READ = "governance:asset:read";
     public static final String DRAFT = "governance:asset:draft";
+    public static final String REVIEW = "governance:asset:review";
 
     private final CatalogQueryRepository query;
     private final CatalogDraftRepository drafts;
     private final CatalogNativeSkillSnapshot skillSnapshots;
+    private final CatalogVersionRelationRepository relations;
+    private final CatalogRelationGraph graph;
+    private final List<String> reviewDelegations;
     private final AuditLogService audit;
     private final RequestIdAccessor requestId;
     private final ObjectProvider<CatalogSourceObservationReader> observations;
@@ -40,13 +50,19 @@ public class CatalogService {
     public CatalogService(CatalogQueryRepository query, CatalogDraftRepository drafts, CatalogNativeSkillSnapshot skillSnapshots,
                           AuditLogService audit,
                           RequestIdAccessor requestId, ObjectProvider<CatalogSourceObservationReader> observations,
-                          Clock clock, UserAccountRepository users,
+                          Clock clock, UserAccountRepository users, CatalogVersionRelationRepository relations,
+                          CatalogRelationGraph graph,
                           @Value("${skillhub.governance.catalog.enabled:false}") boolean enabled,
                           @Value("${skillhub.governance.registry-id:}") String registry,
-                          @Value("${skillhub.governance.catalog.external-authorities:}") String externalAuthorities) {
+                          @Value("${skillhub.governance.catalog.external-authorities:}") String externalAuthorities,
+                          @Value("${skillhub.governance.catalog.review-delegations:}") String reviewDelegations) {
         this.query = query;
         this.drafts = drafts;
         this.skillSnapshots = skillSnapshots;
+        this.relations = relations;
+        this.graph = graph;
+        this.reviewDelegations = Arrays.stream(reviewDelegations.split(",")).map(String::strip)
+                .filter(grant -> grant.indexOf('=') > 0).distinct().toList();
         this.audit = audit;
         this.requestId = requestId;
         this.observations = observations;
@@ -93,21 +109,55 @@ public class CatalogService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Page<Draft> versions(PlatformPrincipal principal, Type type, String stableId, int page, int size) {
         String actor = actor(principal, READ);
-        return query.versions(requireAsset(type, stableId, actor), actor, page, size);
+        var versions = query.versions(requireAsset(type, stableId, actor), actor, page, size);
+        return new Page<>(versions.items().stream().map(version -> visibleVersion(version, actor, false)).toList(),
+                versions.total(), page, size);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Draft version(PlatformPrincipal principal, Type type, String stableId, String versionId) {
         String actor = actor(principal, READ);
-        Asset asset = requireAsset(type, stableId, actor);
-        Draft version = requireVersion(asset, actor, versionId);
-        if (asset.sourceMode() != SourceMode.native_registry || type != Type.skill
-                || (!"PUBLISHED".equals(version.nativeState()) && !"YANKED".equals(version.nativeState()))) {
-            return version;
+        return visibleVersion(requireReadableVersion(type, stableId, versionId, actor), actor, true);
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public VersionDiff diff(PlatformPrincipal principal, Type type, String stableId, String versionId, String against) {
+        String actor = actor(principal, READ);
+        Draft after = visibleVersion(requireReadableVersion(type, stableId, versionId, actor), actor, true);
+        Draft before = visibleVersion(requireReadableVersion(type, stableId, against, actor), actor, true);
+        return new VersionDiff(before, after, addedEdges(after, before), addedEdges(before, after));
+    }
+
+    private List<Edge> addedEdges(Draft version, Draft other) {
+        var comparison = new HashSet<Edge>();
+        for (Edge edge : other.edges()) {
+            comparison.add(withoutOrigin(edge));
         }
-        var snapshot = skillSnapshots.load(Long.parseLong(version.versionRef().immutableVersionId()));
-        return new Draft(version.versionRef(), version.resolvedVersion(), version.governanceState(), version.nativeState(),
-                snapshot, version.testEvidenceRefs(), version.descriptor(), version.revision(), version.createdAt());
+        return version.edges().stream().filter(edge -> !comparison.contains(withoutOrigin(edge))).toList();
+    }
+
+    private Edge withoutOrigin(Edge edge) {
+        return new Edge(null, edge.to(), edge.kind(), edge.required(), edge.role(), edge.stepId(), edge.displaySnapshot());
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public RelationPage relations(PlatformPrincipal principal, Type type, String stableId, String versionId,
+                                  boolean reverse, int depth, int page, int size) {
+        String actor = actor(principal, READ);
+        if (depth < 1 || depth > CatalogRelationGraph.MAX_DEPTH || page < 0 || size < 1 || size > 100) {
+            throw CatalogException.invalid();
+        }
+        Draft origin = requireReadableVersion(type, stableId, versionId, actor);
+        return graph.visibleRelations(origin.versionRef(), actor, reverse, depth, page, size);
+    }
+
+    private Draft visibleVersion(Draft version, String actor, boolean includeSnapshot) {
+        SourceSnapshot snapshot = version.sourceSnapshot();
+        if (includeSnapshot && version.versionRef().assetRef().assetType() == Type.skill
+                && ("PUBLISHED".equals(version.nativeState()) || "YANKED".equals(version.nativeState()))) {
+            snapshot = skillSnapshots.load(Long.parseLong(version.versionRef().immutableVersionId()));
+        }
+        return version.withDetails(snapshot, graph.visibleEdges(version.versionRef(), actor));
     }
 
     @Transactional
@@ -119,7 +169,7 @@ public class CatalogService {
             throw CatalogException.invalid();
         }
         String authority = validateAuthority(input);
-        DraftContent content = draftContent(input.sourceMode(), input.version());
+        DraftContent content = draftContent(input.assetType(), input.sourceMode(), input.version(), null);
         long namespaceId = query.lockDraftNamespace(actor, input.namespace(), true)
                 .orElseThrow(CatalogException::unavailable);
         var ref = new AssetRef(registry, input.assetType(), UUID.randomUUID().toString());
@@ -128,17 +178,19 @@ public class CatalogService {
         if (!drafts.insertAsset(asset)) {
             throw CatalogException.conflict();
         }
-        VersionRef versionRef = insertVersion(ref, content, actor);
+        VersionRef versionRef = insertVersion(ref, content, input.version().edges(), actor);
         Asset stored = requireAsset(ref.assetType(), ref.stableId(), actor);
-        return new DraftResult(project(stored, principal), requireVersion(stored, actor, versionRef.immutableVersionId()));
+        Draft version = requireVersion(stored, actor, versionRef.immutableVersionId());
+        return new DraftResult(project(stored, principal), visibleVersion(version, actor, false));
     }
 
     @Transactional
     public Draft addVersion(PlatformPrincipal principal, Type type, String stableId, VersionRequest input) {
         String actor = actor(principal, DRAFT);
         Asset asset = requireWritableAsset(type, stableId, actor);
-        VersionRef ref = insertVersion(asset.assetRef(), draftContent(asset.sourceMode(), input), actor);
-        return requireVersion(asset, actor, ref.immutableVersionId());
+        VersionRef ref = insertVersion(asset.assetRef(), draftContent(type, asset.sourceMode(), input, null),
+                input.edges(), actor);
+        return visibleVersion(requireVersion(asset, actor, ref.immutableVersionId()), actor, false);
     }
 
     @Transactional
@@ -146,19 +198,133 @@ public class CatalogService {
         String actor = actor(principal, DRAFT);
         Asset asset = requireWritableAsset(type, stableId, actor);
         Draft version = requireVersion(asset, actor, versionId);
-        if (input == null || input.expectedRevision() == null || input.expectedRevision() < 1) {
-            throw CatalogException.invalid();
-        }
-        DraftContent content = draftContent(asset.sourceMode(), input.version());
+        long expected = revision(input == null ? null : input.expectedRevision());
+        DraftContent content = draftContent(type, asset.sourceMode(), input.version(), version.descriptor());
+        List<Edge> edges = validateEdges(version.versionRef(), input.version().edges());
         try {
-            if (!drafts.updateVersion(version.versionRef(), content, input.expectedRevision())) {
+            if (!drafts.updateVersion(version.versionRef(), content, expected)) {
                 throw CatalogException.conflict();
             }
         } catch (DuplicateKeyException duplicate) {
             throw CatalogException.conflict();
         }
-        auditDraft(actor, "GOVERNANCE_DRAFT_UPDATED", version.versionRef());
-        return requireVersion(asset, actor, versionId);
+        if (input.version().edges() != null) {
+            var ref = version.versionRef();
+            var stored = new HashSet<>(relations.outgoing(ref));
+            var requested = new HashSet<>(edges);
+            var removed = graph.visibleEdges(ref, actor).stream()
+                    .filter(edge -> !requested.contains(edge)).toList();
+            var added = edges.stream().filter(edge -> !stored.contains(edge)).toList();
+            if (stored.size() - removed.size() + added.size() > MAX_EDGES) {
+                throw CatalogException.invalid();
+            }
+            relations.updateEdges(ref, removed, added);
+        }
+        auditVersion(actor, "GOVERNANCE_DRAFT_UPDATED", version.versionRef());
+        return visibleVersion(requireVersion(asset, actor, versionId), actor, false);
+    }
+
+    @Transactional
+    public Draft submit(PlatformPrincipal principal, Type type, String stableId, String versionId, SubmitRequest input) {
+        String actor = actor(principal, DRAFT);
+        Asset asset = requireWritableAsset(type, stableId, actor);
+        Draft version = requireVersion(asset, actor, versionId);
+        long expected = revision(input == null ? null : input.expectedRevision());
+        requireTransition(version, expected, State.draft);
+        validateSubmission(asset, version, relations.outgoing(version.versionRef()));
+        transition(version, expected, State.draft, State.pending);
+        auditVersion(actor, "GOVERNANCE_VERSION_SUBMITTED", version.versionRef());
+        return visibleVersion(requireVersion(asset, actor, versionId), actor, false);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ReviewResult review(PlatformPrincipal principal, Type type, String stableId, String versionId, ReviewRequest input) {
+        String actor = actor(principal, REVIEW);
+        long expected = revision(input == null ? null : input.expectedRevision());
+        if (input.decision() == null) {
+            throw CatalogException.invalid();
+        }
+        relations.lockExecutionGraph();
+        if (!query.lockActiveActor(actor)) {
+            throw CatalogException.unauthenticated();
+        }
+        Asset asset = requireAsset(type, stableId, actor);
+        requireVersion(asset, actor, versionId);
+        if (!canReview(principal, asset)) {
+            throw CatalogException.forbidden();
+        }
+        query.lockDraftNamespace(actor, asset.namespace(), false).orElseThrow(CatalogException::unavailable);
+        asset = requireAsset(type, stableId, actor);
+        Draft version = requireVersion(asset, actor, versionId);
+        if (!canReview(principal, asset)) {
+            throw CatalogException.forbidden();
+        }
+        Decision decision = input.decision();
+        requireTransition(version, expected, decision.from());
+        VersionRef ref = version.versionRef();
+        if (decision == Decision.APPROVE) {
+            var edges = relations.outgoing(ref);
+            validateSubmission(asset, version, edges);
+            if (!verifiableRevision(asset, version)) {
+                throw CatalogException.conflict();
+            }
+            graph.validateApproval(ref, edges, actor, this::verifiableRevision);
+        }
+        transition(version, expected, decision.from(), decision.to());
+        if (decision == Decision.APPROVE) {
+            relations.setApproval(ref);
+        } else if (decision == Decision.DISABLE || decision == Decision.ARCHIVE) {
+            relations.clearApproval(ref);
+        }
+        String action = switch (decision) {
+            case RETURN -> "GOVERNANCE_VERSION_RETURNED";
+            case APPROVE -> "GOVERNANCE_VERSION_APPROVED";
+            case DISABLE -> "GOVERNANCE_VERSION_DISABLED";
+            case ARCHIVE -> "GOVERNANCE_VERSION_ARCHIVED";
+        };
+        auditVersion(actor, action, ref);
+        return new ReviewResult(visibleVersion(requireVersion(asset, actor, versionId), actor, false),
+                requireAsset(type, stableId, actor).approvedVersionRef());
+    }
+
+    private long revision(Long expected) {
+        if (expected == null || expected < 1) {
+            throw CatalogException.invalid();
+        }
+        return expected;
+    }
+
+    private void requireTransition(Draft version, long expected, State from) {
+        if (version.governanceState() != from || !Objects.equals(version.revision(), expected)) {
+            throw CatalogException.conflict();
+        }
+    }
+
+    private void transition(Draft version, long expected, State from, State to) {
+        if (!relations.transition(version.versionRef(), expected, from, to)) {
+            throw CatalogException.conflict();
+        }
+    }
+
+    private void validateSubmission(Asset asset, Draft version, List<Edge> edges) {
+        if (asset.sourceMode() != SourceMode.descriptor) {
+            return;
+        }
+        Descriptor descriptor = version.descriptor();
+        if (asset.assetRef().assetType() == Type.workflow && (descriptor.workflow() == null
+                || !Objects.equals(asset.ownerId(), descriptor.workflow().ownerId())
+                || !CatalogVersionRelations.validWorkflow(descriptor.workflow(), edges))) {
+            throw CatalogException.conflict();
+        }
+        if (asset.assetRef().assetType() == Type.contract && descriptor.contract() == null) {
+            throw CatalogException.conflict();
+        }
+    }
+
+    private boolean canReview(PlatformPrincipal principal, Asset asset) {
+        return asset.sourceMode() != SourceMode.native_registry && hasScope(principal, REVIEW)
+                && reviewDelegations.contains(asset.namespace() + "=" + principal.userId())
+                && query.activeMember(asset.namespace(), principal.userId());
     }
 
     boolean readyFor(String registryId) {
@@ -219,6 +385,19 @@ public class CatalogService {
         return query.version(asset, actor, versionId).orElseThrow(CatalogException::unavailable);
     }
 
+    private Draft requireReadableVersion(Type type, String stableId, String versionId, String actor) {
+        if (!validId(stableId) || !fixedId(versionId)) {
+            throw CatalogException.invalid();
+        }
+        var ref = new AssetRef(registry, type, stableId);
+        var live = query.asset(ref, actor);
+        if (live.isPresent()) {
+            return requireVersion(live.get(), actor, versionId);
+        }
+        return query.deletedSkillVersion(new VersionRef(ref, versionId), actor)
+                .map(CatalogQueryRepository.DeletedSkillVersion::version).orElseThrow(CatalogException::unavailable);
+    }
+
     private Asset project(Asset asset, PlatformPrincipal principal) {
         SourceHealth health = sourceHealth(asset, principal.userId());
         boolean canDraft = asset.canDraft() && hasScope(principal, DRAFT)
@@ -226,20 +405,12 @@ public class CatalogService {
         return new Asset(asset.assetRef(), asset.namespace(), asset.name(), asset.businessCategory(),
                 asset.creatorId(), asset.maintainerIds(), asset.ownerId(), asset.risk(), asset.visibility(),
                 asset.sourceMode(), asset.authorityId(), asset.approvedVersionRef(), health, asset.state(),
-                canDraft, asset.nativeLocation(), asset.externalAssetId());
+                canDraft, canReview(principal, asset), asset.nativeLocation(), asset.externalAssetId());
     }
 
     SourceHealth sourceHealth(Asset asset, String actor) {
-        if (asset.sourceMode() != SourceMode.external || !externalAuthorities.contains(asset.authorityId())) {
-            return SourceHealth.unverified();
-        }
-        var reader = observations.getIfUnique();
-        if (reader == null) {
-            return SourceHealth.unverified();
-        }
-        var observation = reader.find(asset.assetRef(), asset.authorityId(), asset.externalAssetId()).orElse(null);
-        if (observation == null || observation.checkedAt() == null
-                || observation.checkedAt().isAfter(clock.instant())) {
+        var observation = observation(asset, false);
+        if (observation == null) {
             return SourceHealth.unverified();
         }
         if (observation.outcome() == CatalogSourceObservationReader.Outcome.UNAVAILABLE) {
@@ -260,16 +431,45 @@ public class CatalogService {
         return new SourceHealth(state, observation.observedRevision(), observation.checkedAt());
     }
 
-    private VersionRef insertVersion(AssetRef asset, DraftContent content, String actor) {
+    private boolean verifiableRevision(Asset asset, Draft version) {
+        if (asset.sourceMode() != SourceMode.external) {
+            return true;
+        }
+        return matchesExternalObservation(asset, version, true);
+    }
+
+    boolean matchesExternalObservation(Asset asset, Draft version, boolean lock) {
+        var observation = observation(asset, lock);
+        return observation != null && observation.outcome() == CatalogSourceObservationReader.Outcome.OBSERVED
+                && fixedId(observation.observedRevision())
+                && observation.observedRevision().equals(version.sourceSnapshot().externalRevision());
+    }
+
+    private CatalogSourceObservationReader.Observation observation(Asset asset, boolean lock) {
+        if (asset.sourceMode() != SourceMode.external || !externalAuthorities.contains(asset.authorityId())) {
+            return null;
+        }
+        var reader = observations.getIfUnique();
+        if (reader == null) {
+            return null;
+        }
+        var result = (lock ? reader.lockObservation(asset.assetRef(), asset.authorityId(), asset.externalAssetId())
+                : reader.find(asset.assetRef(), asset.authorityId(), asset.externalAssetId())).orElse(null);
+        return result == null || result.checkedAt() == null || result.checkedAt().isAfter(clock.instant()) ? null : result;
+    }
+
+    private VersionRef insertVersion(AssetRef asset, DraftContent content, List<EdgeRequest> input, String actor) {
         var ref = new VersionRef(asset, UUID.randomUUID().toString());
+        var edges = validateEdges(ref, input);
         if (!drafts.insertVersion(ref, content, actor)) {
             throw CatalogException.conflict();
         }
-        auditDraft(actor, "GOVERNANCE_DRAFT_CREATED", ref);
+        relations.insertEdges(ref, edges);
+        auditVersion(actor, "GOVERNANCE_DRAFT_CREATED", ref);
         return ref;
     }
 
-    private void auditDraft(String actor, String action, VersionRef ref) {
+    private void auditVersion(String actor, String action, VersionRef ref) {
         audit.record(actor, action, "GOVERNANCE_ASSET", null, requestId.current(), null, null, AuditDetail.builder()
                 .put("registryId", ref.assetRef().registryId())
                 .put("assetType", ref.assetRef().assetType().name())
@@ -294,18 +494,84 @@ public class CatalogService {
         throw CatalogException.invalid();
     }
 
-    private DraftContent draftContent(SourceMode mode, VersionRequest input) {
+    private DraftContent draftContent(Type type, SourceMode mode, VersionRequest input, Descriptor previous) {
         if (input == null || !fixedId(input.resolvedVersion())) {
             throw CatalogException.invalid();
         }
         if (mode == SourceMode.external && fixedId(input.externalRevision()) && input.descriptor() == null) {
             return new DraftContent(input.resolvedVersion(), input.externalRevision(), null);
         }
-        if (mode == SourceMode.descriptor && input.externalRevision() == null
-                && input.descriptor() != null && validText(input.descriptor().description(), 2048)) {
-            return new DraftContent(input.resolvedVersion(), null, new Descriptor(input.descriptor().description().strip()));
+        var descriptor = input.descriptor();
+        if (mode != SourceMode.descriptor || input.externalRevision() != null || descriptor == null
+                || !validText(descriptor.description(), 2048)) {
+            throw CatalogException.invalid();
         }
-        throw CatalogException.invalid();
+        Workflow workflow = descriptor.workflow();
+        Contract contract = descriptor.contract();
+        if (workflow != null && (type != Type.workflow || !validWorkflowFields(workflow))
+                || contract != null && (type != Type.contract || !validContractFields(contract))) {
+            throw CatalogException.invalid();
+        }
+        if (previous != null) {
+            workflow = workflow == null ? previous.workflow() : workflow;
+            contract = contract == null ? previous.contract() : contract;
+        }
+        return new DraftContent(input.resolvedVersion(), null,
+                new Descriptor(descriptor.description().strip(), workflow, contract));
+    }
+
+    private boolean validWorkflowFields(Workflow workflow) {
+        if (!validText(workflow.goal(), 2048) || !validText(workflow.ownerId(), 128)
+                || !validText(workflow.trigger(), 2048) || !validId(workflow.entryStepId())
+                || workflow.steps() == null || workflow.steps().isEmpty() || workflow.steps().size() > MAX_STEPS) {
+            return false;
+        }
+        return workflow.steps().stream().allMatch(step -> step != null && validId(step.stepId()) && validId(step.type())
+                && step.dependsOn() != null && step.dependsOn().size() <= MAX_STEPS
+                && step.dependsOn().stream().allMatch(id -> validId(id)) && step.humanConfirmation() != null
+                && validText(step.errorHandoff(), 2048));
+    }
+
+    private boolean validContractFields(Contract contract) {
+        return validText(contract.purpose(), 2048) && validText(contract.input(), 2048)
+                && validText(contract.output(), 2048) && validText(contract.acceptance(), 2048)
+                && validText(contract.handoff(), 2048);
+    }
+
+    private List<Edge> validateEdges(VersionRef from, List<EdgeRequest> requests) {
+        if (requests == null) {
+            return List.of();
+        }
+        if (requests.size() > MAX_EDGES) {
+            throw CatalogException.invalid();
+        }
+        var edges = new ArrayList<Edge>(requests.size());
+        var unique = new HashSet<Edge>();
+        for (EdgeRequest request : requests) {
+            if (request == null || request.to() == null || request.to().assetRef() == null
+                    || request.kind() == null || request.required() == null || !validId(request.role())
+                    || request.stepId() != null && !validId(request.stepId())
+                    || request.displaySnapshot() != null && !validText(request.displaySnapshot(), 256)) {
+                throw CatalogException.invalid();
+            }
+            AssetRef target = request.to().assetRef();
+            if (target.assetType() == null || !validId(target.stableId()) || !fixedId(request.to().immutableVersionId())
+                    || !validId(target.registryId())
+                    || !CatalogVersionRelations.allows(from.assetRef().assetType(), target.assetType(),
+                            request.kind(), request.required())) {
+                throw CatalogException.invalid();
+            }
+            if (!readyFor(target.registryId())) {
+                throw CatalogException.unavailable();
+            }
+            var edge = new Edge(from, request.to(), request.kind(), request.required(), request.role(), request.stepId(),
+                    request.displaySnapshot());
+            if (!unique.add(edge)) {
+                throw CatalogException.invalid();
+            }
+            edges.add(edge);
+        }
+        return edges;
     }
 
     private void validateFilters(Filters filters) {

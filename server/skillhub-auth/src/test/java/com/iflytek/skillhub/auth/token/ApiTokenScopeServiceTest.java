@@ -17,7 +17,8 @@ class ApiTokenScopeServiceTest {
 
     @Test
     void governanceUserCapabilitiesAreExplicitAndSourceIngestCannotBeIssued() {
-        List<String> governance = List.of("governance:asset:read", "governance:asset:draft", "governance:source:manage");
+        List<String> governance = List.of("governance:asset:read", "governance:asset:draft",
+                "governance:asset:review", "governance:run:read", "governance:feedback:write", "governance:source:manage");
         scopeService.validateScopes(governance);
         assertThrows(DomainBadRequestException.class,
                 () -> scopeService.validateScopes(List.of("governance:run:ingest")));
