@@ -2,7 +2,7 @@
 
 - 文件版本：v1.0（首次納入 Git 版本控制）
 - 日期：2026-11-29
-- 狀態：產品需求方向已確認；文件 PR 待審，尚未實作或授權發布
+- 狀態：v1.0 需求基線已隨 [PR #10](https://github.com/lunklin/skillhub/pull/10) 合併。各波交付與人工驗收見 [OpenSpec 驗收紀錄](../../openspec/changes/add-cheery-phase1-asset-governance/verification/issue-acceptance.md)。
 - 關聯：[Issue #7](https://github.com/lunklin/skillhub/issues/7)
 - 現況查核基線：`3a1511e4701c3165ccedcd16c06ffc3db1a33d73`
 - 路線圖與決策紀錄：[三階段框架](./cheery-ai-asset-governance-roadmap.md)
