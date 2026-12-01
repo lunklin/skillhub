@@ -20,7 +20,7 @@
 - GitHub 對 W3 最終版的 Actions 派發回傳 HTTP 422，訊息為倉庫已停用 Actions。倉庫權限 API 顯示 `enabled: true`，停用原因尚未確認。[PR #18 檢查頁](https://github.com/lunklin/skillhub/pull/18/checks)
 - 較早候選 `60b17a58` 的 [E2E](https://github.com/lunklin/skillhub/actions/runs/46537266553) 及 [PostgreSQL 16](https://github.com/lunklin/skillhub/actions/runs/46537266283/job/142266559460) 通過。[PostgreSQL 17](https://github.com/lunklin/skillhub/actions/runs/46537266283/job/142266559526) 首次失敗，重跑仍在排隊。
 - Mac mini 本機複驗中，PostgreSQL 16、17 各通過 3,398 項後端測試，30 項跳過，零失敗。Node 22、24 各通過 2,018 項測試並完成建置。Node 22 初次有一項等待逾時，定向與全套重跑均通過。Chromium E2E 有 188 項通過（其中 1 項重試通過）及 3 項依條件跳過。
-- 隔離 Tailnet HTTPS 預覽使用合成帳號與資料。透過瀏覽器核對登入、固定版本與舊 Run 互查、L2 回饋及受限角色的查閱結果。產品負責人於 2026-12-02（UTC+8）確認 W3 驗收通過，接受同版本機結果作為本次 GitHub CI 的替代依據。[#16](https://github.com/lunklin/skillhub/issues/16) 與 [#17](https://github.com/lunklin/skillhub/issues/17) 已依指示標為完成並關閉。GitHub Actions 同版驗證仍缺結果。
+- 隔離 Tailnet HTTPS 預覽使用合成帳號與資料。瀏覽器驗證涵蓋登入、固定版本與舊 Run 互查，以及受限角色的查閱結果。同版 HTTP 整合驗證涵蓋 L2 回饋。產品負責人於 2026-12-02（UTC+8）確認 W3 驗收通過，接受同版本機結果作為本次 GitHub CI 的替代依據。[#16](https://github.com/lunklin/skillhub/issues/16) 與 [#17](https://github.com/lunklin/skillhub/issues/17) 已依指示標為完成並關閉。GitHub Actions 同版驗證仍缺結果。
 - 2026-12-02 00:44（UTC+8）依指示關閉 Tailnet 預覽，讀回確認 HTTPS 與本機入口已停止。已清理該次隔離容器、網路、驗收資料卷及合成帳號，留存脫敏驗收證據。正式部署暫緩。
 
 ### 人工操作參考
