@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Verifies fixed versions against the catalog and native authorities. Source credentials and scope are verified by the ingest caller. */
@@ -56,6 +57,17 @@ public class CatalogTrustedVersionReader {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Optional<VerifiedVersion> verify(VersionRef ref, String namespace, String resolvedVersion,
                                              String authorizedUserId, SourceSnapshot claims) {
+        return verify(ref, namespace, resolvedVersion, authorizedUserId, claims, false);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<VerifiedVersion> verifyForIntake(VersionRef ref, String namespace, String resolvedVersion,
+                                                    String authorizedUserId) {
+        return verify(ref, namespace, resolvedVersion, authorizedUserId, null, true);
+    }
+
+    private Optional<VerifiedVersion> verify(VersionRef ref, String namespace, String resolvedVersion,
+                                            String authorizedUserId, SourceSnapshot claims, boolean lockForIntake) {
         if (ref == null || ref.assetRef() == null || ref.assetRef().assetType() == null || authorizedUserId == null
                 || !catalog.readyFor(ref.assetRef().registryId()) || !validId(ref.assetRef().stableId())
                 || !fixedId(ref.immutableVersionId()) || namespace == null || resolvedVersion == null
@@ -64,6 +76,10 @@ public class CatalogTrustedVersionReader {
         }
         var asset = projection.asset(ref.assetRef(), authorizedUserId).orElse(null);
         if (asset == null || !namespace.equals(asset.namespace())) {
+            return Optional.empty();
+        }
+        if (lockForIntake && asset.sourceMode() == SourceMode.native_registry && ref.assetRef().assetType() == Type.skill
+                && !projection.lockNativeSkillVersion(ref)) {
             return Optional.empty();
         }
         var version = projection.version(asset, authorizedUserId, ref.immutableVersionId()).orElse(null);

@@ -255,6 +255,15 @@ public class CatalogQueryRepository {
                 new DeletedSkillVersion(version(ref.assetRef(), row), row.getString("namespace"))).stream().findFirst();
     }
 
+    boolean lockNativeSkillVersion(VersionRef ref) {
+        // Native deletion must wait for an accepted event and its projection to commit.
+        return !jdbc.queryForList("""
+                SELECT id FROM skill_version
+                WHERE skill_id = :nativeStableId AND id = :nativeVersionId
+                FOR SHARE
+                """, edgeParams(ref, ""), Long.class).isEmpty();
+    }
+
     Optional<Long> lockDraftNamespace(String actor, String slug, boolean newAsset) {
         String role = newAsset ? "m.role IN ('OWNER','ADMIN')" : "m.role IN ('OWNER','ADMIN','MEMBER')";
         return jdbc.query("""

@@ -11,6 +11,10 @@ import static org.mockito.Mockito.*;
 
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
+import com.iflytek.skillhub.domain.governance.ingest.GovernanceFailure;
+import com.iflytek.skillhub.domain.governance.ingest.GovernanceIngestRepository;
+import com.iflytek.skillhub.domain.governance.ingest.GovernanceSource.Credential;
+import com.iflytek.skillhub.domain.governance.ingest.RunEvent;
 import com.iflytek.skillhub.domain.skill.SkillFingerprint;
 import com.iflytek.skillhub.domain.skill.VisibilityChecker;
 import com.iflytek.skillhub.domain.review.ReviewPermissionChecker;
@@ -20,8 +24,12 @@ import com.iflytek.skillhub.domain.suite.SkillSuiteMemberStateResolver;
 import com.iflytek.skillhub.dto.ComplianceSnapshotResponse;
 import com.iflytek.skillhub.infra.governance.JdbcCatalogDraftRepository;
 import com.iflytek.skillhub.infra.governance.JdbcCatalogVersionRelationRepository;
+import com.iflytek.skillhub.infra.jpa.JdbcGovernanceIngestRepository;
 import com.iflytek.skillhub.observability.RequestIdAccessor;
 import com.iflytek.skillhub.service.ComplianceSnapshotProjectionService;
+import com.iflytek.skillhub.service.governance.CatalogIngestVersionAuthority;
+import com.iflytek.skillhub.service.governance.ingest.GovernanceIngestConfig;
+import com.iflytek.skillhub.service.governance.ingest.GovernanceReceiver;
 import com.iflytek.skillhub.support.PostgresTestImage;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Clock;
@@ -62,6 +70,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @DataJpaTest(properties = {
         "skillhub.governance.catalog.enabled=true",
         "skillhub.governance.registry-id=catalog-demo",
+        "skillhub.governance.ingest.enabled=true",
         "skillhub.governance.catalog.external-authorities=demo-source",
         "skillhub.governance.catalog.review-delegations=shared-workflows=reviewer,cycle-a=reviewer,cycle-b=reviewer,"
                 + "lifecycle=reviewer,external-proof=reviewer,required-deps=reviewer,native-suite=reviewer,history=reviewer,"
@@ -76,6 +85,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         CatalogRelationGraph.class, JdbcCatalogVersionRelationRepository.class,
         SkillSuiteQueryService.class, SkillSuiteMemberStateResolver.class, ReviewPermissionChecker.class,
         AuditLogService.class, RequestIdAccessor.class, CatalogNativeSkillSnapshot.class, CatalogTrustedVersionReader.class,
+        GovernanceIngestConfig.class, GovernanceReceiver.class, CatalogIngestVersionAuthority.class, JdbcGovernanceIngestRepository.class,
         CatalogPostgresTest.Time.class, JdbcCatalogSourceObservationReader.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class CatalogPostgresTest {
@@ -96,12 +106,15 @@ class CatalogPostgresTest {
     @TestConfiguration
     static class Time {
         @Bean VisibilityChecker visibilityChecker() { return new VisibilityChecker(); }
-        @Bean ObjectMapper catalogMapper() { return new ObjectMapper(); }
+        @Bean ObjectMapper catalogMapper() { return new ObjectMapper().findAndRegisterModules(); }
         @Bean Clock catalogClock() { return Clock.systemUTC(); }
     }
 
     @Autowired CatalogService catalog;
     @Autowired CatalogTrustedVersionReader trusted;
+    @Autowired GovernanceReceiver receiver;
+    @Autowired GovernanceIngestRepository intake;
+    @Autowired ObjectMapper mapper;
     @Autowired JdbcTemplate jdbc;
     @Autowired PlatformTransactionManager transactions;
     @MockBean ComplianceSnapshotProjectionService compliance;
@@ -289,6 +302,117 @@ class CatalogPostgresTest {
         jdbc.update("UPDATE skill SET hidden = TRUE WHERE id = ?", skillId);
         assertThat(trusted.verify(ref, namespace, "v1", owner, snapshot)).isEmpty();
     }
+
+    @Test
+    void nativeDeletionWaitsForFirstReceiptAndRetainsItsExactVersion() throws Exception {
+        var fixture = intakeFixture();
+        var verifying = new CountDownLatch(1);
+        var commitIntake = new CountDownLatch(1);
+        when(skillQueries.resolveVersionById(eq(fixture.versionId()), eq(owner), anyMap(), eq(Set.of())))
+                .thenAnswer(call -> {
+                    verifying.countDown();
+                    awaitLatch(commitIntake);
+                    return fixture.resolved();
+                });
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var receipt = workers.submit(() -> receive(fixture));
+            try {
+                awaitLatch(verifying);
+                var deletion = workers.submit(() -> deleteNativeVersion(fixture));
+                awaitTransactionLock();
+                commitIntake.countDown();
+                assertThat(receipt.get(10, TimeUnit.SECONDS).runId()).isEqualTo(fixture.event().runId());
+                deletion.get(10, TimeUnit.SECONDS);
+            } finally {
+                commitIntake.countDown();
+            }
+        }
+        assertThat(read(fixture.ref()).nativeState()).isEqualTo("DELETED");
+        assertThat(intake.runEvents(fixture.credential().sourceKey(), fixture.event().runId())).hasSize(1);
+    }
+
+    @Test
+    void intakeRejectsAFirstEventWhenNativeDeletionCommitsBeforeValidation() throws Exception {
+        var fixture = intakeFixture();
+        var deleted = new CountDownLatch(1);
+        var commitDeletion = new CountDownLatch(1);
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var deletion = workers.submit(() -> new TransactionTemplate(transactions).executeWithoutResult(status -> {
+                deleteNativeVersion(fixture);
+                deleted.countDown();
+                awaitLatch(commitDeletion);
+            }));
+            try {
+                awaitLatch(deleted);
+                var failed = workers.submit(() -> assertThatThrownBy(() -> receive(fixture))
+                        .isInstanceOfSatisfying(GovernanceFailure.class, failure ->
+                                assertThat(failure.reason()).isEqualTo(GovernanceFailure.Reason.RESOURCE_UNAVAILABLE)));
+                awaitTransactionLock();
+                commitDeletion.countDown();
+                deletion.get(10, TimeUnit.SECONDS);
+                failed.get(10, TimeUnit.SECONDS);
+            } finally {
+                commitDeletion.countDown();
+            }
+        }
+        assertThat(intake.runEvents(fixture.credential().sourceKey(), fixture.event().runId())).isEmpty();
+        assertThatThrownBy(() -> read(fixture.ref())).hasMessage("error.catalog.unavailable");
+    }
+
+    private void awaitTransactionLock() {
+        await().atMost(Duration.ofSeconds(4)).until(() -> jdbc.queryForObject("""
+                SELECT count(*) FROM pg_locks WHERE locktype = 'transactionid' AND NOT granted
+                """, Long.class) > 0);
+    }
+
+    private IntakeFixture intakeFixture() throws Exception {
+        long skillId = skill(owner, "PRIVATE");
+        var ref = revisionOf(skillId);
+        long versionId = Long.parseLong(ref.immutableVersionId());
+        String sha = "ab".repeat(32);
+        String fingerprint = SkillFingerprint.compute(List.of(new SkillFingerprint.FileHash("SKILL.md", sha)));
+        jdbc.update("""
+                INSERT INTO skill_file (version_id, file_path, file_size, sha256, storage_key)
+                VALUES (?, 'SKILL.md', 20, ?, 'fixture-key')
+                """, versionId, sha);
+        var resolved = new SkillQueryService.ResolvedVersionDTO(
+                skillId, namespace, "same-coordinate", "v1", versionId, fingerprint, null, null);
+        when(skillQueries.resolveVersionById(eq(versionId), eq(owner), anyMap(), eq(Set.of()))).thenReturn(resolved);
+        var sourceId = UUID.randomUUID().toString();
+        var runVersion = new RunEvent.VersionRef(
+                new RunEvent.AssetRef(ref.assetRef().registryId(), RunEvent.AssetType.SKILL, ref.assetRef().stableId()),
+                ref.immutableVersionId());
+        long sourceKey = jdbc.queryForObject("""
+                INSERT INTO governance_ingest_source (source_id, registry_id, namespace_id, registered_namespace,
+                    enabled, classification, max_evidence, supports_pause, allowed_versions)
+                VALUES (?, ?, ?, ?, TRUE, 'L1', 'RUNTIME_OBSERVED', FALSE, ?::jsonb) RETURNING id
+                """, Long.class, sourceId, ref.assetRef().registryId(), namespaceId, namespace,
+                mapper.writeValueAsString(List.of(runVersion)));
+        jdbc.update("INSERT INTO governance_source_catalog_acl VALUES (?, ?)", sourceKey, owner);
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        var credential = new Credential(sourceKey, UUID.randomUUID().toString(), now.plusSeconds(60), null);
+        String hash = sourceId.replace("-", "").repeat(2);
+        intake.rotateCredential(credential, hash, now);
+        var event = new RunEvent(1, "first", "intake-delete", 1, RunEvent.Type.STARTED, now, "1",
+                runVersion, namespace, "v1", RunEvent.Evidence.RUNTIME_OBSERVED, null, null, null,
+                fingerprint, null, null, null, null, null);
+        return new IntakeFixture(ref, skillId, versionId, credential, hash, event, resolved);
+    }
+
+    private GovernanceIngestRepository.Receipt receive(IntakeFixture fixture) {
+        return receiver.receive(fixture.credential(), fixture.hash(), fixture.event(), "synthetic-intake");
+    }
+
+    private void deleteNativeVersion(IntakeFixture fixture) {
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            jdbc.update("UPDATE skill SET latest_version_id = NULL WHERE id = ?", fixture.skillId());
+            jdbc.update("DELETE FROM skill_file WHERE version_id = ?", fixture.versionId());
+            jdbc.update("DELETE FROM skill_version WHERE id = ?", fixture.versionId());
+        });
+    }
+
+    private record IntakeFixture(VersionRef ref, long skillId, long versionId, Credential credential,
+                                 String hash, RunEvent event, SkillQueryService.ResolvedVersionDTO resolved) {}
 
     @Test
     void competingEditsOfTheSameRevisionHaveOneWinner() throws Exception {

@@ -95,41 +95,42 @@ export function versionInput(data: FormData, external: boolean, assetType: strin
   return { resolvedVersion, descriptor, edges: changedEdges }
 }
 
-export function DraftFields({ external, assetType, ownerId, initial }: {
-  external: boolean; assetType: string; ownerId: string; initial?: DraftDefaults
+export function DraftFields({ external, assetType, ownerId, initial, edits }: {
+  external: boolean; assetType: string; ownerId: string; initial?: DraftDefaults; edits?: ReadonlyMap<string, string>
 }) {
   const { t } = useTranslation()
   const prefix = useId()
   const workflow = initial?.descriptor?.workflow
   const contract = initial?.descriptor?.contract
   const edges = initial?.edges
+  const value = (name: string, saved?: string) => edits?.get(name) ?? saved
   return <>
     <div className="grid gap-2">
       <Label htmlFor={`${prefix}-version`}>{t('assetCatalog.fields.resolvedVersion')}</Label>
       <Input id={`${prefix}-version`} name="resolvedVersion" maxLength={128} pattern={opaqueIdPattern}
-        required defaultValue={initial?.resolvedVersion} />
+        required defaultValue={value('resolvedVersion', initial?.resolvedVersion)} />
     </div>
     {external ? <div className="grid gap-2">
       <Label htmlFor={`${prefix}-revision`}>{t('assetCatalog.fields.externalRevision')}</Label>
       <Input id={`${prefix}-revision`} name="externalRevision" maxLength={128}
-        aria-describedby={`${prefix}-help`} required pattern={opaqueIdPattern} defaultValue={initial?.externalRevision} />
+        aria-describedby={`${prefix}-help`} required pattern={opaqueIdPattern} defaultValue={value('externalRevision', initial?.externalRevision)} />
       <p id={`${prefix}-help`} className="text-xs text-muted-foreground">{t('assetCatalog.revisionHelp')}</p>
     </div> : <div className="grid gap-2">
       <Label htmlFor={`${prefix}-description`}>{t('assetCatalog.fields.description')}</Label>
       <Textarea id={`${prefix}-description`} name="description" maxLength={2048} required
-        defaultValue={initial?.descriptor?.description} />
+        defaultValue={value('description', initial?.descriptor?.description)} />
     </div>}
     {!external && assetType === 'workflow' && <fieldset className="grid gap-3 border-t pt-3">
       <legend className="px-1 text-sm font-medium">{t('assetCatalog.governance.workflow')}</legend>
       <input type="hidden" name="ownerId" value={ownerId} />
       {(['goal', 'trigger', 'entryStepId'] as const).map(name => <div className="grid gap-2" key={name}>
         <Label htmlFor={`${prefix}-${name}`}>{t(`assetCatalog.governance.fields.${name}`)}</Label>
-        <Input id={`${prefix}-${name}`} name={name} defaultValue={workflow?.[name]} maxLength={name === 'entryStepId' ? 128 : 2048} />
+        <Input id={`${prefix}-${name}`} name={name} defaultValue={value(name, workflow?.[name])} maxLength={name === 'entryStepId' ? 128 : 2048} />
       </div>)}
       <div className="grid gap-2">
         <Label htmlFor={`${prefix}-steps`}>{t('assetCatalog.governance.steps')}</Label>
         <Textarea id={`${prefix}-steps`} name="steps" className="font-mono" rows={5}
-          aria-describedby={`${prefix}-step-help`} defaultValue={workflow ? JSON.stringify(workflow.steps, null, 2) : undefined} />
+          aria-describedby={`${prefix}-step-help`} defaultValue={value('steps', workflow ? JSON.stringify(workflow.steps, null, 2) : undefined)} />
         <p id={`${prefix}-step-help`} className="text-xs text-muted-foreground">{t('assetCatalog.governance.stepsHelp')}</p>
       </div>
     </fieldset>}
@@ -137,13 +138,13 @@ export function DraftFields({ external, assetType, ownerId, initial }: {
       <legend className="px-1 text-sm font-medium">{t('assetCatalog.governance.contract')}</legend>
       {contractFields.map(name => <div className="grid gap-2" key={name}>
         <Label htmlFor={`${prefix}-${name}`}>{t(`assetCatalog.governance.fields.${name}`)}</Label>
-        <Textarea id={`${prefix}-${name}`} name={name} defaultValue={contract?.[name]} maxLength={2048} />
+        <Textarea id={`${prefix}-${name}`} name={name} defaultValue={value(name, contract?.[name])} maxLength={2048} />
       </div>)}
     </fieldset>}
     <div className="grid gap-2">
       <Label htmlFor={`${prefix}-edges`}>{t('assetCatalog.governance.edgeDefinition')}</Label>
       <Textarea id={`${prefix}-edges`} name="edges" rows={5} className="font-mono"
-        aria-describedby={`${prefix}-edge-help`} defaultValue={edges ? JSON.stringify(edges, null, 2) : undefined} />
+        aria-describedby={`${prefix}-edge-help`} defaultValue={value('edges', edges ? JSON.stringify(edges, null, 2) : undefined)} />
       <p id={`${prefix}-edge-help`} className="text-xs text-muted-foreground">{t('assetCatalog.governance.edgesHelp')}</p>
     </div>
   </>

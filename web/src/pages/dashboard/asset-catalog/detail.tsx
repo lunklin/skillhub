@@ -1,5 +1,5 @@
 import { hasAuthorizedData } from '@/features/governance/authorized-query'
-import { useState, type ReactNode, type FormEvent } from 'react'
+import { useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -15,6 +15,7 @@ import { VersionGovernance } from './version-governance'
 import { assetRoute, CatalogBackLink, CatalogError, CatalogLoading, CatalogSession, catalogSection, sectionTitle, textLink } from './shared'
 
 const route = getRouteApi(assetRoute)
+type DraftEdits = Map<string, Map<string, string>>
 
 export function AssetCatalogDetailPage() {
   return <div className="min-w-0 space-y-6">
@@ -29,10 +30,11 @@ function AssetDetails({ actor, registry }: { actor: string; registry: string }) 
   const { versionId } = route.useSearch()
   const ref = { assetType, stableId }
   const asset = useQuery(catalogApi.asset(actor, registry, ref))
+  const draftEdits = useRef<DraftEdits>(new Map()).current
   if (asset.isError) {
     if (versionId && asset.error instanceof ApiError && asset.error.status === 404) {
       return <SelectedVersion key={JSON.stringify([assetType, stableId, versionId])}
-        actor={actor} registry={registry} ref={ref} versionId={versionId} />
+        actor={actor} registry={registry} ref={ref} versionId={versionId} draftEdits={draftEdits} />
     }
     return <CatalogError error={asset.error} retry={() => void asset.refetch()} />
   }
@@ -45,7 +47,7 @@ function AssetDetails({ actor, registry }: { actor: string; registry: string }) 
         <AssetRunsLink assetRef={asset.data.assetRef} />
       </div>} />
     <AssetMetadata asset={asset.data} />
-    <VersionHistory actor={actor} registry={registry} asset={asset.data} />
+    <VersionHistory actor={actor} registry={registry} asset={asset.data} draftEdits={draftEdits} />
   </div>
 }
 
@@ -114,7 +116,9 @@ function Metadata({ items }: { items: [string, ReactNode][] }) {
   </dl>
 }
 
-function VersionHistory({ actor, registry, asset }: { actor: string; registry: string; asset: CatalogAsset }) {
+function VersionHistory({ actor, registry, asset, draftEdits }: {
+  actor: string; registry: string; asset: CatalogAsset; draftEdits: DraftEdits
+}) {
   const { t } = useTranslation()
   const ref = asset.assetRef
   const { versionId, versionPage = 0 } = route.useSearch()
@@ -151,13 +155,14 @@ function VersionHistory({ actor, registry, asset }: { actor: string; registry: s
       </>}
     </section>
     {versionId && <SelectedVersion key={JSON.stringify([ref.assetType, ref.stableId, versionId])}
-      actor={actor} registry={registry} ref={ref} asset={asset} versionId={versionId} />}
-    {asset.canDraft && <VersionForm key={ref.stableId} actor={actor} registry={registry} asset={asset} />}
+      actor={actor} registry={registry} ref={ref} asset={asset} versionId={versionId} draftEdits={draftEdits} />}
+    {asset.canDraft && <VersionForm key={JSON.stringify(ref)} actor={actor} registry={registry} asset={asset} draftEdits={draftEdits} />}
   </>
 }
 
-function SelectedVersion({ actor, registry, ref, asset, versionId }: {
+function SelectedVersion({ actor, registry, ref, asset, versionId, draftEdits }: {
   actor: string; registry: string; ref: { assetType: string; stableId: string }; asset?: CatalogAsset; versionId: string
+  draftEdits: DraftEdits
 }) {
   const { t } = useTranslation()
   const selected = useQuery(catalogApi.version(actor, registry, ref, versionId))
@@ -191,18 +196,19 @@ function SelectedVersion({ actor, registry, ref, asset, versionId }: {
     <VersionGovernance actor={actor} registry={registry} asset={asset} version={version} />
     <VersionFeedbackPanel actor={actor} version={version.versionRef} />
     {asset?.canDraft && version.governanceState === 'draft' && version.revision !== null && (
-      <VersionForm key={version.revision} actor={actor} registry={registry} asset={asset} version={version} />
+      <VersionForm key={version.revision} actor={actor} registry={registry} asset={asset} version={version} draftEdits={draftEdits} />
     )}
   </>
 }
 
-function VersionForm({ actor, registry, asset, version }: {
-  actor: string; registry: string; asset: CatalogAsset; version?: CatalogVersion
+function VersionForm({ actor, registry, asset, version, draftEdits }: {
+  actor: string; registry: string; asset: CatalogAsset; version?: CatalogVersion; draftEdits: DraftEdits
 }) {
   const { t } = useTranslation()
   const client = useQueryClient()
   const navigate = route.useNavigate()
   const external = asset.sourceMode === 'external'
+  const draftKey = JSON.stringify([asset.assetRef, version?.versionRef.immutableVersionId, version?.revision])
   const [invalidDefinition, setInvalidDefinition] = useState(false)
   const mutation = useMutation({
     mutationFn: (input: DraftInput) => version && version.revision !== null
@@ -220,6 +226,14 @@ function VersionForm({ actor, registry, asset, version }: {
     })),
   }
 
+  function rememberEdit(event: FormEvent<HTMLFormElement>) {
+    const field = event.target
+    if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return
+    const values = draftEdits.get(draftKey) ?? new Map<string, string>()
+    values.set(field.name, field.value)
+    draftEdits.set(draftKey, values)
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (mutation.isPending) return
@@ -229,6 +243,7 @@ function VersionForm({ actor, registry, asset, version }: {
     if (!input) return
     mutation.mutate(input, {
       onSuccess: saved => {
+        draftEdits.delete(draftKey)
         if (!version) form.reset()
         void client.invalidateQueries({ queryKey: catalogApi.scope(actor, registry) })
         void navigate({ search: { versionId: saved.versionRef.immutableVersionId } })
@@ -236,10 +251,11 @@ function VersionForm({ actor, registry, asset, version }: {
     })
   }
 
-  return <form onSubmit={submit} className={`${catalogSection} max-w-2xl`} aria-busy={mutation.isPending}>
+  return <form onSubmit={submit} onChange={rememberEdit} className={`${catalogSection} max-w-2xl`} aria-busy={mutation.isPending}>
     <fieldset disabled={mutation.isPending} className="grid gap-4">
       <legend className={`${sectionTitle} mb-3`}>{t(version ? 'assetCatalog.editDraft' : 'assetCatalog.addVersion')}</legend>
-      <DraftFields external={external} assetType={asset.assetRef.assetType} ownerId={asset.ownerId ?? actor} initial={initial} />
+      <DraftFields external={external} assetType={asset.assetRef.assetType} ownerId={asset.ownerId ?? actor}
+        initial={initial} edits={draftEdits.get(draftKey)} />
       {invalidDefinition && <p role="alert" className="text-sm text-destructive">{t('assetCatalog.governance.invalidDefinition')}</p>}
       {mutation.isError && <CatalogError error={mutation.error} />}
       {mutation.isSuccess && <p role="status" className="text-sm">{t('assetCatalog.saved')}</p>}
