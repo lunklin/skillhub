@@ -1,5 +1,5 @@
 import { hasAuthorizedData } from '@/features/governance/authorized-query'
-import { useRef, useState, type ReactNode, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type FormEvent } from 'react'
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -231,6 +231,10 @@ function VersionForm({ actor, registry, asset, version, draftEdits }: {
   // The mutation cache outlives the form while its asset and version are reauthorized.
   const state = useMutationState({ filters: mutationFilter }).at(-1)
   const isPending = state?.status === 'pending'
+  const formRef = useRef<HTMLFormElement>(null)
+  useLayoutEffect(() => {
+    if (!version && state?.status === 'success') formRef.current?.reset()
+  }, [state, version])
   const initial = version && {
     resolvedVersion: version.resolvedVersion,
     descriptor: version.descriptor,
@@ -257,7 +261,7 @@ function VersionForm({ actor, registry, asset, version, draftEdits }: {
     mutation.mutate({ input, returnHref: router.state.location.href })
   }
 
-  return <form onSubmit={submit} onChange={rememberEdit} className={`${catalogSection} max-w-2xl`} aria-busy={isPending}>
+  return <form ref={formRef} onSubmit={submit} onChange={rememberEdit} className={`${catalogSection} max-w-2xl`} aria-busy={isPending}>
     <fieldset disabled={isPending} className="grid gap-4">
       <legend className={`${sectionTitle} mb-3`}>{t(version ? 'assetCatalog.editDraft' : 'assetCatalog.addVersion')}</legend>
       <DraftFields external={external} assetType={asset.assetRef.assetType} ownerId={asset.ownerId ?? actor}

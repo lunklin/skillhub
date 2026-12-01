@@ -186,13 +186,19 @@ describe('asset catalog routes', () => {
       link.getAttribute('href')?.includes(versionRef.immutableVersionId))).toBe(true)
   })
 
-  it('preserves edited fields and a pending save across successful catalog reauthorization', async () => {
+  it.each([
+    { scenario: 'on the original version', switchVersion: false, expectedVersion: 'draft-v2', expectedHeading: 'unsaved-v2' },
+    { scenario: 'after switching versions', switchVersion: true, expectedVersion: 'draft-v3', expectedHeading: 'Selected version' },
+  ])('preserves edits and completes a pending save across reauthorization $scenario', async ({
+    switchVersion, expectedVersion, expectedHeading,
+  }) => {
     const ref = { registryId: 'synthetic', assetType: 'agent', stableId: 'draft-agent' }
     const draftRef = { assetRef: ref, immutableVersionId: 'draft-v1' }
     const editable = { ...asset, assetRef: ref, sourceMode: 'descriptor', canDraft: true, nativeLocation: null }
     const draft = { ...version, versionRef: draftRef, governanceState: 'draft', nativeState: null,
       revision: 1, edges: [], descriptor: { description: 'Saved description' } }
     const saved = { ...draft, versionRef: { assetRef: ref, immutableVersionId: 'draft-v2' }, resolvedVersion: 'unsaved-v2' }
+    const other = { ...draft, versionRef: { assetRef: ref, immutableVersionId: 'draft-v3' }, resolvedVersion: 'Selected version' }
     const root = '/api/v1/governance/assets/agent/draft-agent'
     let refreshing = false
     const assetRefresh: { finish?: (response: Response) => void } = {}
@@ -213,6 +219,7 @@ describe('asset catalog routes', () => {
       if (pathname === `${root}/versions`) return envelope({ items: [draft], total: 1, page: 0, size: 20 })
       if (pathname === `${root}/versions/draft-v1`) return envelope(draft)
       if (pathname === `${root}/versions/draft-v2`) return envelope(saved)
+      if (pathname === `${root}/versions/draft-v3`) return envelope(other)
       if (pathname.endsWith('/dependencies')) return envelope({ items: [], total: 0 })
       if (pathname.endsWith('/feedback/options')) return envelope([], 403)
       if (pathname.includes('/feedback/versions/')) return envelope({ items: [] })
@@ -254,11 +261,17 @@ describe('asset catalog routes', () => {
     if (!form) throw new Error('Expected a draft form')
     fireEvent.submit(form)
     expect(posted).toHaveBeenCalledOnce()
+    if (switchVersion) {
+      await act(async () => history.push('/dashboard/assets/agent/draft-agent?versionId=draft-v3'))
+      expect(await screen.findByRole('heading', { name: other.resolvedVersion })).toBeTruthy()
+    }
     await act(async () => { finishSave?.(envelope(saved)) })
-    expect(await screen.findByRole('heading', { name: 'unsaved-v2' })).toBeTruthy()
-    expect(new URLSearchParams(history.location.search).get('versionId')).toBe('draft-v2')
-    expect(within(await screen.findByRole('group', { name: 'New version draft' }))
-      .getByLabelText('Version label')).toHaveProperty('value', '')
+    expect(await screen.findByRole('heading', { name: expectedHeading })).toBeTruthy()
+    await waitFor(() => expect(screen.getByText('Draft saved.')).toBeTruthy())
+    expect(new URLSearchParams(history.location.search).get('versionId')).toBe(expectedVersion)
+    const savedForm = within(screen.getByRole('group', { name: 'New version draft' }))
+    expect(savedForm.getByLabelText('Version label')).toHaveProperty('value', '')
+    expect(savedForm.getByLabelText('Description')).toHaveProperty('value', '')
   })
 
   it('submits an external registration draft and follows its immutable version', async () => {
