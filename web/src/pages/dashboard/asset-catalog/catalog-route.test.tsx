@@ -186,45 +186,79 @@ describe('asset catalog routes', () => {
       link.getAttribute('href')?.includes(versionRef.immutableVersionId))).toBe(true)
   })
 
-  it('preserves edited fields across successful catalog reauthorization', async () => {
+  it('preserves edited fields and a pending save across successful catalog reauthorization', async () => {
     const ref = { registryId: 'synthetic', assetType: 'agent', stableId: 'draft-agent' }
     const draftRef = { assetRef: ref, immutableVersionId: 'draft-v1' }
     const editable = { ...asset, assetRef: ref, sourceMode: 'descriptor', canDraft: true, nativeLocation: null }
     const draft = { ...version, versionRef: draftRef, governanceState: 'draft', nativeState: null,
       revision: 1, edges: [], descriptor: { description: 'Saved description' } }
+    const saved = { ...draft, versionRef: { assetRef: ref, immutableVersionId: 'draft-v2' }, resolvedVersion: 'unsaved-v2' }
     const root = '/api/v1/governance/assets/agent/draft-agent'
     let refreshing = false
-    let finishAsset: ((response: Response) => void) | undefined
-    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+    const assetRefresh: { finish?: (response: Response) => void } = {}
+    let finishSave: ((response: Response) => void) | undefined
+    const posted = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: RequestInit) => {
       const { pathname } = new URL(input, 'http://test.invalid')
       if (pathname.endsWith('/capabilities')) {
         return envelope({ registryId: 'synthetic', draftNamespaces: ['demo'], externalAuthorities: [] })
       }
-      if (pathname === root) return refreshing ? new Promise<Response>(resolve => { finishAsset = resolve }) : envelope(editable)
+      if (pathname === root) {
+        return refreshing ? new Promise<Response>(resolve => { assetRefresh.finish = resolve }) : envelope(editable)
+      }
+      if (pathname === `${root}/versions` && init?.method === 'POST') {
+        posted(init.body)
+        return new Promise<Response>(resolve => { finishSave = resolve })
+      }
       if (pathname === `${root}/versions`) return envelope({ items: [draft], total: 1, page: 0, size: 20 })
       if (pathname === `${root}/versions/draft-v1`) return envelope(draft)
+      if (pathname === `${root}/versions/draft-v2`) return envelope(saved)
       if (pathname.endsWith('/dependencies')) return envelope({ items: [], total: 0 })
       if (pathname.endsWith('/feedback/options')) return envelope([], 403)
       if (pathname.includes('/feedback/versions/')) return envelope({ items: [] })
       throw new Error(`Unexpected path: ${pathname}`)
     }))
 
-    renderAt('/dashboard/assets/agent/draft-agent?versionId=draft-v1')
+    const history = renderAt('/dashboard/assets/agent/draft-agent?versionId=draft-v1')
     const add = await screen.findByRole('group', { name: 'New version draft' })
     const edit = await screen.findByRole('group', { name: 'Edit version draft' })
     fireEvent.change(within(add).getByLabelText('Version label'), { target: { value: 'unsaved-v2' } })
     fireEvent.change(within(edit).getByLabelText('Description'), { target: { value: 'Unsaved edit' } })
 
-    refreshing = true
-    await act(async () => {
-      focusManager.setFocused(false)
-      focusManager.setFocused(true)
-    })
-    await waitFor(() => expect(finishAsset).toBeDefined())
-    expect(screen.queryByLabelText('Version label')).toBeNull()
-    await act(async () => { finishAsset?.(envelope(editable)) })
+    async function reauthorize() {
+      refreshing = true
+      assetRefresh.finish = undefined
+      await act(async () => {
+        focusManager.setFocused(false)
+        focusManager.setFocused(true)
+      })
+      await waitFor(() => expect(assetRefresh.finish).toBeDefined())
+      expect(screen.queryByLabelText('Version label')).toBeNull()
+      refreshing = false
+      await act(async () => { assetRefresh.finish?.(envelope(editable)) })
+    }
+
+    await reauthorize()
     expect(await screen.findByDisplayValue('unsaved-v2')).toBeTruthy()
     expect(await screen.findByDisplayValue('Unsaved edit')).toBeTruthy()
+
+    const addAfterRefresh = screen.getByRole('group', { name: 'New version draft' })
+    fireEvent.change(within(addAfterRefresh).getByLabelText('Description'), { target: { value: 'Draft to save' } })
+    fireEvent.click(within(addAfterRefresh).getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(posted).toHaveBeenCalledOnce())
+
+    await reauthorize()
+    const saving = within(await screen.findByRole('group', { name: 'New version draft' }))
+    expect(saving.getByRole('button', { name: /Saving/ }).matches(':disabled')).toBe(true)
+    const form = saving.getByRole('button', { name: /Saving/ }).closest('form')
+    if (!form) throw new Error('Expected a draft form')
+    fireEvent.submit(form)
+    expect(posted).toHaveBeenCalledOnce()
+    await act(async () => { finishSave?.(envelope(saved)) })
+    expect(await screen.findByRole('heading', { name: 'unsaved-v2' })).toBeTruthy()
+    expect(new URLSearchParams(history.location.search).get('versionId')).toBe('draft-v2')
+    expect(within(await screen.findByRole('group', { name: 'New version draft' }))
+      .getByLabelText('Version label')).toHaveProperty('value', '')
   })
 
   it('submits an external registration draft and follows its immutable version', async () => {

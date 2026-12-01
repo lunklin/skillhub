@@ -1,6 +1,6 @@
 import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { components } from '@/api/generated/schema'
@@ -184,7 +184,11 @@ function VersionReview({ actor, registry, asset, version }: VersionContext & { a
   const allowed: readonly Schema['ReviewRequest']['decision'][] = decisions[version.governanceState]
   const canSubmit = asset.canDraft && version.governanceState === 'draft'
   const canReview = asset.canReview && allowed.length > 0
+  const mutationKey = [...catalogApi.scope(actor, registry), 'review', version.versionRef, version.revision]
+  const filter = { mutationKey, exact: true }
+  const pending = useIsMutating(filter) > 0
   const write = useMutation({
+    mutationKey,
     mutationFn: async (action: 'submit' | Schema['ReviewRequest']['decision']) => {
       if (version.revision == null) return
       if (action === 'submit') await catalogApi.submit(version.versionRef, version.revision)
@@ -194,22 +198,26 @@ function VersionReview({ actor, registry, asset, version }: VersionContext & { a
     onSuccess: () => client.invalidateQueries({ queryKey: catalogApi.scope(actor, registry) }),
   })
 
+  function submit(action: 'submit' | Schema['ReviewRequest']['decision']) {
+    if (!client.isMutating(filter)) write.mutate(action)
+  }
+
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const chosen = allowed.find(value => value === decision)
-    if (chosen && !write.isPending) write.mutate(chosen)
+    if (chosen) submit(chosen)
   }
 
   if (version.revision == null || (!canSubmit && !canReview)) return null
   return <section className={`${catalogSection} space-y-3`}>
     <h2 className={sectionTitle}>{t('assetCatalog.governance.review')}</h2>
-    {canSubmit && <Button type="button" disabled={write.isPending} onClick={() => write.mutate('submit')}>
+    {canSubmit && <Button type="button" disabled={pending} onClick={() => submit('submit')}>
       {t('assetCatalog.governance.submit')}
     </Button>}
     {canReview && <form className="flex flex-wrap items-end gap-3" onSubmit={review}>
       <CatalogSelect label={t('assetCatalog.governance.decision')} value={decision} onChange={setDecision} required
         placeholder={t('assetCatalog.select')} options={allowed.map(value => ({ value, label: t(`assetCatalog.governance.actions.${value}`) }))} />
-      <Button type="submit" disabled={!decision || write.isPending}>{t('assetCatalog.governance.applyDecision')}</Button>
+      <Button type="submit" disabled={!decision || pending}>{t('assetCatalog.governance.applyDecision')}</Button>
     </form>}
     {write.isError && <CatalogError error={write.error} retry={() => void client.invalidateQueries({ queryKey: catalogApi.scope(actor, registry) })} />}
   </section>

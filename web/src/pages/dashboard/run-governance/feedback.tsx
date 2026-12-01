@@ -1,6 +1,6 @@
 import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { useState, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/client'
 import { runApi, type FeedbackEntry, type FeedbackOptions, type FeedbackPage, type FeedbackTarget, type VersionRef } from '@/features/run-governance/run-api'
@@ -64,7 +64,11 @@ function FeedbackForm({ actor, registry, target, options, onCreated }: {
   const client = useQueryClient()
   const [choice, setChoice] = useState('')
   const [rating, setRating] = useState('none')
+  const mutationKey = [...runApi.scope(actor, registry), 'create-feedback', target]
+  const filter = { mutationKey, exact: true }
+  const pending = useIsMutating(filter) > 0
   const submit = useMutation({
+    mutationKey,
     mutationFn: runApi.createFeedback,
     meta: { skipGlobalErrorHandler: true },
     onSuccess: async () => {
@@ -78,7 +82,7 @@ function FeedbackForm({ actor, registry, target, options, onCreated }: {
   function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const item = options.find(({ category, summary }) => JSON.stringify([category, summary]) === choice)
-    if (!item?.category || !item.summary || submit.isPending) return
+    if (!item?.category || !item.summary || client.isMutating(filter)) return
     submit.mutate({ target, category: item.category, summary: item.summary, rating: rating === 'none' ? undefined : Number(rating) })
   }
 
@@ -86,16 +90,16 @@ function FeedbackForm({ actor, registry, target, options, onCreated }: {
     <h3 className="text-sm font-semibold">{t('runGovernance.feedback.create')}</h3>
     <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <CatalogSelect label={t('runGovernance.feedback.summary')} value={choice} onChange={setChoice} required
-        placeholder={t('assetCatalog.select')} disabled={submit.isPending}
+        placeholder={t('assetCatalog.select')} disabled={pending}
         options={options.flatMap(item => item.category && item.summary ? [{
           value: JSON.stringify([item.category, item.summary]),
           label: `${t(`runGovernance.feedback.category.${item.category}`)} · ${item.summary}`,
         }] : [])} />
       <CatalogSelect label={t('runGovernance.feedback.rating')} value={rating} onChange={setRating}
-        disabled={submit.isPending} options={[{ value: 'none', label: t('runGovernance.na') },
+        disabled={pending} options={[{ value: 'none', label: t('runGovernance.na') },
           ...ratings.map(value => ({ value, label: value }))]} />
     </div>
-    <Button type="submit" disabled={!choice || submit.isPending}>{t('runGovernance.feedback.create')}</Button>
+    <Button type="submit" disabled={!choice || pending}>{t('runGovernance.feedback.create')}</Button>
     {submit.isError && <RunRequestError error={submit.error} />}
     {submit.isSuccess && <p role="status" className="text-sm">{t('runGovernance.feedback.saved')}</p>}
   </form>
@@ -124,7 +128,11 @@ function FeedbackResolution({ actor, registry, item, id, status, revision }: {
   const client = useQueryClient()
   const [choice, setChoice] = useState<string>(status)
   const transitions = feedbackStates.slice(feedbackStates.indexOf(status))
+  const mutationKey = [...runApi.scope(actor, registry), 'update-feedback', id, revision]
+  const filter = { mutationKey, exact: true }
+  const pending = useIsMutating(filter) > 0
   const save = useMutation({
+    mutationKey,
     mutationFn: ({ assigneeId, next }: { assigneeId?: string; next?: typeof feedbackStates[number] }) =>
       runApi.updateFeedback(id, { expectedRevision: revision, status: next, assigneeId }),
     meta: { skipGlobalErrorHandler: true },
@@ -133,6 +141,7 @@ function FeedbackResolution({ actor, registry, item, id, status, revision }: {
 
   function resolve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (client.isMutating(filter)) return
     const assigneeId = formText(new FormData(event.currentTarget), 'assignee')
     const next = transitions.find(current => current === choice && current !== status)
     const replacement = assigneeId && assigneeId !== item.assigneeId ? assigneeId : undefined
@@ -143,7 +152,7 @@ function FeedbackResolution({ actor, registry, item, id, status, revision }: {
     <CatalogSelect label={t('runGovernance.feedback.statusLabel')} value={choice} onChange={setChoice}
       options={transitions.map(value => ({ value, label: t(`runGovernance.feedback.status.${value}`) }))} />
     <RunField name="assignee" maxLength={128} label={t('runGovernance.feedback.reassign')} />
-    <Button type="submit" size="sm" variant="outline" disabled={save.isPending}>{t('runGovernance.feedback.update')}</Button>
+    <Button type="submit" size="sm" variant="outline" disabled={pending}>{t('runGovernance.feedback.update')}</Button>
     {save.isError && <RunRequestError error={save.error} />}
   </form>
 }

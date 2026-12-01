@@ -1,7 +1,7 @@
 import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { useRef, useState, type ReactNode, type FormEvent } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi, Link, useRouter } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '@/api/client'
 import { catalogApi, type CatalogAsset, type CatalogVersion, type DraftInput } from '@/features/asset-catalog/api'
@@ -207,16 +207,30 @@ function VersionForm({ actor, registry, asset, version, draftEdits }: {
   const { t } = useTranslation()
   const client = useQueryClient()
   const navigate = route.useNavigate()
+  const router = useRouter()
   const external = asset.sourceMode === 'external'
   const draftKey = JSON.stringify([asset.assetRef, version?.versionRef.immutableVersionId, version?.revision])
+  const mutationKey = [...catalogApi.scope(actor, registry), 'save-version', draftKey]
+  const mutationFilter = { mutationKey, exact: true }
   const [invalidDefinition, setInvalidDefinition] = useState(false)
   const mutation = useMutation({
-    mutationFn: (input: DraftInput) => version && version.revision !== null
+    mutationKey,
+    mutationFn: ({ input }: { input: DraftInput; returnHref: string }) => version && version.revision !== null
       ? catalogApi.editVersion(version.versionRef, input, version.revision)
       : catalogApi.addVersion(asset.assetRef, input),
     retry: false,
     meta: { skipGlobalErrorHandler: true },
+    onSuccess: async (saved, { returnHref }) => {
+      draftEdits.delete(draftKey)
+      if (router.state.location.href === returnHref) {
+        void navigate({ search: { versionId: saved.versionRef.immutableVersionId } })
+      }
+      await client.invalidateQueries({ queryKey: catalogApi.scope(actor, registry) })
+    },
   })
+  // The mutation cache outlives the form while its asset and version are reauthorized.
+  const state = useMutationState({ filters: mutationFilter }).at(-1)
+  const isPending = state?.status === 'pending'
   const initial = version && {
     resolvedVersion: version.resolvedVersion,
     descriptor: version.descriptor,
@@ -236,30 +250,22 @@ function VersionForm({ actor, registry, asset, version, draftEdits }: {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (mutation.isPending) return
-    const form = event.currentTarget
-    const input = versionInput(new FormData(form), external, asset.assetRef.assetType, initial)
+    if (client.isMutating(mutationFilter)) return
+    const input = versionInput(new FormData(event.currentTarget), external, asset.assetRef.assetType, initial)
     setInvalidDefinition(!input)
     if (!input) return
-    mutation.mutate(input, {
-      onSuccess: saved => {
-        draftEdits.delete(draftKey)
-        if (!version) form.reset()
-        void client.invalidateQueries({ queryKey: catalogApi.scope(actor, registry) })
-        void navigate({ search: { versionId: saved.versionRef.immutableVersionId } })
-      },
-    })
+    mutation.mutate({ input, returnHref: router.state.location.href })
   }
 
-  return <form onSubmit={submit} onChange={rememberEdit} className={`${catalogSection} max-w-2xl`} aria-busy={mutation.isPending}>
-    <fieldset disabled={mutation.isPending} className="grid gap-4">
+  return <form onSubmit={submit} onChange={rememberEdit} className={`${catalogSection} max-w-2xl`} aria-busy={isPending}>
+    <fieldset disabled={isPending} className="grid gap-4">
       <legend className={`${sectionTitle} mb-3`}>{t(version ? 'assetCatalog.editDraft' : 'assetCatalog.addVersion')}</legend>
       <DraftFields external={external} assetType={asset.assetRef.assetType} ownerId={asset.ownerId ?? actor}
         initial={initial} edits={draftEdits.get(draftKey)} />
       {invalidDefinition && <p role="alert" className="text-sm text-destructive">{t('assetCatalog.governance.invalidDefinition')}</p>}
-      {mutation.isError && <CatalogError error={mutation.error} />}
-      {mutation.isSuccess && <p role="status" className="text-sm">{t('assetCatalog.saved')}</p>}
-      <div><Button type="submit">{t(mutation.isPending ? 'assetCatalog.saving' : 'assetCatalog.saveDraft')}</Button></div>
+      {state?.status === 'error' && <CatalogError error={state.error} />}
+      {state?.status === 'success' && <p role="status" className="text-sm">{t('assetCatalog.saved')}</p>}
+      <div><Button type="submit">{t(isPending ? 'assetCatalog.saving' : 'assetCatalog.saveDraft')}</Button></div>
     </fieldset>
   </form>
 }
