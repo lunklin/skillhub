@@ -1,0 +1,1 @@
+ALTER TABLE review_task ADD COLUMN managed_submission BOOLEAN NOT NULL DEFAULT FALSE;

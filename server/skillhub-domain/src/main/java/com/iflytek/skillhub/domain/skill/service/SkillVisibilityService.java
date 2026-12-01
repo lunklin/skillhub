@@ -18,6 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 /** Changes access scope without changing the published package or version identity. */
 @Service
 public class SkillVisibilityService {
+
+    private ManagedSkillSubmission managedSubmission;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setManagedSubmission(ManagedSkillSubmission managedSubmission) {
+        this.managedSubmission = managedSubmission;
+    }
+
     private final SkillOwnerAccessPolicy ownerAccess;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
@@ -46,6 +54,9 @@ public class SkillVisibilityService {
     public ReviewTask change(Long skillId, SkillVisibility target, String actor,
             Map<Long, NamespaceRole> roles, Set<String> platformRoles) {
         Skill skill = lockedSkill(skillId);
+        if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(skill.getNamespaceId(), actor);
+        }
         ownerAccess.assertCanWrite(skill, actor, platformRoles);
         assertCanManage(skill, actor, roles, platformRoles);
         assertActive(skill);

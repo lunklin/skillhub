@@ -108,6 +108,9 @@ public class ReviewTask {
     @Column(name = "submitted_at", nullable = false)
     private Instant submittedAt = Instant.now();
 
+    @Column(name = "managed_submission", nullable = false)
+    private boolean managedSubmission;
+
     @Column(name = "reviewed_at")
     private Instant reviewedAt;
 
@@ -277,6 +280,10 @@ public class ReviewTask {
     public void setReviewComment(String reviewComment) {
         this.reviewComment = reviewComment;
     }
+
+    public void markManagedSubmission() { managedSubmission = true; }
+
+    public boolean isManagedSubmission() { return managedSubmission; }
 
     public Instant getSubmittedAt() { return submittedAt; }
 

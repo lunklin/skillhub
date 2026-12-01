@@ -1,5 +1,7 @@
 package com.iflytek.skillhub.domain.review;
 
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
+
 import com.iflytek.skillhub.domain.event.BusinessEventSnapshot;
 
 import com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy;
@@ -44,6 +46,14 @@ import java.util.Set;
  */
 @Service
 public class PromotionService {
+
+    private ManagedSkillSubmission managedSubmission;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setManagedSubmission(ManagedSkillSubmission managedSubmission) {
+        this.managedSubmission = managedSubmission;
+    }
+
     private final SkillOwnerAccessPolicy ownerAccess;
 
     private final PromotionRequestRepository promotionRequestRepository;
@@ -111,6 +121,10 @@ public class PromotionService {
         Skill sourceSkill = skillRepository.findById(sourceSkillId)
                 .orElseThrow(() -> new DomainNotFoundException("skill.not_found", sourceSkillId));
 
+        if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(sourceSkill.getNamespaceId(), userId);
+            managedSubmission.rejectAlternate(targetNamespaceId, userId);
+        }
         SkillVersion sourceVersion = skillVersionRepository.findById(sourceVersionId)
                 .orElseThrow(() -> new DomainNotFoundException("skill_version.not_found", sourceVersionId));
 
@@ -193,6 +207,10 @@ public class PromotionService {
 
         Skill sourceSkill = skillRepository.findById(request.getSourceSkillId())
                 .orElseThrow(() -> new DomainNotFoundException("skill.not_found", request.getSourceSkillId()));
+        if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(sourceSkill.getNamespaceId(), request.getSubmittedBy());
+            managedSubmission.rejectAlternate(request.getTargetNamespaceId(), request.getSubmittedBy());
+        }
         Map<Long, NamespaceRole> submitterNamespaceRoles = namespaceMemberRepository
                 .findByNamespaceIdAndUserId(sourceSkill.getNamespaceId(), request.getSubmittedBy())
                 .map(NamespaceMember::getRole)

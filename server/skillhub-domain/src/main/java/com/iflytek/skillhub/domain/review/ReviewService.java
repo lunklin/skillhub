@@ -1,5 +1,7 @@
 package com.iflytek.skillhub.domain.review;
 
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
+
 import com.iflytek.skillhub.domain.event.BusinessEventSnapshot;
 
 import com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy;
@@ -53,6 +55,14 @@ public class ReviewService {
     private final SkillVersionRepository skillVersionRepository;
     private final SkillRepository skillRepository;
     private final NamespaceRepository namespaceRepository;
+
+    private ManagedSkillSubmission managedSubmission;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setManagedSubmission(ManagedSkillSubmission managedSubmission) {
+        this.managedSubmission = managedSubmission;
+    }
+
     private final ReviewPermissionChecker permissionChecker;
     private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
@@ -120,6 +130,9 @@ public class ReviewService {
         }
         Namespace namespace = namespaceRepository.findById(skill.getNamespaceId())
                 .orElseThrow(() -> new DomainNotFoundException("namespace.not_found", skill.getNamespaceId()));
+        if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(namespace, userId);
+        }
         assertNamespaceActive(namespace);
         if (!platformRoles.contains("SKILL_ADMIN")) {
             ownerAccess.assertCanWrite(skill, userId, platformRoles);
@@ -176,6 +189,9 @@ public class ReviewService {
         }
         Namespace namespace = namespaceRepository.findById(skill.getNamespaceId())
                 .orElseThrow(() -> new DomainNotFoundException("namespace.not_found", skill.getNamespaceId()));
+        if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(namespace, userId);
+        }
         assertNamespaceActive(namespace);
         ownerAccess.assertCanWrite(skill, userId, Set.of());
 
@@ -242,20 +258,39 @@ public class ReviewService {
             throw new DomainForbiddenException("review.no_permission");
         }
 
-        return approveCheckedTask(task, reviewerId, comment);
+        return approveCheckedTask(namespace, task, reviewerId, comment);
     }
 
-    private ReviewTask approveCheckedTask(ReviewTask task, String reviewerId, String comment) {
+    private Skill requireSkill(SkillVersion version) {
+        return skillRepository.findById(version.getSkillId())
+                .orElseThrow(() -> new DomainNotFoundException("skill.not_found", version.getSkillId()));
+    }
+
+    private ReviewTask approveCheckedTask(Namespace namespace, ReviewTask task, String reviewerId, String comment) {
         Long reviewTaskId = task.getId();
+        boolean managed = managedSubmission != null && (managedSubmission.protectsNamespace(namespace.getId())
+                || managedSubmission.protectsNamespace(namespace.getSlug()));
+        if (task.isManagedSubmission() && !managed) {
+            throw ManagedSkillSubmission.denied();
+        }
+        if (managed && (task.getSubjectType() != ReviewSubjectType.SKILL_VERSION
+                || task.getRequestedVisibility() != null || task.getAvatarCandidateId() != null
+                || task.isAvatarRemoval())) {
+            throw ManagedSkillSubmission.denied();
+        }
         if (task.getRequestedVisibility() != null) { visibilityService.validateApproval(task); }
         if (avatarParticipant != null) { avatarParticipant.validateApproval(task, comment); }
         if (task.getSubjectType() == ReviewSubjectType.SKILL_METADATA) {
             return decideMetadata(task, reviewerId, comment, true);
         }
-        SkillVersion skillVersion = skillVersionRepository.findById(task.getSkillVersionId())
+        SkillVersion skillVersion = (managed ? skillVersionRepository.findByIdForUpdate(task.getSkillVersionId())
+                : skillVersionRepository.findById(task.getSkillVersionId()))
                 .orElseThrow(() -> new DomainNotFoundException("skill_version.not_found", task.getSkillVersionId()));
         if (skillVersion.getStatus() == SkillVersionStatus.SCANNING) {
             throw new DomainBadRequestException("review.approve.scan_in_progress", reviewTaskId);
+        }
+        if (managed) {
+            managedSubmission.requireHumanApproval(namespace, task, requireSkill(skillVersion), skillVersion, reviewerId);
         }
 
         int updated = reviewTaskRepository.updateStatusWithVersion(
@@ -268,8 +303,7 @@ public class ReviewService {
         task.recordDecision(ReviewDecisionMethod.HUMAN, null);
         entityManager.detach(task);
 
-        Skill skill = skillRepository.findById(skillVersion.getSkillId())
-                .orElseThrow(() -> new DomainNotFoundException("skill.not_found", skillVersion.getSkillId()));
+        Skill skill = requireSkill(skillVersion);
 
         // Check no other owner has a published skill with the same slug
         List<Skill> sameSlugSkills = skillRepository.findByNamespaceIdAndSlug(skill.getNamespaceId(), skill.getSlug());
@@ -324,7 +358,8 @@ public class ReviewService {
      * @return false when another transition already settled this task (duplicate or late callback)
      */
     public boolean approveAutomatically(ReviewTask task, Skill skill, SkillVersion skillVersion, String scanTaskId) {
-        if (task.getStatus() != ReviewTaskStatus.PENDING
+        if (task.isManagedSubmission() || managedSubmission != null && managedSubmission.protectsNamespace(task.getNamespaceId())
+                || task.getStatus() != ReviewTaskStatus.PENDING
                 || skillVersion.getStatus() != SkillVersionStatus.PENDING_REVIEW) {
             return false;
         }
