@@ -1,3 +1,4 @@
+import { authorizedQueryOptions } from '@/features/governance/authorized-query'
 import { queryOptions } from '@tanstack/react-query'
 import type { operations } from '@/api/generated/schema'
 import { governanceQuery, governanceRead, governanceResource, governanceWrite, type GovernanceResponse } from './api'
@@ -19,42 +20,34 @@ export type FeedbackTarget = { runRef: NonNullable<RunRef> } | { versionRef: Ver
 const scope = (actor: string, registry: string) => ['governance', 'run-read', actor, registry] as const
 const detailScope = (actor: string, registry: string, sourceId: string, runId: string) =>
   [...scope(actor, registry), 'detail', sourceId, runId] as const
-const config = {
-  staleTime: 0,
-  refetchOnWindowFocus: 'always',
-  retry: false,
-  meta: { skipGlobalErrorHandler: true },
-} as const
-
 export const runApi = {
   scope,
   list: (actor: string, registry: string, filters: RunFilters, page: number) => queryOptions({
-    ...config,
+    ...authorizedQueryOptions,
     queryKey: [...scope(actor, registry), 'list', filters, page],
     queryFn: ({ signal }) => governanceRead<RunList>(governanceResource('/runs') + governanceQuery({ ...filters, page }), signal),
   }),
   summary: (actor: string, registry: string, filters: RunFilters, aggregate = false) => queryOptions({
-    ...config,
+    ...authorizedQueryOptions,
     queryKey: [...scope(actor, registry), 'summary', filters, aggregate],
     queryFn: ({ signal }) => governanceRead<RunSummary>(governanceResource('/runs', 'summary')
       + governanceQuery({ ...filters, aggregate: aggregate ? 'true' : undefined }), signal),
   }),
   detail: (actor: string, registry: string, sourceId: string, runId: string, feedbackPage: number) => queryOptions({
-    ...config,
-    refetchOnMount: 'always',
+    ...authorizedQueryOptions,
     queryKey: [...detailScope(actor, registry, sourceId, runId), feedbackPage],
     queryFn: ({ signal }) => governanceRead<RunDetail>(
       governanceResource('/runs', sourceId, runId) + governanceQuery({ feedbackPage }), signal),
   }),
   versionFeedback: (actor: string, version: VersionRef, page: number) => queryOptions({
-    ...config,
+    ...authorizedQueryOptions,
     queryKey: [...scope(actor, version.assetRef.registryId), 'versionFeedback', version, page],
     queryFn: ({ signal }) => governanceRead<FeedbackPage>(governanceResource(
       '/feedback/versions', version.assetRef.assetType, version.assetRef.stableId, version.immutableVersionId,
     ) + governanceQuery({ page }), signal),
   }),
   options: (actor: string, registry: string, target: FeedbackTarget) => queryOptions({
-    ...config,
+    ...authorizedQueryOptions,
     queryKey: 'runRef' in target
       ? [...detailScope(actor, registry, target.runRef.sourceId ?? '', target.runRef.runId ?? ''), 'options']
       : [...scope(actor, registry), 'options', target],

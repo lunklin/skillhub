@@ -66,6 +66,10 @@ public class GovernanceRunAccess {
         return settings.registryId();
     }
 
+    boolean intakeEnabled() {
+        return settings.ingest().enabled();
+    }
+
     Instant incompleteBefore(Instant now) {
         return now.minus(settings.ingest().incompleteAfter());
     }
@@ -76,13 +80,19 @@ public class GovernanceRunAccess {
     }
 
     boolean visible(RunReadQueryRepository.RunRow run, String actor, Map<VersionRef, Optional<VisibleVersion>> cache) {
-        return cache.computeIfAbsent(run.version(), ref -> versions.find(ref, actor))
-                .filter(version -> run.namespace().equals(version.namespace())
-                        && Objects.equals(run.resolvedVersion(), version.resolvedVersion())).isPresent();
+        return visible(run.version(), run.namespace(), run.resolvedVersion(), actor, cache);
+    }
+
+    boolean visible(VersionRef ref, String namespace, String resolvedVersion, String actor,
+                    Map<VersionRef, Optional<VisibleVersion>> cache) {
+        return cache.computeIfAbsent(ref, key -> versions.find(key, actor))
+                .filter(version -> namespace.equals(version.namespace())
+                        && Objects.equals(resolvedVersion, version.resolvedVersion())).isPresent();
     }
 
     boolean sourceVersionVisible(RunReadQueryRepository.SourceVersion source, String actor) {
-        return versions.find(source.ref(), actor).filter(version -> source.namespace().equals(version.namespace())).isPresent();
+        return versions.find(source.ref(), actor)
+                .filter(version -> !version.deleted() && source.namespace().equals(version.namespace())).isPresent();
     }
 
     Anchor versionAnchor(VersionRef ref, String actor) {

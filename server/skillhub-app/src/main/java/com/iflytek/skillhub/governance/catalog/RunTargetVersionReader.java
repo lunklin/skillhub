@@ -27,8 +27,11 @@ public class RunTargetVersionReader {
         }
         return query.asset(ref.assetRef(), actor)
                 .flatMap(asset -> query.version(asset, actor, ref.immutableVersionId())
-                        .map(version -> new VisibleVersion(asset.namespace(), version.resolvedVersion())));
+                        .map(version -> new VisibleVersion(asset.namespace(), version.resolvedVersion(),
+                                CatalogQueryRepository.DELETED.equals(version.nativeState()))))
+                .or(() -> query.deletedSkillVersion(ref, actor)
+                        .map(history -> new VisibleVersion(history.namespace(), history.version().resolvedVersion(), true)));
     }
 
-    public record VisibleVersion(String namespace, String resolvedVersion) {}
+    public record VisibleVersion(String namespace, String resolvedVersion, boolean deleted) {}
 }

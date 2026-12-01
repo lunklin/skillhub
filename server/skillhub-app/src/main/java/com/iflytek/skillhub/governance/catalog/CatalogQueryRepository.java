@@ -26,6 +26,8 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class CatalogQueryRepository {
+    static final String DELETED = "DELETED";
+
     // Native visibility follows VisibilityChecker and the native version access rules without
     // a platform-role bypass. Namespace membership is read with the data in the same snapshot.
     private static final String SKILL_RIGHTS = """
@@ -49,6 +51,26 @@ public class CatalogQueryRepository {
                   END
             )
             """;
+
+    private static final String DELETED_SKILL_RIGHTS = """
+            , visible_deleted_skill AS (
+                SELECT h.*, n.slug AS namespace
+                FROM governance_deleted_skill_version h
+                JOIN namespace n ON n.id = h.namespace_id
+                LEFT JOIN skill live ON live.id = h.skill_id
+                LEFT JOIN visible_skill managed ON managed.id = live.id AND managed.manages
+                LEFT JOIN namespace_member m ON m.namespace_id = n.id AND m.user_id = :actor
+                WHERE (managed.id IS NOT NULL AND managed.namespace_id = h.namespace_id)
+                    OR (live.id IS NULL AND m.role IN ('OWNER', 'ADMIN'))
+            )
+            """;
+
+    private static final String DELETED_SKILL_FIELDS = """
+            CAST(h.version_id AS varchar) AS immutable_version_id, h.resolved_version,
+            'ungoverned' AS governance_state, '%s' AS native_state, h.created_at,
+            CAST(NULL AS bigint) AS revision, CAST(NULL AS varchar) AS external_revision,
+            CAST(NULL AS varchar) AS descriptor_description, CAST(NULL AS jsonb) AS descriptor_definition
+            """.formatted(DELETED);
 
     private static final String SUITE_VERSION_ACL = """
             CASE
@@ -223,6 +245,16 @@ public class CatalogQueryRepository {
                 (row, index) -> version(asset.assetRef(), row)).stream().findFirst();
     }
 
+    Optional<DeletedSkillVersion> deletedSkillVersion(VersionRef ref, String actor) {
+        if (ref.assetRef().assetType() != Type.skill) {
+            return Optional.empty();
+        }
+        return jdbc.query(SKILL_RIGHTS + DELETED_SKILL_RIGHTS + "SELECT h.namespace, " + DELETED_SKILL_FIELDS + """
+                FROM visible_deleted_skill h WHERE h.skill_id = :nativeStableId AND h.version_id = :nativeVersionId
+                """, edgeParams(ref, actor), (row, index) ->
+                new DeletedSkillVersion(version(ref.assetRef(), row), row.getString("namespace"))).stream().findFirst();
+    }
+
     Optional<Long> lockDraftNamespace(String actor, String slug, boolean newAsset) {
         String role = newAsset ? "m.role IN ('OWNER','ADMIN')" : "m.role IN ('OWNER','ADMIN','MEMBER')";
         return jdbc.query("""
@@ -255,7 +287,7 @@ public class CatalogQueryRepository {
                     """;
         }
         if (asset.assetRef().assetType() == Type.skill) {
-            return SKILL_RIGHTS + """
+            return SKILL_RIGHTS + DELETED_SKILL_RIGHTS + """
                     , visible_version AS (
                         SELECT CAST(v.id AS varchar) AS immutable_version_id, v.version AS resolved_version,
                             'ungoverned' AS governance_state, v.status AS native_state, v.created_at,
@@ -263,8 +295,10 @@ public class CatalogQueryRepository {
                             CAST(NULL AS varchar) AS descriptor_description, CAST(NULL AS jsonb) AS descriptor_definition
                         FROM visible_skill s JOIN skill_version v ON v.skill_id = s.id
                         WHERE s.id = CAST(:stableId AS bigint) AND (v.status = 'PUBLISHED' OR s.manages)
+                        UNION ALL
+                        SELECT %s FROM visible_deleted_skill h WHERE h.skill_id = CAST(:stableId AS bigint)
                     )
-                    """;
+                    """.formatted(DELETED_SKILL_FIELDS);
         }
         return """
                 WITH visible_version AS (
@@ -390,7 +424,7 @@ public class CatalogQueryRepository {
     }
 
     List<Edge> nativeSuiteEdges(VersionRef ref) {
-        return jdbc.query(nativeEdgesSql(false), edgeParams(ref, ""), (row, index) -> edge(ref.assetRef().registryId(), row));
+        return jdbc.query(nativeEdgesSql(false, false), edgeParams(ref, ""), (row, index) -> edge(ref.assetRef().registryId(), row));
     }
 
     /**
@@ -400,7 +434,7 @@ public class CatalogQueryRepository {
     List<RelatedVersion> neighbors(VersionRef origin, String actor, boolean reverse, int depth, int limit) {
         String originKey = reverse ? "to" : "from";
         String neighborKey = reverse ? "from" : "to";
-        String sql = ASSETS + """
+        String sql = ASSETS + DELETED_SKILL_RIGHTS + """
                 , edges AS (
                     SELECT from_type, from_id, from_version_id, to_type, to_id, to_version_id,
                            kind, required, role, step_id, display_snapshot, position
@@ -410,10 +444,13 @@ public class CatalogQueryRepository {
                     UNION ALL
                     %3$s
                 )
-                SELECT e.*, a.namespace, a.name, a.owner_id,
-                    COALESCE(g.resolved_version, sk.version, su.version) AS resolved_version
+                SELECT e.*, COALESCE(a.namespace, h.namespace) AS namespace,
+                    COALESCE(a.name, e.%2$s_id) AS name, a.owner_id,
+                    COALESCE(g.resolved_version, sk.version, su.version, h.resolved_version) AS resolved_version
                 FROM edges e
-                JOIN visible_asset a ON (a.asset_type, a.stable_id) = (e.%2$s_type, e.%2$s_id)
+                LEFT JOIN visible_asset a ON (a.asset_type, a.stable_id) = (e.%2$s_type, e.%2$s_id)
+                LEFT JOIN visible_deleted_skill h ON e.%2$s_type = 'skill'
+                    AND h.version_id = %4$s AND h.skill_id = %7$s
                 LEFT JOIN governance_asset_version g ON a.source_mode <> 'native_registry'
                     AND (g.registry_id, g.asset_type, g.stable_id, g.immutable_version_id) =
                         (:registry, e.%2$s_type, e.%2$s_id, e.%2$s_version_id)
@@ -431,11 +468,12 @@ public class CatalogQueryRepository {
                     WHERE a.source_mode = 'native_registry' AND a.asset_type = 'suite'
                       AND v.id = %4$s AND CAST(s.id AS varchar) = a.stable_id AND (%6$s)
                 ) su ON TRUE
-                WHERE COALESCE(g.resolved_version, sk.version, su.version) IS NOT NULL
+                WHERE COALESCE(g.resolved_version, sk.version, su.version, h.resolved_version) IS NOT NULL
                 ORDER BY e.%2$s_type, e.%2$s_id, e.%2$s_version_id, e.position, e.kind
                 LIMIT :limit
-                """.formatted(originKey, neighborKey, nativeEdgesSql(reverse),
-                safeNativeId("e." + neighborKey + "_version_id"), SUITE_REVIEW_JOIN, SUITE_VERSION_ACL);
+                """.formatted(originKey, neighborKey, nativeEdgesSql(reverse, true),
+                safeNativeId("e." + neighborKey + "_version_id"), SUITE_REVIEW_JOIN, SUITE_VERSION_ACL,
+                safeNativeId("e." + neighborKey + "_id"));
 
         return jdbc.query(sql, edgeParams(origin, actor).addValue("limit", limit), (row, index) -> {
             Edge edge = edge(origin.assetRef().registryId(), row);
@@ -444,23 +482,43 @@ public class CatalogQueryRepository {
         });
     }
 
-    private static String nativeEdgesSql(boolean reverse) {
+    private static String nativeEdgesSql(boolean reverse, boolean includeDeleted) {
         String origin = reverse
                 ? ":type = 'skill' AND m.skill_id = :nativeStableId AND m.skill_version_id = :nativeVersionId"
                 : ":type = 'suite' AND v.suite_id = :nativeStableId AND v.id = :nativeVersionId";
+        String members = """
+                SELECT v.suite_id, v.id AS suite_version_id, m.skill_id, m.skill_version_id, m.position, m.entry
+                FROM skill_suite_version_member m JOIN skill_suite_version v ON v.id = m.suite_version_id
+                WHERE m.skill_id IS NOT NULL AND m.skill_version_id IS NOT NULL AND %s
+                """.formatted(origin);
+        if (includeDeleted) {
+            String deletedOrigin = reverse
+                    ? ":type = 'skill' AND h.skill_id = :nativeStableId AND h.version_id = :nativeVersionId"
+                    : origin;
+            members += """
+                    UNION ALL
+                    SELECT v.suite_id, v.id, h.skill_id, h.version_id, m.position, m.entry
+                    FROM governance_deleted_suite_member d
+                    JOIN governance_deleted_skill_version h ON h.version_id = d.version_id
+                    JOIN skill_suite_version_member m ON m.id = d.member_id
+                    JOIN skill_suite_version v ON v.id = m.suite_version_id
+                    WHERE %s
+                    """.formatted(deletedOrigin);
+        }
         return """
-                SELECT CAST('suite' AS varchar) AS from_type, CAST(v.suite_id AS varchar) AS from_id,
-                       CAST(v.id AS varchar) AS from_version_id, CAST('skill' AS varchar) AS to_type,
+                SELECT CAST('suite' AS varchar) AS from_type, CAST(m.suite_id AS varchar) AS from_id,
+                       CAST(m.suite_version_id AS varchar) AS from_version_id, CAST('skill' AS varchar) AS to_type,
                        CAST(m.skill_id AS varchar) AS to_id, CAST(m.skill_version_id AS varchar) AS to_version_id,
                        edge.kind, true AS required, edge.kind AS role, CAST(NULL AS varchar) AS step_id,
                        CAST(NULL AS varchar) AS display_snapshot, m.position
-                FROM skill_suite_version_member m JOIN skill_suite_version v ON v.id = m.suite_version_id
+                FROM (%s) m
                 CROSS JOIN LATERAL (
                     SELECT CAST('member' AS varchar) AS kind UNION ALL SELECT 'entry' WHERE m.entry
                 ) edge
-                WHERE m.skill_id IS NOT NULL AND m.skill_version_id IS NOT NULL AND %s
-                """.formatted(origin);
+                """.formatted(members);
     }
+
+    record DeletedSkillVersion(Draft version, String namespace) {}
 
     private MapSqlParameterSource edgeParams(VersionRef ref, String actor) {
         return params(ref.assetRef(), actor).addValue("versionId", ref.immutableVersionId())

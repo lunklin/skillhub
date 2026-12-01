@@ -4967,6 +4967,7 @@
       "archived": "已封存"
     },
     "nativeState": {
+      "DELETED": "已刪除",
       "DRAFT": "草稿",
       "SCANNING": "掃描中",
       "SCAN_FAILED": "掃描失敗",

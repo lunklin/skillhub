@@ -4970,6 +4970,7 @@
       "archived": "Archived"
     },
     "nativeState": {
+      "DELETED": "Deleted",
       "DRAFT": "Draft",
       "SCANNING": "Scanning",
       "SCAN_FAILED": "Scan failed",

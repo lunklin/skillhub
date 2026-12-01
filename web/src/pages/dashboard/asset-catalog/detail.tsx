@@ -1,7 +1,9 @@
+import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { useState, type ReactNode, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '@/api/client'
 import { catalogApi, type CatalogAsset, type CatalogVersion, type DraftInput } from '@/features/asset-catalog/api'
 import { runsRoute } from '@/features/run-governance/search'
 import { VersionFeedbackPanel } from '../run-governance/feedback'
@@ -24,29 +26,36 @@ export function AssetCatalogDetailPage() {
 function AssetDetails({ actor, registry }: { actor: string; registry: string }) {
   const { t } = useTranslation()
   const { assetType, stableId } = route.useParams()
+  const { versionId } = route.useSearch()
   const ref = { assetType, stableId }
   const asset = useQuery(catalogApi.asset(actor, registry, ref))
-  if (asset.isPending) return <CatalogLoading />
-  if (asset.isError) return <CatalogError error={asset.error} retry={() => void asset.refetch()} />
+  if (asset.isError) {
+    if (versionId && asset.error instanceof ApiError && asset.error.status === 404) {
+      return <SelectedVersion key={JSON.stringify([assetType, stableId, versionId])}
+        actor={actor} registry={registry} ref={ref} versionId={versionId} />
+    }
+    return <CatalogError error={asset.error} retry={() => void asset.refetch()} />
+  }
+  if (!hasAuthorizedData(asset)) return <CatalogLoading />
   return <div className="space-y-6">
     <DashboardPageHeader title={asset.data.name}
       subtitle={t(`assetCatalog.assetType.${asset.data.assetRef.assetType}`)}
       actions={<div className="flex flex-wrap gap-2">
         <NativeLink asset={asset.data} />
-        <AssetRunsLink asset={asset.data} />
+        <AssetRunsLink assetRef={asset.data.assetRef} />
       </div>} />
     <AssetMetadata asset={asset.data} />
     <VersionHistory actor={actor} registry={registry} asset={asset.data} />
   </div>
 }
 
-function AssetRunsLink({ asset, version }: { asset: CatalogAsset; version?: CatalogVersion }) {
+function AssetRunsLink({ assetRef, versionId }: { assetRef: CatalogAsset['assetRef']; versionId?: string }) {
   const { t } = useTranslation()
   return <Link to={runsRoute} className={buttonVariants({ variant: 'outline' })} search={{
-    assetType: asset.assetRef.assetType,
-    stableId: asset.assetRef.stableId,
-    immutableVersionId: version?.versionRef.immutableVersionId,
-  }}>{t(version ? 'runGovernance.openVersionRuns' : 'runGovernance.openAssetRuns')}</Link>
+    assetType: assetRef.assetType,
+    stableId: assetRef.stableId,
+    immutableVersionId: versionId,
+  }}>{t(versionId ? 'runGovernance.openVersionRuns' : 'runGovernance.openAssetRuns')}</Link>
 }
 
 function NativeLink({ asset, version }: { asset: CatalogAsset; version?: CatalogVersion }) {
@@ -114,9 +123,9 @@ function VersionHistory({ actor, registry, asset }: { actor: string; registry: s
   return <>
     <section aria-labelledby="asset-versions" className={`${catalogSection} space-y-3`}>
       <h2 id="asset-versions" className={sectionTitle}>{t('assetCatalog.versions')}</h2>
-      {history.isPending && <CatalogLoading />}
+      {!history.isError && !hasAuthorizedData(history) && <CatalogLoading />}
       {history.isError && <CatalogError error={history.error} retry={() => void history.refetch()} />}
-      {history.isSuccess && <>
+      {hasAuthorizedData(history) && <>
         <ul className="divide-y divide-border">
           {history.data.items.map(version => <li key={version.versionRef.immutableVersionId}
             className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
@@ -124,7 +133,8 @@ function VersionHistory({ actor, registry, asset }: { actor: string; registry: s
               className={textLink} aria-current={versionId === version.versionRef.immutableVersionId ? 'true' : undefined}>
               {version.resolvedVersion}
             </Link>
-            <span className="text-muted-foreground">{t(`assetCatalog.state.${version.governanceState}`)}</span>
+            <span className="text-muted-foreground">{version.nativeState === 'DELETED'
+              ? t('assetCatalog.nativeState.DELETED') : t(`assetCatalog.state.${version.governanceState}`)}</span>
           </li>)}
         </ul>
         {!history.data.items.length && <p className="text-sm text-muted-foreground">{t('assetCatalog.noVersions')}</p>}
@@ -141,26 +151,28 @@ function VersionHistory({ actor, registry, asset }: { actor: string; registry: s
       </>}
     </section>
     {versionId && <SelectedVersion key={JSON.stringify([ref.assetType, ref.stableId, versionId])}
-      actor={actor} registry={registry} asset={asset} versionId={versionId} />}
+      actor={actor} registry={registry} ref={ref} asset={asset} versionId={versionId} />}
     {asset.canDraft && <VersionForm key={ref.stableId} actor={actor} registry={registry} asset={asset} />}
   </>
 }
 
-function SelectedVersion({ actor, registry, asset, versionId }: {
-  actor: string; registry: string; asset: CatalogAsset; versionId: string
+function SelectedVersion({ actor, registry, ref, asset, versionId }: {
+  actor: string; registry: string; ref: { assetType: string; stableId: string }; asset?: CatalogAsset; versionId: string
 }) {
   const { t } = useTranslation()
-  const selected = useQuery(catalogApi.version(actor, registry, asset.assetRef, versionId))
-  if (selected.isPending) return <CatalogLoading />
+  const selected = useQuery(catalogApi.version(actor, registry, ref, versionId))
   if (selected.isError) return <CatalogError error={selected.error} retry={() => void selected.refetch()} />
+  if (!hasAuthorizedData(selected)) return <CatalogLoading />
   const version = selected.data
+  const deleted = version.nativeState === 'DELETED'
+  if (!asset && !deleted) return <CatalogError error={new ApiError('', 404)} />
   return <>
     <section className={`${catalogSection} space-y-4`} aria-labelledby="asset-version-details">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="asset-version-details" className={sectionTitle}>{version.resolvedVersion}</h2>
         <div className="flex flex-wrap gap-2">
-          <NativeLink asset={asset} version={version} />
-          <AssetRunsLink asset={asset} version={version} />
+          {asset && !deleted && <NativeLink asset={asset} version={version} />}
+          <AssetRunsLink assetRef={version.versionRef.assetRef} versionId={version.versionRef.immutableVersionId} />
         </div>
       </div>
       <Metadata items={[
@@ -178,7 +190,7 @@ function SelectedVersion({ actor, registry, asset, versionId }: {
     </section>
     <VersionGovernance actor={actor} registry={registry} asset={asset} version={version} />
     <VersionFeedbackPanel actor={actor} version={version.versionRef} />
-    {asset.canDraft && version.governanceState === 'draft' && version.revision !== null && (
+    {asset?.canDraft && version.governanceState === 'draft' && version.revision !== null && (
       <VersionForm key={version.revision} actor={actor} registry={registry} asset={asset} version={version} />
     )}
   </>

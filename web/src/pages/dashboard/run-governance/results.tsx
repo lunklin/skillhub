@@ -1,3 +1,4 @@
+import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
@@ -100,9 +101,9 @@ export function RunListPanel({ actor, registry, filters, page, onPage }: {
 }) {
   const { t, i18n } = useTranslation()
   const query = useQuery(runApi.list(actor, registry, filters, page))
-  if (query.isPending) return <RunStatusLoading />
   if (query.isError) return <RunRequestError error={query.error} retry={() => void query.refetch()} />
 
+  if (!hasAuthorizedData(query)) return <RunStatusLoading />
   const { items = [], total = 0, size = 20 } = query.data
   return <section className={`${catalogSection} space-y-3`} aria-label={t('runGovernance.runs')}>
     <h2 className={sectionTitle}>{t('runGovernance.runs')}</h2>

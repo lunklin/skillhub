@@ -57,8 +57,8 @@ function envelope(data: unknown, status = 200) {
 
 function renderAt(url: string) {
   const history = createMemoryHistory({ initialEntries: [url] })
-  const testRouter = createRouter({ routeTree: router.routeTree, history })
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const testRouter = createRouter({ routeTree: router.routeTree, parseSearch: router.options.parseSearch, history })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } })
   render(<QueryClientProvider client={client}><RouterProvider router={testRouter} /></QueryClientProvider>)
   return history
 }
@@ -113,6 +113,76 @@ describe('asset catalog routes', () => {
     expect(await screen.findByRole('heading', { name: version.resolvedVersion })).toBeTruthy()
     expect(screen.getByText(versionRef.immutableVersionId)).toBeTruthy()
     expect(screen.getByText('Published')).toBeTruthy()
+  })
+
+  it('revalidates a recently visited asset and version on return from Runs', async () => {
+    const path = `/dashboard/assets/skill/${assetRef.stableId}?versionId=${versionRef.immutableVersionId}`
+    const root = `/api/v1/governance/assets/skill/${assetRef.stableId}`
+    let revoked = false
+    let finishAsset: ((response: Response) => void) | undefined
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const url = new URL(input, 'http://test.invalid')
+      if (url.pathname.endsWith('/capabilities')) {
+        return envelope({ registryId: 'synthetic', draftNamespaces: [], externalAuthorities: [] })
+      }
+      if (url.pathname === root) {
+        return revoked ? new Promise<Response>(resolve => { finishAsset = resolve }) : envelope(asset)
+      }
+      if (url.pathname === `${root}/versions`) return envelope({ items: [version], total: 1, page: 0, size: 20 })
+      if (url.pathname === `${root}/versions/${versionRef.immutableVersionId}`) {
+        return revoked ? envelope(null, 404) : envelope(version)
+      }
+      if (url.pathname.endsWith('/dependencies')) return envelope({ items: [], total: 0 })
+      if (url.pathname.endsWith('/feedback/options')) return envelope([], 403)
+      if (url.pathname.includes('/feedback/versions/')) return envelope({ items: [] })
+      if (url.pathname.endsWith('/runs/summary')) return envelope({ disclosure: 'detail', runCount: 0 })
+      if (url.pathname.endsWith('/runs')) return envelope({ items: [], total: 0 })
+      throw new Error(`Unexpected path: ${url.pathname}`)
+    }))
+
+    const history = renderAt(path)
+    expect(await screen.findByRole('heading', { name: version.resolvedVersion })).toBeTruthy()
+    const runLink = screen.getAllByRole('link').find(link =>
+      link.getAttribute('href')?.includes(`immutableVersionId=`) && link.getAttribute('href')?.includes(versionRef.immutableVersionId))
+    const href = runLink?.getAttribute('href')
+    if (!href) throw new Error('Expected a fixed-version Run link')
+    await act(async () => history.push(href))
+    expect(await screen.findByRole('heading', { name: 'Runs and feedback' })).toBeTruthy()
+
+    revoked = true
+    await act(async () => history.push(path))
+    await waitFor(() => expect(finishAsset).toBeDefined())
+    expect(screen.queryByRole('heading', { name: asset.name })).toBeNull()
+    expect(screen.queryByRole('heading', { name: version.resolvedVersion })).toBeNull()
+    await act(async () => { finishAsset?.(envelope(null, 404)) })
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: version.resolvedVersion })).toBeNull()
+  })
+
+  it('opens an authorized deleted version without exposing a native content link', async () => {
+    const root = `/api/v1/governance/assets/skill/${assetRef.stableId}`
+    vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+      const { pathname } = new URL(input, 'http://test.invalid')
+      if (pathname.endsWith('/capabilities')) {
+        return envelope({ registryId: 'synthetic', draftNamespaces: [], externalAuthorities: [] })
+      }
+      if (pathname === root) return envelope(null, 404)
+      if (pathname === `${root}/versions/${versionRef.immutableVersionId}`) {
+        return envelope({ ...version, nativeState: 'DELETED' })
+      }
+      if (pathname.endsWith('/dependencies')) return envelope({ items: [], total: 0 })
+      if (pathname.endsWith('/feedback/options')) return envelope([], 403)
+      if (pathname.includes('/feedback/versions/')) return envelope({ items: [] })
+      throw new Error(`Unexpected path: ${pathname}`)
+    }))
+
+    renderAt(`/dashboard/assets/skill/${assetRef.stableId}?versionId=${versionRef.immutableVersionId}`)
+    expect(await screen.findByRole('heading', { name: version.resolvedVersion })).toBeTruthy()
+    expect(screen.getByText('Deleted')).toBeTruthy()
+    expect(screen.getByText(versionRef.immutableVersionId)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Open Skill' })).toBeNull()
+    expect(screen.getAllByRole('link').some(link =>
+      link.getAttribute('href')?.includes(versionRef.immutableVersionId))).toBe(true)
   })
 
   it('submits an external registration draft and follows its immutable version', async () => {

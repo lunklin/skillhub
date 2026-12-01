@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryHistory, createRouter, Outlet, RouterProvider } from '@tanstack/react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { router } from '@/app/router'
@@ -34,11 +34,16 @@ function mount(search: string) {
     }
     return new Response(JSON.stringify({ code: 0, data }), { headers: { 'Content-Type': 'application/json' } })
   }))
-  const history = createMemoryHistory({ initialEntries: ['/dashboard/runs?' + search] })
+  const history = renderRunRoute('/dashboard/runs?' + search)
+  return { history, runRequests }
+}
+
+function renderRunRoute(path: string) {
+  const history = createMemoryHistory({ initialEntries: [path] })
   const testRouter = createRouter({ routeTree: router.routeTree, parseSearch: router.options.parseSearch, history })
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}><RouterProvider router={testRouter} /></QueryClientProvider>)
-  return { history, runRequests }
+  return history
 }
 
 it.each([
@@ -119,4 +124,35 @@ it('keeps each untouched time bound when correcting a version and converts only 
       && url.searchParams.get('to') === '2026-11-30T10:00:00.000Z')
     expect(list?.searchParams.get('from')).toBe(from)
   })
+})
+
+it('withholds a previously visible Run list while access is revalidated', async () => {
+  await i18n.changeLanguage('en')
+  const runId = 'fixture-run'
+  let revoked = false
+  let finishList: ((response: Response) => void) | undefined
+  vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+    const { pathname } = new URL(input, 'http://test.invalid')
+    let data: unknown
+    if (pathname.endsWith('/capabilities')) data = { registryId: 'fixture', draftNamespaces: [] }
+    else if (pathname.endsWith('/runs/summary')) data = { disclosure: 'detail', runCount: 1 }
+    else if (pathname.endsWith('/sources')) data = { items: [], total: 0 }
+    else if (pathname.endsWith('/runs')) {
+      if (revoked) return new Promise<Response>(resolve => { finishList = resolve })
+      data = { items: [{ runRef: { sourceId: 'fixture', runId }, state: 'succeeded' }], total: 1 }
+    }
+    return Response.json({ code: 0, data })
+  }))
+  const history = renderRunRoute('/dashboard/runs')
+  expect(await screen.findByRole('link', { name: runId })).toBeTruthy()
+  await act(async () => history.push('/dashboard/runs?view=sources'))
+  expect(screen.queryByRole('link', { name: runId })).toBeNull()
+
+  revoked = true
+  await act(async () => history.push('/dashboard/runs'))
+  await waitFor(() => expect(finishList).toBeDefined())
+  expect(screen.queryByRole('link', { name: runId })).toBeNull()
+  await act(async () => { finishList?.(Response.json({ code: 403, data: null }, { status: 403 })) })
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(screen.queryByRole('link', { name: runId })).toBeNull()
 })

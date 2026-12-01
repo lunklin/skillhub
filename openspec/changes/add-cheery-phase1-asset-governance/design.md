@@ -43,6 +43,8 @@ Controller 做傳輸與可信身分，app 開交易與協調權威查詢，domai
 
 未納入企業治理的原生記錄顯示 `ungoverned`，舊分發仍按原生狀態。原生 published 不隱含企業 approved；必要原生依賴仍須滿足原生的可用及 ACL 規則。Run 入站核對精確版本及已核准 source 範圍，接受執行證據本身不授予企業核准。核准後的版本內容與邊不可修改，重作必須建立新版；退回的候選可按草稿流程修正。無效轉移或過期修訂回 409，原指標、快照與稽核一致提交或回滾。原生刪除政策保留；歷史 tombstone 只放穩定識別和已准許快照，無法確認 ACL 不顯示。
 
+V134 在原生 Skill 版本刪除時，為已核准的治理關係、已發布或撤回的 Suite 成員及已接受的 Run 保留固定版本識別、版本標籤、建立時間與 namespace ID。原資產仍存在時按目前目錄管理權裁權，整個資產刪除後限目前的原 namespace OWNER／ADMIN。精確版本讀取用 `nativeState: DELETED` 標記歷史，來源快照、描述與證據留空，既有下載、刪除與稽核流程照舊。歷史版本僅供查閱，入站與必要依賴核准仍要求即時有效的原生版本。V134 啟用前已刪除且無法從權威確認的識別不回填。
+
 ### 2. 版本邊、核准與影響
 
 `Edge = {from,to,kind,required,role,stepId?,displaySnapshot?}`。兩端皆 VersionRef，role 可區分 entry／main／child 及用途。Workflow 步驟使用同版唯一 stepId，入口有效，前置 ID 必須可解析。先驗步驟 DAG，再驗資產執行子圖。型別白名單如下，未列組合或違反 required 規則拒絕。

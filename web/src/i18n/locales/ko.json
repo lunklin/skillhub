@@ -4967,6 +4967,7 @@
       "archived": "보관됨"
     },
     "nativeState": {
+      "DELETED": "삭제됨",
       "DRAFT": "초안",
       "SCANNING": "스캔 중",
       "SCAN_FAILED": "스캔 실패",

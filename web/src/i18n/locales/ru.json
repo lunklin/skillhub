@@ -4978,6 +4978,7 @@
       "archived": "В архиве"
     },
     "nativeState": {
+      "DELETED": "Удалено",
       "DRAFT": "Черновик",
       "SCANNING": "Сканирование",
       "SCAN_FAILED": "Ошибка сканирования",

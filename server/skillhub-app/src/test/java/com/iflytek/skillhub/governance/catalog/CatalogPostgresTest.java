@@ -440,13 +440,36 @@ class CatalogPostgresTest {
         assertThat(connected(nextRef, true, outsider, 1).items()).extracting(RelatedVersion::versionRef)
                 .containsExactly(newSuite);
 
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            jdbc.update("DELETE FROM skill_version WHERE id = ?", Long.parseLong(original.immutableVersionId()));
+            status.setRollbackOnly();
+        });
+        assertThat(read(original).nativeState()).isEqualTo("PUBLISHED");
         jdbc.update("DELETE FROM skill_version WHERE id = ?", Long.parseLong(original.immutableVersionId()));
-        assertThat(connected(oldSuite, false, owner, 1).items()).isEmpty();
-        assertThat(read(ref).edges()).isEmpty();
-        assertThat(jdbc.queryForObject("""
-                SELECT to_version_id FROM governance_asset_version_edge WHERE from_version_id = ?
-                """, String.class, ref.immutableVersionId())).isEqualTo(original.immutableVersionId());
-        assertThatThrownBy(() -> connected(original, true, owner, 1)).hasMessage("error.catalog.unavailable");
+        assertThat(connected(oldSuite, false, owner, 1).items()).singleElement().satisfies(item -> {
+            assertThat(item.versionRef()).isEqualTo(original);
+            assertThat(item.edges()).extracting(Edge::kind).containsExactlyInAnyOrder(Kind.entry, Kind.member);
+        });
+        assertThat(read(ref).edges()).extracting(Edge::to).containsExactly(original);
+        assertThat(connected(original, true, owner, 1).items()).extracting(RelatedVersion::versionRef)
+                .containsExactlyInAnyOrder(ref, oldSuite);
+        var deleted = read(original);
+        assertThat(deleted.nativeState()).isEqualTo("DELETED");
+        assertThat(deleted.resolvedVersion()).isEqualTo("v1");
+        assertThat(deleted.sourceSnapshot()).isEqualTo(new SourceSnapshot(null, null, null));
+        assertThat(deleted.testEvidenceRefs()).isEmpty();
+        assertThat(deleted.descriptor()).isNull();
+        assertThat(connected(ref, false, peer, 1).items()).isEmpty();
+        assertThatThrownBy(() -> connected(original, true, outsider, 1)).hasMessage("error.catalog.unavailable");
+        assertThat(trusted.verify(original, namespace, "v1", owner, null)).isEmpty();
+
+        jdbc.update("UPDATE skill SET latest_version_id = NULL WHERE id = ?", skillId);
+        jdbc.update("DELETE FROM skill_version WHERE skill_id = ?", skillId);
+        jdbc.update("DELETE FROM skill WHERE id = ?", skillId);
+        assertThat(read(original).nativeState()).isEqualTo("DELETED");
+        assertThat(connected(original, true, owner, 1).items()).extracting(RelatedVersion::versionRef)
+                .containsExactlyInAnyOrder(ref, oldSuite);
+        assertThatThrownBy(() -> connected(original, true, peer, 1)).hasMessage("error.catalog.unavailable");
     }
 
     @Test

@@ -1,3 +1,4 @@
+import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -54,12 +55,12 @@ function RunOverview({ actor, registry, filters, page, onApply, onPage }: {
 }) {
   const { t } = useTranslation()
   const overview = useQuery(runApi.summary(actor, registry, {}))
-  const hasDetail = overview.data?.disclosure === 'detail'
+  const hasDetail = hasAuthorizedData(overview) && overview.data.disclosure === 'detail'
   const filtered = Object.values(filters).some(value => value !== undefined)
   const summary = useQuery({ ...runApi.summary(actor, registry, filters), enabled: hasDetail && filtered })
   const aggregate = useQuery({ ...runApi.summary(actor, registry, {}, true), enabled: hasDetail && !filtered })
-  if (overview.isPending) return <RunStatusLoading />
   if (overview.isError) return <RunRequestError error={overview.error} retry={() => void overview.refetch()} />
+  if (!hasAuthorizedData(overview)) return <RunStatusLoading />
   if (!hasDetail) return filtered ? <div className="space-y-3">
     <p role="status" className="text-sm">{t('runGovernance.summary.filteredAggregate')}</p>
     <Link to={runsRoute} search={{}} className={buttonVariants({ variant: 'outline' })}>
@@ -70,10 +71,10 @@ function RunOverview({ actor, registry, filters, page, onApply, onPage }: {
   return <>
     <RunFilterForm key={JSON.stringify(filters)} filters={filters} onApply={onApply} />
     {!filtered && <RunSummaryPanel summary={overview.data} />}
-    {filtered && summary.isPending && <RunStatusLoading />}
+    {filtered && !summary.isError && !hasAuthorizedData(summary) && <RunStatusLoading />}
     {filtered && summary.isError && <RunRequestError error={summary.error} retry={() => void summary.refetch()} />}
-    {filtered && summary.isSuccess && <RunSummaryPanel summary={summary.data} />}
+    {filtered && hasAuthorizedData(summary) && <RunSummaryPanel summary={summary.data} />}
     <RunListPanel actor={actor} registry={registry} filters={filters} page={page} onPage={onPage} />
-    {aggregate.isSuccess && !filtered && <RunSummaryPanel summary={aggregate.data} monthly />}
+    {hasAuthorizedData(aggregate) && !filtered && <RunSummaryPanel summary={aggregate.data} monthly />}
   </>
 }

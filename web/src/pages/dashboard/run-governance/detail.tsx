@@ -1,3 +1,4 @@
+import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -17,7 +18,7 @@ export function RunDetailPanel({ actor, registry, sourceId, runId, search }: {
   const { t, i18n } = useTranslation()
   const [feedbackPage, setFeedbackPage] = useState(0)
   const query = useQuery(runApi.detail(actor, registry, sourceId, runId, feedbackPage))
-  const detail = query.isSuccess && query.isFetchedAfterMount && query.fetchStatus === 'idle' ? query.data : undefined
+  const detail = hasAuthorizedData(query) ? query.data : undefined
   const run = detail?.run
   const events = detail?.timeline ?? []
   const actorLabel = run?.actor?.kind ? t(`runGovernance.actors.${run.actor.kind}`, { defaultValue: t('runGovernance.unknown') }) : undefined

@@ -117,16 +117,14 @@ public class CatalogService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Draft version(PlatformPrincipal principal, Type type, String stableId, String versionId) {
         String actor = actor(principal, READ);
-        Asset asset = requireAsset(type, stableId, actor);
-        return visibleVersion(requireVersion(asset, actor, versionId), actor, true);
+        return visibleVersion(requireReadableVersion(type, stableId, versionId, actor), actor, true);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public VersionDiff diff(PlatformPrincipal principal, Type type, String stableId, String versionId, String against) {
         String actor = actor(principal, READ);
-        Asset asset = requireAsset(type, stableId, actor);
-        Draft after = visibleVersion(requireVersion(asset, actor, versionId), actor, true);
-        Draft before = visibleVersion(requireVersion(asset, actor, against), actor, true);
+        Draft after = visibleVersion(requireReadableVersion(type, stableId, versionId, actor), actor, true);
+        Draft before = visibleVersion(requireReadableVersion(type, stableId, against, actor), actor, true);
         return new VersionDiff(before, after, addedEdges(after, before), addedEdges(before, after));
     }
 
@@ -149,7 +147,7 @@ public class CatalogService {
         if (depth < 1 || depth > CatalogRelationGraph.MAX_DEPTH || page < 0 || size < 1 || size > 100) {
             throw CatalogException.invalid();
         }
-        Draft origin = requireVersion(requireAsset(type, stableId, actor), actor, versionId);
+        Draft origin = requireReadableVersion(type, stableId, versionId, actor);
         return graph.visibleRelations(origin.versionRef(), actor, reverse, depth, page, size);
     }
 
@@ -385,6 +383,19 @@ public class CatalogService {
             throw CatalogException.invalid();
         }
         return query.version(asset, actor, versionId).orElseThrow(CatalogException::unavailable);
+    }
+
+    private Draft requireReadableVersion(Type type, String stableId, String versionId, String actor) {
+        if (!validId(stableId) || !fixedId(versionId)) {
+            throw CatalogException.invalid();
+        }
+        var ref = new AssetRef(registry, type, stableId);
+        var live = query.asset(ref, actor);
+        if (live.isPresent()) {
+            return requireVersion(live.get(), actor, versionId);
+        }
+        return query.deletedSkillVersion(new VersionRef(ref, versionId), actor)
+                .map(CatalogQueryRepository.DeletedSkillVersion::version).orElseThrow(CatalogException::unavailable);
     }
 
     private Asset project(Asset asset, PlatformPrincipal principal) {

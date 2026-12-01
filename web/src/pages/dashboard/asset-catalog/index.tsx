@@ -1,3 +1,4 @@
+import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
@@ -36,14 +37,14 @@ function Catalog({ actor, capability }: { actor: string; capability: CatalogCapa
       <Link to={createRoute} className={buttonVariants()}>{t('assetCatalog.register')}</Link>
     )} />
     <CatalogFiltersForm key={JSON.stringify(filters)} filters={filters} onApply={apply} />
-    {summary.isPending && <CatalogLoading />}
+    {!summary.isError && !hasAuthorizedData(summary) && <CatalogLoading />}
     {summary.isError && <CatalogError error={summary.error} retry={() => void summary.refetch()} />}
-    {summary.isSuccess && <CatalogSummary summary={summary.data} />}
+    {hasAuthorizedData(summary) && <CatalogSummary summary={summary.data} />}
     <section aria-labelledby="catalog-results" className="min-w-0 space-y-3">
       <h2 id="catalog-results" className={sectionTitle}>{t('assetCatalog.results')}</h2>
-      {list.isPending && <CatalogLoading />}
+      {!list.isError && !hasAuthorizedData(list) && <CatalogLoading />}
       {list.isError && <CatalogError error={list.error} retry={() => void list.refetch()} />}
-      {list.isSuccess && <>
+      {hasAuthorizedData(list) && <>
         <p role="status" className="text-sm text-muted-foreground">{t('assetCatalog.resultsCount', { count: list.data.total })}</p>
         <div className="rounded-lg border border-border">
           <Table className="min-w-[40rem]">

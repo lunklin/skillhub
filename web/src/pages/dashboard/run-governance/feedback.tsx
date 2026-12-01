@@ -1,3 +1,4 @@
+import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -15,8 +16,8 @@ export function VersionFeedbackPanel({ actor, version }: { actor: string; versio
   const [page, setPage] = useState(0)
   const query = useQuery(runApi.versionFeedback(actor, version, page))
   if (query.isError && query.error instanceof ApiError && query.error.status === 503) return null
-  if (query.isPending) return <RunStatusLoading />
   if (query.isError) return <RunRequestError error={query.error} retry={() => void query.refetch()} />
+  if (!hasAuthorizedData(query)) return <RunStatusLoading />
   return <FeedbackPanel actor={actor} registry={version.assetRef.registryId} target={{ versionRef: version }}
     page={query.data} onPage={setPage} />
 }
@@ -47,11 +48,11 @@ function FeedbackWriter({ actor, registry, target, onCreated }: {
 }) {
   const { t } = useTranslation()
   const query = useQuery(runApi.options(actor, registry, target))
-  if (query.isPending) return <RunStatusLoading />
   if (query.isError) {
     if (query.error instanceof ApiError && [403, 404].includes(query.error.status)) return null
     return <RunRequestError error={query.error} retry={() => void query.refetch()} />
   }
+  if (!hasAuthorizedData(query)) return <RunStatusLoading />
   if (query.data.length === 0) return <p className="text-sm text-muted-foreground">{t('runGovernance.feedback.noOptions')}</p>
   return <FeedbackForm actor={actor} registry={registry} target={target} options={query.data} onCreated={onCreated} />
 }

@@ -1,7 +1,7 @@
 import { defaultParseSearch } from '@tanstack/react-router'
 
 const opaqueSearchFields = [
-  'stableId', 'immutableVersionId', 'sourceId', 'actorId', 'detailSourceId', 'detailRunId', 'manageSourceId',
+  'stableId', 'immutableVersionId', 'versionId', 'sourceId', 'actorId', 'detailSourceId', 'detailRunId', 'manageSourceId',
 ] as const
 
 // The router's default JSON parsing can coerce numeric-looking IDs before validation.

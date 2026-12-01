@@ -19,6 +19,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -44,16 +45,10 @@ public class RunReadQueryRepository {
             )
             """;
 
-    private static final String RUNS = """
-            SELECT s.registry_id, s.namespace_id, s.source_id AS public_source_id, p.*, identity.resolved_version,
-                CASE WHEN p.actor_kind = 'service' THEN 'service'
-                     WHEN person.id IS NOT NULL THEN 'person' ELSE 'unknown' END AS visible_kind,
-                CASE WHEN p.actor_kind = 'service' OR person.id IS NOT NULL THEN p.actor_id END AS visible_actor,
-                r.relationship_verified, r.state, r.work_eligible, r.asset_run_eligible
+    private static final String RUN_BINDINGS = """
             FROM scope s
-            CROSS JOIN LATERAL governance_run_reconciled(s.id, :incompleteBefore) r
-            JOIN governance_run_projection p ON p.source_id = s.id AND p.run_id = r.run_id
-                AND p.namespace = s.registered_namespace
+            JOIN governance_run_projection p ON p.source_id = s.id AND p.namespace = s.registered_namespace
+            %s
             LEFT JOIN user_account person ON p.actor_kind = 'person' AND person.id = p.actor_id
                 AND person.status = 'ACTIVE' AND NOT person.system_account
             JOIN LATERAL (
@@ -64,6 +59,16 @@ public class RunReadQueryRepository {
             ) identity ON TRUE
             WHERE (s.access <> 'OWN' OR person.id = :actor)
             """;
+
+    private static final String RUNS = """
+            SELECT s.registry_id, s.namespace_id, s.source_id AS public_source_id, p.*, identity.resolved_version,
+                CASE WHEN p.actor_kind = 'service' THEN 'service'
+                     WHEN person.id IS NOT NULL THEN 'person' ELSE 'unknown' END AS visible_kind,
+                CASE WHEN p.actor_kind = 'service' OR person.id IS NOT NULL THEN p.actor_id END AS visible_actor,
+                r.relationship_verified, r.state, r.work_eligible, r.asset_run_eligible
+            """ + RUN_BINDINGS.formatted("""
+            JOIN LATERAL governance_run_reconciled(s.id, :incompleteBefore) r ON p.run_id = r.run_id
+            """);
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -121,6 +126,19 @@ public class RunReadQueryRepository {
                 (rs, row) -> run(rs)).stream().findFirst();
     }
 
+    // The page query has already verified the ancestry. Fetch only ACL bindings for the referenced rows.
+    List<RunReference> references(String registry, String actor, Collection<RunRef> refs) {
+        if (refs.isEmpty()) {
+            return List.of();
+        }
+        var keys = refs.stream().map(ref -> new Object[]{ref.sourceId(), ref.runId()}).toList();
+        return jdbc.query(SCOPED + """
+                SELECT s.registry_id, s.source_id AS public_source_id, p.run_id, p.asset_type, p.stable_id,
+                    p.immutable_version_id, p.namespace, identity.resolved_version
+                """ + RUN_BINDINGS.formatted("") + " AND (s.source_id, p.run_id) IN (:refs)",
+                scope(registry, actor, null, false).addValue("refs", keys), (rs, row) -> reference(rs));
+    }
+
     List<TimelineEvent> timeline(RunRow run) {
         return jdbc.query("""
                 SELECT sequence, event->>'eventType' AS type, event->>'occurredAt' AS time,
@@ -139,16 +157,19 @@ public class RunReadQueryRepository {
                 new MapSqlParameterSource("slug", slug), (rs, row) -> rs.getLong(1)).stream().findFirst();
     }
 
-    List<SourceVersion> connectedVersions(String registry, String actor, RunReadFilter filter) {
+    List<SourceVersion> connectedVersions(String registry, String actor, RunReadFilter filter, Instant now) {
         return jdbc.query(SCOPED + """
                 SELECT DISTINCT s.registered_namespace, v.ref->'assetRef'->>'assetType' AS type,
                     v.ref->'assetRef'->>'stableId' AS stable_id, v.ref->>'immutableVersionId' AS version
                 FROM scope s CROSS JOIN LATERAL jsonb_array_elements(s.allowed_versions) v(ref)
                 WHERE s.enabled AND s.namespace_status = 'ACTIVE' AND s.classification = 'L1' AND v.ref->'assetRef'->>'registryId' = :registry
+                  AND EXISTS (SELECT 1 FROM governance_ingest_credential c
+                              WHERE c.source_id = s.id AND c.revoked_at IS NULL AND c.expires_at > :now)
                   AND (:type IS NULL OR v.ref->'assetRef'->>'assetType' = :type)
                   AND (:stableId IS NULL OR v.ref->'assetRef'->>'stableId' = :stableId)
                   AND (:version IS NULL OR v.ref->>'immutableVersionId' = :version)
                 """, scope(registry, actor, filter.sourceId(), false)
+                .addValue("now", Timestamp.from(now))
                 .addValue("type", filter.assetType() == null ? null : filter.assetType().name(), VARCHAR)
                 .addValue("stableId", filter.stableId(), VARCHAR)
                 .addValue("version", filter.immutableVersionId(), VARCHAR), (rs, row) -> new SourceVersion(
@@ -156,13 +177,19 @@ public class RunReadQueryRepository {
                                 rs.getString(4))));
     }
 
-    private RunRow run(ResultSet rs) throws SQLException {
+    private RunReference reference(ResultSet rs) throws SQLException {
         var ref = new RunRef(rs.getString("public_source_id"), rs.getString("run_id"));
         var asset = new AssetRef(rs.getString("registry_id"),
                 Type.valueOf(rs.getString("asset_type").toLowerCase(Locale.ROOT)), rs.getString("stable_id"));
-        return new RunRow(rs.getLong("source_id"), rs.getLong("namespace_id"), ref,
-                new VersionRef(asset, rs.getString("immutable_version_id")), rs.getString("namespace"),
-                rs.getString("resolved_version"), new RunActor(rs.getString("visible_kind"), rs.getString("visible_actor")),
+        return new RunReference(ref, new VersionRef(asset, rs.getString("immutable_version_id")),
+                rs.getString("namespace"), rs.getString("resolved_version"));
+    }
+
+    private RunRow run(ResultSet rs) throws SQLException {
+        var binding = reference(rs);
+        return new RunRow(rs.getLong("source_id"), rs.getLong("namespace_id"), binding.ref(), binding.version(),
+                binding.namespace(), binding.resolvedVersion(),
+                new RunActor(rs.getString("visible_kind"), rs.getString("visible_actor")),
                 rs.getString("root_run_id"), rs.getString("parent_run_id"), rs.getBoolean("relationship_verified"),
                 instant(rs, "started_at"), instant(rs, "first_received_at"),
                 RunEvent.Evidence.valueOf(rs.getString("evidence")), State.valueOf(rs.getString("state")),
@@ -193,6 +220,7 @@ public class RunReadQueryRepository {
     }
 
     record SourceVersion(String namespace, VersionRef ref) {}
+    record RunReference(RunRef ref, VersionRef version, String namespace, String resolvedVersion) {}
 
     record RunRow(long sourceKey, long namespaceId, RunRef ref, VersionRef version, String namespace, String resolvedVersion,
                   RunActor actor, String rootId, String parentId, boolean relationshipVerified,

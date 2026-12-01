@@ -1,3 +1,4 @@
+import { hasAuthorizedData } from '@/features/governance/authorized-query'
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -19,13 +20,13 @@ const decisions = {
 
 interface VersionContext { actor: string; registry: string; version: CatalogVersion }
 
-export function VersionGovernance({ actor, registry, asset, version }: VersionContext & { asset: CatalogAsset }) {
-  const baseline = asset.approvedVersionRef?.immutableVersionId
+export function VersionGovernance({ actor, registry, asset, version }: VersionContext & { asset?: CatalogAsset }) {
+  const baseline = asset?.approvedVersionRef?.immutableVersionId
   return <>
     <VersionDefinition version={version} />
     <RelationPanel actor={actor} registry={registry} version={version} />
     <VersionComparison actor={actor} registry={registry} version={version} baseline={baseline} />
-    <VersionReview key={version.revision} actor={actor} registry={registry} asset={asset} version={version} />
+    {asset && <VersionReview key={version.revision} actor={actor} registry={registry} asset={asset} version={version} />}
   </>
 }
 
@@ -80,7 +81,7 @@ function RelationPanel({ actor, registry, version }: VersionContext) {
   const [page, setPage] = useState(0)
   const query = useQuery(catalogApi.relations(actor, registry, version.versionRef, direction, depth, page))
   const choices = ['dependencies', 'impact'] as const
-  const result = query.isSuccess && query.isFetchedAfterMount && query.fetchStatus === 'idle' ? query.data : undefined
+  const result = hasAuthorizedData(query) ? query.data : undefined
 
   return <section className={`${catalogSection} space-y-4`}>
     <h2 className={sectionTitle}>{t('assetCatalog.governance.relations')}</h2>
@@ -140,7 +141,7 @@ function VersionComparison({ actor, registry, version, baseline }: VersionContex
   const [against, setAgainst] = useState('')
   const query = useQuery(catalogApi.diff(actor, registry, version.versionRef, against))
   const differs = baseline && baseline !== version.versionRef.immutableVersionId
-  const diff = query.isSuccess && query.isFetchedAfterMount && query.fetchStatus === 'idle' ? query.data : undefined
+  const diff = hasAuthorizedData(query) ? query.data : undefined
 
   return <section className={`${catalogSection} space-y-3`}>
     <h2 className={sectionTitle}>{t('assetCatalog.governance.compare')}</h2>

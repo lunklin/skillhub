@@ -23,7 +23,9 @@ import com.iflytek.skillhub.governance.catalog.RunTargetVersionReader;
 import com.iflytek.skillhub.infra.governance.feedback.JdbcRunFeedbackRepository;
 import com.iflytek.skillhub.infra.jpa.JdbcGovernanceIngestRepository;
 import com.iflytek.skillhub.observability.RequestIdAccessor;
+import com.iflytek.skillhub.repository.GovernanceIngestHealthQueryRepository;
 import com.iflytek.skillhub.service.governance.ingest.GovernanceIngestConfig;
+import com.iflytek.skillhub.service.governance.ingest.GovernanceSources;
 import com.iflytek.skillhub.service.governance.runs.GovernanceFeedback;
 import com.iflytek.skillhub.service.governance.runs.GovernanceRunAccess;
 import com.iflytek.skillhub.service.governance.runs.GovernanceRuns;
@@ -93,7 +95,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @TestPropertySource(properties = {
         "skillhub.governance.registry-id=fixture",
         "skillhub.governance.catalog.enabled=true",
-        "skillhub.governance.run-read.enabled=true"
+        "skillhub.governance.run-read.enabled=true",
+        "skillhub.governance.ingest.enabled=true"
 })
 @Testcontainers
 class GovernanceRunReadPostgresTest {
@@ -176,6 +179,10 @@ class GovernanceRunReadPostgresTest {
                 .andExpect(jsonPath("$.data.items[0].parent").isEmpty());
         mvc.perform(interval(RUNS, employee).param("page", "1").param("size", "1"))
                 .andExpect(jsonPath("$.data.items[0].runRef.runId").value("child-a"));
+        mvc.perform(interval(RUNS, maintainer).param("size", "2"))
+                .andExpect(jsonPath("$.data.items[1].runRef.runId").value("child-b"))
+                .andExpect(jsonPath("$.data.items[1].root.runId").value("private-root"))
+                .andExpect(jsonPath("$.data.items[1].parent.runId").value("child-a"));
         String runPath = RUNS + "/" + source + "/child-b";
         mvc.perform(get(runPath).with(identity(maintainer))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.run.root.runId").value("private-root"))
@@ -252,11 +259,61 @@ class GovernanceRunReadPostgresTest {
         mvc.perform(empty).andExpect(jsonPath("$.data.coverage.sourceStatus").value("not_connected"));
         jdbc.update("UPDATE governance_ingest_source SET allowed_versions = ?::jsonb WHERE id = ?",
                 mapper.writeValueAsString(List.of(asset)), sourceKey);
-        mvc.perform(empty).andExpect(jsonPath("$.data.coverage.sourceStatus").value("no_visible_returns"));
+        mvc.perform(empty).andExpect(jsonPath("$.data.coverage.sourceStatus").value("not_connected"));
         mvc.perform(get(RUNS + "/summary").with(identity(outsider)))
                 .andExpect(jsonPath("$.data.coverage.sourceStatus").value("unknown"));
         jdbc.update("UPDATE governance_ingest_source SET enabled = FALSE WHERE id = ?", sourceKey);
         mvc.perform(get(RUNS + "/" + source + "/success").with(identity(maintainer))).andExpect(status().isOk());
+    }
+
+    @Test
+    void enabledSourceWithoutLiveCredentialRemainsUnconnected() throws Exception {
+        VersionRef asset = skill("PUBLIC");
+        jdbc.update("UPDATE governance_ingest_source SET allowed_versions = ?::jsonb WHERE id = ?",
+                mapper.writeValueAsString(List.of(asset)), sourceKey);
+        jdbc.update("""
+                INSERT INTO governance_source_operator VALUES ('fixture', ?, ?, TRUE, 'RUNTIME_OBSERVED', TRUE)
+                """, namespaceId, maintainer);
+        jdbc.update("INSERT INTO governance_source_assignment VALUES (?, ?)", sourceKey, maintainer);
+        var detail = get("/api/v1/governance/sources/" + source).with(identity(maintainer));
+        var summary = get(RUNS + "/summary").with(identity(maintainer));
+        mvc.perform(detail).andExpect(jsonPath("$.data.connectionState").value("NOT_CONNECTED"));
+        mvc.perform(summary).andExpect(jsonPath("$.data.coverage.sourceStatus").value("not_connected"));
+
+        var id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO governance_ingest_credential (credential_id, source_id, token_hash, expires_at)
+                VALUES (?, ?, ?, ?)
+                """, id, sourceKey, id.toString().replace("-", "").repeat(2), Timestamp.from(NOW.plusSeconds(60)));
+        mvc.perform(detail).andExpect(jsonPath("$.data.connectionState").value("AWAITING_EVENTS"));
+        mvc.perform(summary).andExpect(jsonPath("$.data.coverage.sourceStatus").value("no_visible_returns"));
+
+        jdbc.update("UPDATE governance_ingest_credential SET expires_at = ? WHERE credential_id = ?", Timestamp.from(NOW), id);
+        mvc.perform(detail).andExpect(jsonPath("$.data.connectionState").value("NOT_CONNECTED"));
+        mvc.perform(summary).andExpect(jsonPath("$.data.coverage.sourceStatus").value("not_connected"));
+        jdbc.update("UPDATE governance_ingest_credential SET expires_at = ?, revoked_at = ? WHERE credential_id = ?",
+                Timestamp.from(NOW.plusSeconds(60)), Timestamp.from(NOW), id);
+        mvc.perform(detail).andExpect(jsonPath("$.data.connectionState").value("NOT_CONNECTED"));
+        mvc.perform(summary).andExpect(jsonPath("$.data.coverage.sourceStatus").value("not_connected"));
+    }
+
+    @Test
+    void historicalRunSurvivesHardDeletedSkillOnlyWithinCurrentNamespaceManagement() throws Exception {
+        VersionRef asset = skill("PUBLIC");
+        run("historical", asset, employee, "person", null, null, BEGIN, RUNTIME_OBSERVED, STARTED, SUCCEEDED);
+        String path = RUNS + "/" + source + "/historical";
+        mvc.perform(get(path).with(identity(employee))).andExpect(status().isOk());
+
+        long skillId = Long.parseLong(asset.assetRef().stableId());
+        jdbc.update("UPDATE skill SET latest_version_id = NULL WHERE id = ?", skillId);
+        jdbc.update("DELETE FROM skill_version WHERE skill_id = ?", skillId);
+        jdbc.update("DELETE FROM skill WHERE id = ?", skillId);
+        mvc.perform(get(path).with(identity(maintainer))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.run.versionRef.immutableVersionId").value(asset.immutableVersionId()))
+                .andExpect(jsonPath("$.data.run.resolvedVersion").value("v1"));
+        mvc.perform(get(path).with(identity(employee))).andExpect(status().isNotFound());
+        jdbc.update("DELETE FROM namespace_member WHERE namespace_id = ? AND user_id = ?", namespaceId, maintainer);
+        mvc.perform(get(path).with(identity(maintainer))).andExpect(status().isNotFound());
     }
 
     @Test
@@ -479,7 +536,8 @@ class GovernanceRunReadPostgresTest {
     @EnableWebMvc
     @EnableWebSecurity
     @EnableTransactionManagement
-    @Import({GovernanceRunReadController.class, GovernanceJson.class, GovernanceHttpErrors.class, GovernanceRuns.class,
+    @Import({GovernanceRunReadController.class, GovernanceSourcesController.class, GovernanceJson.class,
+            GovernanceHttpErrors.class, GovernanceRuns.class, GovernanceSources.class, GovernanceIngestHealthQueryRepository.class,
             GovernanceFeedback.class, GovernanceRunAccess.class, RunReadQueryRepository.class, RunTargetVersionReader.class,
             GovernanceIngestConfig.class, CatalogQueryRepository.class,
             JdbcGovernanceIngestRepository.class, JdbcRunFeedbackRepository.class, AuditLogService.class,
