@@ -29,6 +29,6 @@
 
 影響 Java app/domain/infra/auth、PostgreSQL/Flyway、Web 管理頁、OpenAPI、CLI 及薄 MCP／wrapper。隔離預覽及相容回歸涵蓋既有 Registry。詳細 A01–08、B01–06、D01–07、AC01–20 與 T00–07 對應見 [tasks.md](./tasks.md)。
 
-本 Change 供 G1.5 審查。W1 規格、合成觀測預檢與隔離預檢均有可核對證據並經主控及產品負責人確認後，方可依另行授權進入 W2。所有產品驗收目前未執行。
+本 Change 最初供 G1.5 審查。當時需核對 W1 規格、合成觀測預檢與隔離預檢，經主控及產品負責人確認後，方可依另行授權進入 W2。後續產品驗收進度見[驗收與結案紀錄](verification/issue-acceptance.md)。
 
 W1 工程追蹤：[Issue #11](https://github.com/lunklin/skillhub/issues/11)。[G1.5 試驗記錄、證據與重現方法](verification/README.md) 與規範分開；試驗結果不能替代未實作的產品驗收。
