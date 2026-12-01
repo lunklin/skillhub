@@ -2,7 +2,7 @@
 
 - 版本：v1.0
 - 日期：2026-11-29
-- 狀態：產品方向已確認；文件待 PR 審核
+- 狀態：v1.0 路線圖已隨 [PR #10](https://github.com/lunklin/skillhub/pull/10) 合併。
 - 關聯：[Issue #7](https://github.com/lunklin/skillhub/issues/7)
 - [Phase 1 PRD v1.0](./cheery-ai-asset-governance-phase1-v1.0-prd.md)
 - Phase 2、Phase 3 僅框架及目標，不是已核定的詳細需求、開發排程或實作任務。
