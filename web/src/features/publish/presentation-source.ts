@@ -1,6 +1,13 @@
 export type PresentationSource = 'package' | 'custom'
 export function presentationPayload(shortSource: PresentationSource, overviewSource: PresentationSource, short: string, overview: string) {
-  return { shortDescription: shortSource === 'custom' ? short : undefined, overview: overviewSource === 'custom' ? overview : undefined, resetPresentation: shortSource === 'package' && overviewSource === 'package' }
+  if (shortSource === 'package' && overviewSource === 'package') {
+    return { shortDescription: undefined, overview: undefined, resetPresentation: true }
+  }
+  return {
+    shortDescription: shortSource === 'custom' ? short : '',
+    overview: overviewSource === 'custom' ? overview : '',
+    resetPresentation: false,
+  }
 }
 export function publishedOverrides(snapshot?: string): { short?: string; overview?: string } {
   try {

@@ -371,6 +371,42 @@ class SkillPublishServiceTest {
         assertEquals("# Custom overview", snapshot.path("overviewOverride").asText());
         assertEquals("New default", snapshot.path("description").asText());
 
+        when(skillVersionRepository.findById(11L)).thenReturn(Optional.of(previous));
+        SkillVersion summaryOnly = service.publishFromEntries("test-ns", entries, "owner", SkillVisibility.PUBLIC,
+                Set.of(), true, null, "Edited summary", null, false).version();
+        JsonNode summarySnapshot = objectMapper.readTree(summaryOnly.getParsedMetadataJson());
+        assertEquals("Edited summary", summarySnapshot.path("shortDescriptionOverride").asText());
+        assertEquals("# Custom overview", summarySnapshot.path("overviewOverride").asText());
+        assertEquals("1.0.0", summarySnapshot.path("presentationInheritedFrom").asText());
+
+        SkillVersion overviewOnly = service.publishFromEntries("test-ns", entries, "owner", SkillVisibility.PUBLIC,
+                Set.of(), true, null, null, "# Edited overview", false).version();
+        JsonNode overviewSnapshot = objectMapper.readTree(overviewOnly.getParsedMetadataJson());
+        assertEquals("Published custom", overviewSnapshot.path("shortDescriptionOverride").asText());
+        assertEquals("# Edited overview", overviewSnapshot.path("overviewOverride").asText());
+
+        SkillVersion packageOverview = service.publishFromEntries("test-ns", entries, "owner", SkillVisibility.PUBLIC,
+                Set.of(), true, null, "Edited summary", "", false).version();
+        JsonNode packageSnapshot = objectMapper.readTree(packageOverview.getParsedMetadataJson());
+        assertEquals("Edited summary", packageSnapshot.path("shortDescriptionOverride").asText());
+        assertTrue(packageSnapshot.path("overviewOverride").isNull());
+        assertTrue(packageSnapshot.path("presentationInheritedFrom").isNull());
+
+        when(skillMetadataParser.parse(content)).thenReturn(new SkillMetadata(
+                "test-skill", "New default", "2.0.0", "Body", Map.of("metadata", Map.of("overview", "# Package overview"))));
+        SkillVersion declaredOverview = service.publishFromEntries("test-ns", entries, "owner", SkillVisibility.PUBLIC,
+                Set.of(), true, null, "Edited summary", null, false).version();
+        SkillMetadata declared = objectMapper.readerFor(SkillMetadata.class)
+                .without(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .readValue(declaredOverview.getParsedMetadataJson());
+        assertEquals("# Package overview", declared.overview());
+        assertTrue(objectMapper.readTree(declaredOverview.getParsedMetadataJson()).path("presentationInheritedFrom").isNull());
+        SkillVersion packageOnly = service.publishFromEntries("test-ns", entries, "owner", SkillVisibility.PUBLIC,
+                Set.of(), true, null, null, null, false).version();
+        assertTrue(objectMapper.readTree(packageOnly.getParsedMetadataJson()).path("shortDescriptionOverride").isNull());
+        when(skillMetadataParser.parse(content)).thenReturn(
+                new SkillMetadata("test-skill", "New default", "2.0.0", "Body", Map.of()));
+
         SkillVersion reset = service.publishFromEntries("test-ns", entries, "owner", SkillVisibility.PUBLIC,
                 Set.of(), true, null, null, null, true).version();
         JsonNode resetSnapshot = objectMapper.readTree(reset.getParsedMetadataJson());

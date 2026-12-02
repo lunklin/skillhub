@@ -129,6 +129,10 @@ public class SkillLifecycleProjectionService {
     }
 
     private SkillVersion resolvePublishedVersion(Skill skill) {
+        return resolvePublishedVersion(skill, skillVersionRepository);
+    }
+
+    static SkillVersion resolvePublishedVersion(Skill skill, SkillVersionRepository skillVersionRepository) {
         if (skill.getLatestVersionId() != null) {
             SkillVersion latest = skillVersionRepository.findById(skill.getLatestVersionId()).orElse(null);
             if (latest != null && latest.getStatus() == SkillVersionStatus.PUBLISHED) {
@@ -167,7 +171,7 @@ public class SkillLifecycleProjectionService {
                 || role == NamespaceRole.OWNER;
     }
 
-    private Comparator<SkillVersion> versionComparator() {
+    private static Comparator<SkillVersion> versionComparator() {
         return Comparator
                 .comparing(SkillVersion::getPublishedAt, Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(SkillVersion::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))

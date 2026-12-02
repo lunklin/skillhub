@@ -519,12 +519,38 @@ public class SkillPublishService {
         );
     }
 
-    private boolean hasPackagePresentation(SkillMetadata metadata) {
-        if (metadata.frontmatter() == null || !(metadata.frontmatter().get("metadata") instanceof Map<?, ?> values)) {
-            return false;
+    private SkillMetadata inheritPublishedPresentation(Skill skill, SkillMetadata metadata,
+            String shortDescription, String overview) {
+        boolean packageHasSummary = metadata.packageShortDescription() != null;
+        boolean packageHasOverview = metadata.packageOverview() != null;
+        // Package-only callers already use the package's presentation when it declares either field.
+        if (shortDescription == null && overview == null && (packageHasSummary || packageHasOverview)) {
+            return metadata;
         }
-        return values.get("short-description") instanceof String shortText && !shortText.isBlank()
-                || values.get("overview") instanceof String overviewText && !overviewText.isBlank();
+        boolean inheritSummary = shortDescription == null && !packageHasSummary;
+        boolean inheritOverview = overview == null && !packageHasOverview;
+        if (!inheritSummary && !inheritOverview) {
+            return metadata;
+        }
+        SkillVersion published = SkillLifecycleProjectionService.resolvePublishedVersion(skill, skillVersionRepository);
+        if (published == null || !Objects.equals(skill.getId(), published.getSkillId())
+                || published.getParsedMetadataJson() == null) {
+            return metadata;
+        }
+        try {
+            SkillMetadata previous = objectMapper.readerFor(SkillMetadata.class)
+                    .without(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                    .readValue(published.getParsedMetadataJson());
+            String inheritedSummary = inheritSummary ? previous.shortDescriptionOverride() : null;
+            String inheritedOverview = inheritOverview ? previous.overviewOverride() : null;
+            if (inheritedSummary == null && inheritedOverview == null) {
+                return metadata;
+            }
+            return metadata.withPresentation(inheritedSummary != null ? inheritedSummary : metadata.shortDescriptionOverride(),
+                    inheritedOverview != null ? inheritedOverview : metadata.overviewOverride(), published.getVersion());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("Failed to deserialize published skill metadata", e);
+        }
     }
 
     private String presentationOverrideForRerelease(SkillVersion source, String field) {
@@ -808,32 +834,6 @@ public class SkillPublishService {
             SkillTokenCapabilityPolicy.require(tokenCapabilities, SkillTokenCapabilityPolicy.MANAGE);
         }
 
-        if (!newSkill && skill.getLatestVersionId() != null && !resetPresentation
-                && shortDescription == null && overview == null && !hasPackagePresentation(metadata)) {
-            SkillVersion published = skillVersionRepository.findBySkillIdAndStatus(
-                            skill.getId(), SkillVersionStatus.PUBLISHED).stream()
-                    .max(java.util.Comparator.comparing(SkillVersion::getPublishedAt,
-                                    java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
-                            .thenComparing(SkillVersion::getCreatedAt,
-                                    java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
-                            .thenComparing(SkillVersion::getId,
-                                    java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
-                    .orElse(null);
-            if (published != null && published.getParsedMetadataJson() != null) {
-                try {
-                    SkillMetadata previous = objectMapper.readerFor(SkillMetadata.class)
-                            .without(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                            .readValue(published.getParsedMetadataJson());
-                    if (previous.shortDescriptionOverride() != null || previous.overviewOverride() != null) {
-                        metadata = metadata.withPresentation(previous.shortDescriptionOverride(),
-                                previous.overviewOverride(), published.getVersion());
-                    }
-                } catch (java.io.IOException e) {
-                    throw new IllegalStateException("Failed to deserialize published skill metadata", e);
-                }
-            }
-        }
-
         if (visibilityService != null) {
             Skill locked = visibilityService.lockedSkill(skill.getId());
             if (tokenCapabilities != null && !newSkill && locked != null && locked.getVisibility() != visibility) {
@@ -850,6 +850,10 @@ public class SkillPublishService {
         }
         if (skill.getStatus() == SkillStatus.ARCHIVED) {
             throw new DomainBadRequestException("error.skill.publish.archived", skillSlug);
+        }
+
+        if (!newSkill && skill.getLatestVersionId() != null && !resetPresentation && !rerelease) {
+            metadata = inheritPublishedPresentation(skill, metadata, shortDescription, overview);
         }
 
         // 6c. Auto-withdraw pending review versions

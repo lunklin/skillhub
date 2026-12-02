@@ -6,6 +6,14 @@
 - The effective short description feeds `skill.summary`; search also retains the original package description in `search_text`. Overview is detail-only and falls back to README then SKILL.md in the existing documentation reader.
 - Web package preview supplies defaults without editing the uploaded archive. Generated API types remain authoritative.
 
+## 獨立欄位的提交語義
+
+兩個 multipart 字串維持可選。有值時使用該欄自訂文字。明確送空字串或純空白時回到該欄的包內預設。只送一欄時，另一欄優先使用新包同欄的明確 metadata，否則沿用最近已發布版本的同欄自訂值。沒有可繼承值時採包內回退。Web 表單以空字串表示混合選擇中的包內欄位，兩欄均採包預設時沿用 `resetPresentation=true`。
+
+完全省略兩欄的舊版提交保留既有規則。包只要明確宣告其中一欄，就採整份包的展示值。包未宣告兩欄時可承襲已發布自訂值。歷史重發沿用指定來源版本。繼承在既有技能寫入鎖內讀取已發布快照，展示名稱仍取本次明確值或包內名稱。
+
+Server 與 Web 應在同次發布更新。仍開著舊版發布表單的使用者須重新載入，讓逐欄恢復到包內內容的選擇以空 multipart 欄位傳送。
+
 ## 发布表单与概述编辑
 
 发布页采用后续确认的 A1 分栏方案：最大1200px，左侧为主表单，右侧仅放命名空间、可见范围及必要的策略说明。主表单依次为技能包、基本信息、展示介绍；头像放在展示名称左侧。手机布局将发布设置移到基本信息之后、介绍之前。移除顶部步骤条、来源胶囊、常驻使用者卡片预览及独立大块审核说明。提交操作保持在所有内容之后。
