@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { cac } from 'cac'
 import { doctorCommand } from './commands/doctor'
+import { governanceCommand } from './commands/governance'
 import { healthCommand, type HealthCommandOptions } from './commands/health'
 import { commands, formatCommandList, helpCommand } from './commands/help'
 import { installCommand, type InstallCommandOptions } from './commands/install'
@@ -272,6 +273,48 @@ cli
   .option('--json', 'Output JSON')
   .action((query: string | undefined, options: { registry?: string; token?: string; limit?: number; json?: boolean }) => {
     return runCommand(() => searchCommand(query ?? '', options), Boolean(options.json))
+  })
+
+cli
+  .command('governance <action>', 'Query governed assets and exact versions')
+  .option('--asset-type <type>', 'Catalog asset type')
+  .option('--stable-id <id>', 'Stable asset ID for an exact version query')
+  .option('--version-id <id>', 'Immutable version ID for an exact version query')
+  .option('--query <query>', 'Asset search text')
+  .option('--namespace <slug>', 'Asset namespace filter')
+  .option('--owner-id <id>', 'Asset owner filter')
+  .option('--business-category <name>', 'Asset business category filter')
+  .option('--state <state>', 'Asset governance state filter')
+  .option('--source-mode <mode>', 'Asset source mode filter')
+  .option('--page <n>', 'Zero-based page number')
+  .option('--size <n>', 'Page size (1–100)')
+  .option('--depth <n>', 'Maximum relation depth (1–5)')
+  .option('--registry <url>', 'Registry URL')
+  .option('--token <token>', 'API token')
+  .option('--json', 'Output JSON')
+  .action((action: string, options: { json?: boolean; page?: unknown; size?: unknown; depth?: unknown }) => {
+    const args = process.argv.slice(2)
+    return runCommand(() => {
+      if (cli.args.length !== 1) throw new CliError('governance expects one action followed by options', EXIT.usage)
+      return governanceCommand(action, {
+        registry: rawStringOption(args, '--registry'),
+        token: rawStringOption(args, '--token'),
+        json: options.json
+      }, {
+        assetType: rawStringOption(args, '--asset-type'),
+        stableId: rawStringOption(args, '--stable-id'),
+        immutableVersionId: rawStringOption(args, '--version-id'),
+        q: rawStringOption(args, '--query'),
+        namespace: rawStringOption(args, '--namespace'),
+        ownerId: rawStringOption(args, '--owner-id'),
+        businessCategory: rawStringOption(args, '--business-category'),
+        state: rawStringOption(args, '--state'),
+        sourceMode: rawStringOption(args, '--source-mode'),
+        page: options.page,
+        size: options.size,
+        depth: options.depth
+      })
+    }, Boolean(options.json))
   })
 
 cli

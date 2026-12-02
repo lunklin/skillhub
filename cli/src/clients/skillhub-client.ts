@@ -3,6 +3,7 @@ import { EXIT } from '../shared/constants'
 import { z } from 'zod'
 import type { GithubSource } from '../shared/github-source'
 import { isAllowedOfficialDestination, isWithinRegistryScope } from '../services/registry-service'
+import { governanceReadPath, type GovernanceQuery } from './governance-query'
 
 const repositoryInstallPlanSchema = z.object({
   repositoryId: z.string().regex(/^[1-9]\d*$/),
@@ -21,6 +22,8 @@ const repositoryInstallPlanSchema = z.object({
     downloadUrl: z.string()
   })).min(1).max(1000)
 })
+
+const governanceResponseSchema = z.object({ code: z.literal(0), data: z.record(z.string(), z.json()) })
 
 export type RepositoryInstallPlan = z.infer<typeof repositoryInstallPlanSchema>
 
@@ -188,6 +191,18 @@ export class SkillHubClient {
 
   async whoami(): Promise<WhoAmIResponse> {
     return this.getJson('/auth/whoami')
+  }
+
+  async readGovernance(query: GovernanceQuery) {
+    const response = await this.getResponse(governanceReadPath(query), '/api/v1')
+    if (!response.ok) throw await this.createResponseError(response, 'json')
+
+    const body: unknown = await response.json().catch(() => undefined)
+    const parsed = governanceResponseSchema.safeParse(body)
+    if (!parsed.success) {
+      throw new CliError('registry returned an invalid governance response', EXIT.generic, { registry: this.registry })
+    }
+    return parsed.data.data
   }
 
   async repositoryInstallPlan(repositoryId: string): Promise<RepositoryInstallPlan> {
@@ -450,9 +465,9 @@ export class SkillHubClient {
     return this.handleJsonResponse<T>(await this.getResponse(path))
   }
 
-  private async getResponse(path: string): Promise<Response> {
+  private async getResponse(path: string, apiBase: '/api/cli/v1' | '/api/v1' = '/api/cli/v1'): Promise<Response> {
     try {
-      return await this.fetchSafe(`${this.registry}/api/cli/v1${path}`, {
+      return await this.fetchSafe(`${this.registry}${apiBase}${path}`, {
         headers: this.headers()
       })
     } catch (error) {

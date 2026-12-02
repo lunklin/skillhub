@@ -163,6 +163,30 @@ skillhub search pdf --json
 
 Output format: `namespace/slug  version  summary`
 
+## Governance catalog queries
+
+These read-only commands use the configured registry and a token with `governance:asset:read`.
+The registry applies the same asset visibility rules as the web catalog. Create a token with
+that scope in the web UI and use the existing `skillhub login --token` flow for that registry.
+
+```bash
+skillhub governance assets --asset-type workflow --namespace team-a --page 0 --size 20 --json
+skillhub governance version --asset-type skill --stable-id 101 --version-id 201 --json
+skillhub governance dependencies --asset-type skill --stable-id 101 --version-id 201 --depth 2 --json
+skillhub governance impact --asset-type skill --stable-id 101 --version-id 201 --json
+```
+
+Use the asset's stable ID and the exact immutable version ID from the catalog for version,
+dependency, and impact queries. JSON success responses contain `ok: true` and the registry's
+unchanged `data`. JSON errors appear on stderr. The registry controls whether the catalog is enabled.
+
+To connect a local MCP host over stdio, set its command to `skillhub` and its arguments to
+`["governance", "mcp"]`. Add `"--registry", "https://skillhub.example.com"` to use an explicit
+registry. The host process uses the same registry-scoped credentials as the CLI. Its four tools
+are `list_assets`, `get_asset_version`, `list_dependencies` and `get_impact`. For exact version
+tools, pass `assetType`, `stableId` and `immutableVersionId` as strings. Use numeric values for
+`page`, `size` and `depth` where the tool accepts them.
+
 ## 📥 Install Skills
 
 The install coordinate accepts a bare slug or any of the equivalent namespace
