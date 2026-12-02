@@ -42,6 +42,14 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Service
 public class SkillGovernanceService {
+
+    private ManagedSkillSubmission managedSubmission;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setManagedSubmission(ManagedSkillSubmission managedSubmission) {
+        this.managedSubmission = managedSubmission;
+    }
+
     private final SkillOwnerAccessPolicy ownerAccess;
 
     private static final Logger log = LoggerFactory.getLogger(SkillGovernanceService.class);
@@ -206,6 +214,9 @@ public class SkillGovernanceService {
                               String clientIp,
                               String userAgent,
                               String namespaceSlug, java.util.Set<String> platformRoles) {
+        if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(skill.getNamespaceId(), actorUserId);
+        }
         assertCanManageLifecycle(skill, actorUserId, userNamespaceRoles, platformRoles);
         if (version.getStatus() != SkillVersionStatus.DRAFT
                 && version.getStatus() != SkillVersionStatus.REJECTED

@@ -146,6 +146,14 @@ public class SkillPublishService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
+    private ManagedSkillSubmission managedSubmission;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setManagedSubmission(ManagedSkillSubmission managedSubmission) {
+        this.managedSubmission = managedSubmission;
+    }
+
+
     public SkillPublishService(
             SkillOwnerAccessPolicy ownerAccess,
             NamespaceRepository namespaceRepository,
@@ -607,10 +615,41 @@ public class SkillPublishService {
             BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
             String shortDescription, String overview, boolean resetPresentation,
             Set<String> tokenCapabilities, boolean rerelease) {
+        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
+                confirmWarnings, forceAutoPublish, bypassMembershipCheck, bundleTarget, syncTarget,
+                displayName, shortDescription, overview, resetPresentation, tokenCapabilities, rerelease, null);
+    }
 
-        // 1. Find namespace by slug
-        Namespace namespace = namespaceRepository.findBySlug(namespaceSlug)
+    @Transactional
+    public PublishResult publishManagedSubmission(String namespaceSlug, List<PackageEntry> entries,
+            String publisherId, SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
+            Set<String> tokenCapabilities, Long authenticatedTokenId) {
+        if (managedSubmission == null || authenticatedTokenId == null
+                || !managedSubmission.protectsNamespace(namespaceSlug)) {
+            throw ManagedSkillSubmission.denied();
+        }
+        return publishFromEntriesInternal(namespaceSlug, entries, publisherId, visibility, platformRoles,
+                confirmWarnings, false, false, null, null, null,
+                null, null, false, tokenCapabilities, false, authenticatedTokenId);
+    }
+
+    private PublishResult publishFromEntriesInternal(
+            String namespaceSlug, List<PackageEntry> entries, String publisherId,
+            SkillVisibility visibility, Set<String> platformRoles, boolean confirmWarnings,
+            boolean forceAutoPublish, boolean bypassMembershipCheck,
+            BundlePublicationTarget bundleTarget, GithubSyncPublicationTarget syncTarget, String displayName,
+            String shortDescription, String overview, boolean resetPresentation,
+            Set<String> tokenCapabilities, boolean rerelease, Long managedTokenId) {
+
+        Namespace namespace = (managedTokenId == null ? namespaceRepository.findBySlug(namespaceSlug)
+                : namespaceRepository.findLockedById(managedSubmission.namespaceId()))
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", namespaceSlug));
+        if (managedTokenId != null) {
+            managedSubmission.requireAuthor(namespace, publisherId, managedTokenId, visibility,
+                    platformRoles, tokenCapabilities);
+        } else if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(namespace, publisherId);
+        }
         assertNamespaceWritable(namespace);
         if (syncTarget != null && namespace.getType() != NamespaceType.CATALOG
                 && namespace.getType() != NamespaceType.TEAM) {
@@ -664,6 +703,9 @@ public class SkillPublishService {
                     metadata.shortDescriptionOverride(), metadata.overviewOverride(), null);
         }
         String skillSlug = SlugValidator.slugify(metadata.name());
+        if (managedTokenId != null) {
+            managedSubmission.requirePackage(skillSlug, metadata.version(), entries);
+        }
         if (bundleTarget != null
                 && (!bundleTarget.expectedSkillSlug().equals(skillSlug)
                 || !bundleTarget.expectedVersion().equals(metadata.version()))) {
@@ -696,6 +738,9 @@ public class SkillPublishService {
 
         // 6. Find or create Skill record (with owner isolation)
         List<Skill> existingSkills = skillRepository.findByNamespaceIdAndSlug(namespace.getId(), skillSlug);
+        if (managedTokenId != null && !existingSkills.isEmpty()) {
+            throw new DomainBadRequestException("error.skill.publish.managed.exists", skillSlug);
+        }
         boolean exactBoundSkill = syncTarget != null && syncTarget.expectedSkillId() != null
                 && existingSkills.stream().anyMatch(existing ->
                         Objects.equals(existing.getId(), syncTarget.expectedSkillId()));
@@ -1024,11 +1069,14 @@ public class SkillPublishService {
             // Privileged direct publish, GitHub sync and Bundle orchestration keep their own rules.
             boolean maySubmit = tokenCapabilities == null
                     || tokenCapabilities.contains(SkillTokenCapabilityPolicy.SUBMIT);
-            Optional<UUID> autoPublicationGrant = syncTarget == null && bundleTarget == null
+            Optional<UUID> autoPublicationGrant = managedTokenId == null && syncTarget == null && bundleTarget == null
                     && teamAutoPublicationPolicy != null
                     ? teamAutoPublicationPolicy.grantForSubmission(
                             namespace, skill, newSkill, visibility, publisherId, maySubmit)
                     : Optional.empty();
+            if (managedTokenId != null) {
+                reviewTask.markManagedSubmission();
+            }
             autoPublicationGrant.ifPresent(grantId -> reviewTask.captureAutoPublicationEligibility(grantId, maySubmit));
             ReviewTask savedReviewTask = reviewTaskRepository.save(reviewTask);
             // Eligible tasks announce themselves to reviewers only if they fall back to normal review.

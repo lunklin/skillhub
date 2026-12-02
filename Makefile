@@ -338,7 +338,7 @@ validate-release-config: ## 校验发布环境变量文件（默认 .env.release
 
 staging: ## 构建并启动 staging 环境，运行 smoke test（混合模式：后端镜像 + 前端静态文件）
 	@echo "=== [1/5] Building backend JAR and Docker image ==="
-	cd server && ./mvnw package -DskipTests -B -q
+	cd server && ./mvnw clean package -DskipTests -B -q
 	docker build -t $(STAGING_SERVER_IMAGE) -f server/Dockerfile.dev server
 	@echo "=== [2/5] Building frontend static files ==="
 	cd web && pnpm run build
@@ -360,7 +360,7 @@ staging: ## 构建并启动 staging 环境，运行 smoke test（混合模式：
 		echo ""; \
 		echo "Smoke tests FAILED. Printing logs..."; \
 		$(STAGING_COMPOSE) logs server; \
-		$(MAKE) staging-down; \
+		$(STAGING_COMPOSE) down --remove-orphans; \
 		exit 1; \
 	fi
 

@@ -63,7 +63,8 @@ import static org.mockito.Mockito.when;
 @Import({SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, SkillPublishService.class,
         SkillReviewSubmitService.class, SkillGovernanceService.class, SkillVisibilityService.class,
         SkillDownloadService.class, SkillSlugResolutionService.class, ReviewService.class, PromotionService.class,
-        ReviewPermissionChecker.class, BusinessLogsProducerPostgresTest.Configuration.class})
+        ReviewPermissionChecker.class, BusinessLogsProducerPostgresTest.Configuration.class,
+        ManagedSkillSubmission.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @org.junit.jupiter.api.Tag("process-global-otel-context")
 class BusinessLogsProducerPostgresTest {
