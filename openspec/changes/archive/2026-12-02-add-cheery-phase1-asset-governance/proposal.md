@@ -2,7 +2,7 @@
 
 企業需要從 SkillHub 查詢各類 AI 資產的權威來源、責任人、核准版本與影響範圍，也需要知道有哪些外部執行具備可驗證的版本與結果證據。現有 Registry 與 Suite 保存及分發固定版本，下載、安裝、草稿驗證和網站分析各有既定用途；真實執行另由受控來源報送。
 
-依據 [Phase 1 PRD v1.0](../../../docs/prds/cheery-ai-asset-governance-phase1-v1.0-prd.md)、[路線圖與決策](../../../docs/prds/cheery-ai-asset-governance-roadmap.md)及 G1 rc2.1。產品文件已由 PR #10 合併，Refs #7，固定本次檢出 `2f908c6657b7b0d5de0ab44028ebe3e80184c341`。PRD 中描述原文件待審的文字保留作為文件歷史。
+依據 [Phase 1 PRD v1.0](../../../../docs/prds/cheery-ai-asset-governance-phase1-v1.0-prd.md)、[路線圖與決策](../../../../docs/prds/cheery-ai-asset-governance-roadmap.md)及 G1 rc2.1。產品文件已由 PR #10 合併，Refs #7，固定本次檢出 `2f908c6657b7b0d5de0ab44028ebe3e80184c341`。PRD 中描述原文件待審的文字保留作為文件歷史。
 
 ## What Changes
 
