@@ -1,5 +1,7 @@
 package com.iflytek.skillhub.domain.skill.service;
 
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
+
 import com.iflytek.skillhub.domain.event.BusinessEventSnapshot;
 
 import com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy;
@@ -45,6 +47,14 @@ public class SkillReviewSubmitService {
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private SkillVisibilityService visibilityService;
+
+    private ManagedSkillSubmission managedSubmission;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setManagedSubmission(ManagedSkillSubmission managedSubmission) {
+        this.managedSubmission = managedSubmission;
+    }
+
     @org.springframework.beans.factory.annotation.Autowired
     public void setVisibilityService(SkillVisibilityService service) { this.visibilityService = service; }
 
@@ -89,6 +99,9 @@ public class SkillReviewSubmitService {
                                 String actorUserId, Map<Long, NamespaceRole> userNamespaceRoles, java.util.Set<String> platformRoles) {
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
+        if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(skill.getNamespaceId(), actorUserId);
+        }
         if (skill.isGithubSyncManaged()) {
             throw new DomainBadRequestException("review.submit.githubSyncManaged", versionId);
         }
@@ -158,6 +171,9 @@ public class SkillReviewSubmitService {
         SkillTokenCapabilityPolicy.require(tokenCapabilities, SkillTokenCapabilityPolicy.PUBLISH_PRIVATE);
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", skillId));
+        if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(skill.getNamespaceId(), actorUserId);
+        }
         if (skill.isGithubSyncManaged()) {
             throw new DomainBadRequestException("review.submit.githubSyncManaged", versionId);
         }

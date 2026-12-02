@@ -1,9 +1,13 @@
 package com.iflytek.skillhub.controller.portal;
 
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
+
 import com.iflytek.skillhub.service.SkillPackagePreviewService;
 import com.iflytek.skillhub.dto.SkillPackagePreviewResponse;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
+import com.iflytek.skillhub.auth.policy.RouteSecurityPolicyRegistry;
+import com.iflytek.skillhub.auth.token.ApiTokenAuthenticationFilter;
 import com.iflytek.skillhub.controller.BaseApiController;
 import com.iflytek.skillhub.controller.support.SkillPackageArchiveExtractor;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
@@ -39,6 +43,14 @@ public class SkillPublishController extends BaseApiController {
     private final SkillPackageArchiveExtractor skillPackageArchiveExtractor;
     private final SkillHubMetrics skillHubMetrics;
     private final SkillPackagePreviewService packagePreview;
+
+    private ManagedSkillSubmission managedSubmission;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setManagedSubmission(ManagedSkillSubmission managedSubmission) {
+        this.managedSubmission = managedSubmission;
+    }
+
 
     @PostMapping(value = "/package-preview", consumes = "multipart/form-data")
     @RateLimit(category = "publish", authenticated = 10, anonymous = 0)
@@ -88,6 +100,15 @@ public class SkillPublishController extends BaseApiController {
             @RequestParam(value = "resetPresentation", defaultValue = "false") boolean resetPresentation,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) throws IOException {
 
+        boolean managed = managedSubmission != null && managedSubmission.protectsNamespace(namespace);
+        Long tokenId = (Long) request.getAttribute(ApiTokenAuthenticationFilter.AUTHENTICATED_TOKEN_ID);
+        if (managed && (principal == null || !"api_token".equals(principal.oauthProvider()) || principal.legacyCompat()
+                || !managedSubmission.allowsRoute(RouteSecurityPolicyRegistry.requestPath(request), tokenId)
+                || avatarAction != SkillPublishAppService.AvatarAction.KEEP || avatarUploadId != null
+                || displayName != null || shortDescription != null
+                || overview != null || resetPresentation)) {
+            throw ManagedSkillSubmission.denied();
+        }
         SkillVisibility skillVisibility = SkillVisibility.valueOf(visibility.toUpperCase());
 
         List<PackageEntry> entries;
@@ -107,7 +128,10 @@ public class SkillPublishController extends BaseApiController {
                     String.join("\n", extractionWarnings));
         }
 
-        SkillPublishService.PublishResult publishResult = skillPublishService.publish(
+        SkillPublishService.PublishResult publishResult = managed
+                ? skillPublishService.publishManaged(namespace, entries, principal.userId(), skillVisibility,
+                        principal.platformRoles(), confirmWarnings, principal.tokenCapabilities(), tokenId, expectedSlug)
+                : skillPublishService.publish(
                 namespace,
                 entries,
                 principal.userId(),

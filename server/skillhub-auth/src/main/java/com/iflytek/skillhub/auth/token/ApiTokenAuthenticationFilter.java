@@ -33,6 +33,7 @@ import java.util.stream.Collectors;
  */
 @Component
 public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
+    public static final String AUTHENTICATED_TOKEN_ID = ApiTokenAuthenticationFilter.class.getName() + ".tokenId";
 
     private static final String AUTH_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
@@ -109,6 +110,7 @@ public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
                 .toList());
             var auth = new UsernamePasswordAuthenticationToken(principal, null, authorities);
             SecurityContextHolder.getContext().setAuthentication(auth);
+            request.setAttribute(AUTHENTICATED_TOKEN_ID, apiToken.getId());
             apiTokenService.touchLastUsed(apiToken);
         }
         filterChain.doFilter(request, response);

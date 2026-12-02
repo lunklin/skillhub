@@ -88,6 +88,26 @@ class SkillPublishServiceTest {
     private SkillPublishService service;
     private ObjectMapper objectMapper;
 
+    @Test
+    void managedNamespaceRejectsBackgroundVersionWritesBeforeAnyPersistence() {
+        Namespace namespace = new Namespace("release-team", "Release team", "reviewer");
+        when(namespaceRepository.findBySlug("release-team")).thenReturn(Optional.of(namespace));
+        service.setManagedSubmission(new ManagedSkillSubmission("""
+                {"namespaceId":3,"namespace":"release-team","author":"author","tokenId":7,
+                 "reviewer":"reviewer","packages":{"fixture":{"version":"1.0.0",
+                 "fingerprint":"sha256:%s"}}}
+                """.formatted("0".repeat(64)), namespaceMemberRepository, skillFileRepository, null));
+
+        assertThrows(com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException.class,
+                () -> service.publishGithubSyncFromEntries("release-team", List.of(),
+                        SkillVisibility.NAMESPACE_ONLY, UUID.randomUUID(), "a".repeat(64), null));
+        assertThrows(com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException.class,
+                () -> service.publishBundleMemberFromEntries("release-team", null, "fixture", "1.0.0",
+                        List.of(), Map.of(), "reviewer", SkillVisibility.NAMESPACE_ONLY, Map.of(), Set.of(), false));
+        verifyNoInteractions(skillRepository, skillVersionRepository, skillFileRepository, objectStorageService,
+                reviewTaskRepository, eventPublisher);
+    }
+
     @BeforeEach
     void setUp() {
         objectMapper = new ObjectMapper();

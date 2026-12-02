@@ -38,6 +38,17 @@ public class SkillPublishAppService {
     }
 
     @Transactional
+    public SkillPublishService.PublishResult publishManaged(String namespace, List<PackageEntry> entries, String actor,
+            SkillVisibility visibility, Set<String> roles, boolean confirmWarnings, Set<String> capabilities,
+            Long tokenId, String expectedSlug) {
+        if (expectedSlug != null && !expectedSlug.equals(packageSlug(entries))) {
+            throw new DomainBadRequestException("error.skill.avatar.skillMismatch");
+        }
+        return publications.publishManagedSubmission(namespace, entries, actor, visibility, roles,
+                confirmWarnings, capabilities, tokenId);
+    }
+
+    @Transactional
     public SkillPublishService.PublishResult publish(String namespace, List<PackageEntry> entries, String actor,
             SkillVisibility visibility, Set<String> roles, boolean confirmWarnings, AvatarAction action,
             String uploadId, String expectedSlug, AuditRequestContext context) {
@@ -64,9 +75,7 @@ public class SkillPublishAppService {
             throw new DomainBadRequestException("error.skill.avatar.invalidUpload");
         }
         if (action == AvatarAction.REPLACE || expectedSlug != null && !expectedSlug.isBlank()) {
-            PackageEntry skillMd = entries.stream().filter(entry -> "SKILL.md".equals(entry.path())).findFirst()
-                    .orElseThrow(() -> new DomainBadRequestException("error.skill.publish.skillMd.notFound"));
-            String targetSlug = SlugValidator.slugify(metadata.parse(new String(skillMd.content(), StandardCharsets.UTF_8)).name());
+            String targetSlug = packageSlug(entries);
             if (expectedSlug != null && !expectedSlug.isBlank() && !expectedSlug.equals(targetSlug)) {
                 throw new DomainBadRequestException("error.skill.avatar.skillMismatch");
             }
@@ -97,5 +106,11 @@ public class SkillPublishAppService {
             avatars.attachScopeToReview(review.getSkillId(), visibility, review, actor, context);
         }
         return result;
+    }
+
+    private String packageSlug(List<PackageEntry> entries) {
+        PackageEntry skillMd = entries.stream().filter(entry -> "SKILL.md".equals(entry.path())).findFirst()
+                .orElseThrow(() -> new DomainBadRequestException("error.skill.publish.skillMd.notFound"));
+        return SlugValidator.slugify(metadata.parse(new String(skillMd.content(), StandardCharsets.UTF_8)).name());
     }
 }

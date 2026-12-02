@@ -1,5 +1,7 @@
 package com.iflytek.skillhub.domain.skill.service;
 
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
@@ -38,6 +40,14 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  */
 @Service
 public class SkillHardDeleteService {
+
+    private ManagedSkillSubmission managedSubmission;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setManagedSubmission(ManagedSkillSubmission managedSubmission) {
+        this.managedSubmission = managedSubmission;
+    }
+
 
     private static final Logger log = LoggerFactory.getLogger(SkillHardDeleteService.class);
 
@@ -110,6 +120,9 @@ public class SkillHardDeleteService {
 
     private void deleteSkill(Skill skill, String namespaceSlug, String actorUserId,
                              String clientIp, String userAgent, boolean preservePromotionHistory) {
+        if (managedSubmission != null) {
+            managedSubmission.rejectAlternate(skill.getNamespaceId(), actorUserId);
+        }
         List<SkillVersion> versions = skillVersionRepository.findBySkillId(skill.getId());
         List<Long> versionIds = versions.stream().map(SkillVersion::getId).toList();
 
