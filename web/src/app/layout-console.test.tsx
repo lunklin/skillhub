@@ -60,6 +60,8 @@ describe('shared console layout composition', () => {
     expect(within(footer).queryByText(PRESENTATION_CONTENT.footer.resourcesTitle)).toBeNull()
     expect(within(footer).getByRole('link', { name: 'footer.marketplace' }).getAttribute('href')).toBe('/search')
     expect(within(footer).queryByRole('link', { name: 'footer.license' })).toBeNull()
+    expect(within(footer).getByRole('link', { name: 'siteReleaseNotes.title' }).getAttribute('href')).toBe('/release-notes')
+    expect(within(footer).getByRole('link', { name: 'operationGuide.title' }).getAttribute('href')).toBe('/operation-guide')
     expect(within(footer).getByRole('link', { name: 'footer.privacy' }).getAttribute('href')).toBe('/privacy')
     expect(within(footer).getByRole('link', { name: 'footer.terms' }).getAttribute('href')).toBe('/terms')
   })
@@ -75,6 +77,7 @@ describe('shared console layout composition', () => {
     const footer = screen.getByRole('contentinfo')
     for (const slot of Object.keys(PRESENTATION_CONTENT.footer)) expect(footer.textContent).toContain(`footer-${slot}`)
     expect(within(footer).getByRole('link', { name: 'footer-documentationLabel' }).getAttribute('href')).toBe('https://team.example/docs')
+    expect(within(footer).getAllByRole('link', { name: 'operationGuide.title' })).toHaveLength(1)
     expect(footer.querySelector('a[href="https://team.example/source"], a[href="https://team.example/license"]')).toBeNull()
     presentationSettings = { ...presentationSettings, sections: { ...presentationSettings.sections, footer: { ...presentationSettings.sections.footer, items: { developers: false, project: false, resources: false } } } }
     view.rerender(<Layout />)

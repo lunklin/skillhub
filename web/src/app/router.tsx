@@ -104,6 +104,8 @@ const DeviceAuthPage = createLazyRouteComponent(() => import('@/pages/device'), 
 const RegisterPage = createLazyRouteComponent(() => import('@/pages/register'), 'RegisterPage')
 const ResetPasswordPage = createLazyRouteComponent(() => import('@/pages/reset-password'), 'ResetPasswordPage')
 const PrivacyPolicyPage = createLazyRouteComponent(() => import('@/pages/privacy'), 'PrivacyPolicyPage')
+const ReleaseNotesPage = createLazyRouteComponent(() => import('@/pages/release-notes'), 'ReleaseNotesPage')
+const OperationGuidePage = createLazyRouteComponent(() => import('@/pages/operation-guide'), 'OperationGuidePage')
 const SearchPage = createLazyRouteComponent(() => import('@/pages/search'), 'SearchPage')
 const GithubSkillsPage = createLazyRouteComponent(() => import('@/pages/github-skills'), 'GithubSkillsPage')
 const SuitesPage = createLazyRouteComponent(() => import('@/pages/suites'), 'SuitesPage')
@@ -308,6 +310,18 @@ const privacyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'privacy',
   component: PrivacyPolicyPage,
+})
+
+const releaseNotesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'release-notes',
+  component: ReleaseNotesPage,
+})
+
+const operationGuideRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'operation-guide',
+  component: OperationGuidePage,
 })
 
 const searchRoute = createRoute({
@@ -868,6 +882,8 @@ const routeTree = rootRoute.addChildren([
   registerRoute,
   resetPasswordRoute,
   privacyRoute,
+  releaseNotesRoute,
+  operationGuideRoute,
   searchRoute,
   githubSkillsRoute,
   suitesRoute,
