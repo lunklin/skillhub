@@ -13,8 +13,20 @@ interface GovernanceCommandOptions {
   json?: boolean | undefined
 }
 
+function isGovernanceRegistry(registry: string): boolean {
+  try {
+    const url = new URL(registry)
+    return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password && !/[?#]/.test(registry)
+  } catch {
+    return false
+  }
+}
+
 async function governanceClient(options: GovernanceCommandOptions): Promise<SkillHubClient> {
   const registry = resolveRegistry(options, process.env, await new ConfigStore().read())
+  if (!isGovernanceRegistry(registry)) {
+    throw new CliError('governance requires an HTTP(S) registry URL without credentials, query, or fragment', EXIT.usage)
+  }
   const token = resolveToken(options, process.env, undefined) ?? await new CredentialsStore().getToken(registry)
   if (!token) {
     throw new CliError('not logged in', EXIT.auth, { registry, next: 'run `skillhub login` with a governance asset read token' })

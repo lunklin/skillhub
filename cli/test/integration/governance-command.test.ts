@@ -128,6 +128,24 @@ describe('governance CLI queries', () => {
     expect(received).toHaveLength(0)
   })
 
+  const invalidRegistryComponents = [
+    { action: 'assets', component: 'password', value: 'synthetic-canary' },
+    { action: 'assets', component: 'search', value: 'key=synthetic-canary' },
+    { action: 'mcp', component: 'hash', value: 'synthetic-canary' }
+  ] satisfies Array<{ action: string; component: 'password' | 'search' | 'hash'; value: string }>
+  test.each(invalidRegistryComponents)('rejects registry $component before starting $action', async ({ action, component, value }) => {
+    const registryUrl = new URL(registry)
+    registryUrl[component] = value
+    const args = ['governance', action, '--registry', registryUrl.href]
+    if (action === 'assets') args.push('--json')
+    const result = await runCli(args, { HOME: fixture.home, USERPROFILE: fixture.home }, { cwd: fixture.cwd })
+    expect(result.exitCode).toBe(5)
+    expect(result.stdout).toBe('')
+    expect(result.stderr).toContain('governance requires an HTTP(S) registry URL')
+    expect(result.stderr).not.toContain('synthetic-canary')
+    expect(received).toHaveLength(0)
+  })
+
   test('preserves the registry denial and request ID in stderr', async () => {
     const result = await run(['assets', '--token', 'limited'])
     expect(result.exitCode).toBe(2)

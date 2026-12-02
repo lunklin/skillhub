@@ -37,3 +37,5 @@ pilot=(python3 -B "$tool/pilot.py" --origin "$LAB_TLS_ORIGIN" --fixture "$LAB_FI
 此 worktree 的 `.trellis/tasks/cheery-phase1-t05/evidence/` 保存脫敏的四端比對、工具與步驟記錄、事件、逐筆收據、Run 查詢及負例。`manifest.json` 登錄程式、建置產物及證據 SHA-256。真實試跑的程式指紋為 `abb4ef611e5f8c76e42248b0b4a27572a1f7ebcd26c6e9ab4f22ee5729948f8e`，修正憑證與單次啟動限制後的指紋為 `a40ebc1542309569f4070848c8d865ffa6d1436e9bcef5aa2b394c30c4a2ab1c`。測後已驗證本機 HTTPS 關閉、隔離容器與資料卷清除、原有 23 個運行中的容器維持運行。正式候選的 CI、完整 Registry 回歸、升級、還原及產品預覽人驗仍列於 T07。[OpenSpec 驗收矩陣](../../tasks.md)
 
 本機重跑 `make test-cli` 共 1,059 項通過、零失敗。CLI lint、型別檢查與 OpenSpec strict validation 也已通過。
+
+PR 覆核補上治理 CLI／MCP 的 Registry URL 驗證。含帳密、查詢或片段的 URL 會在讀取憑證和送出請求前遭拒，診斷省略原始 URL。修正後 18 項治理客戶端定向測試通過，包括三項新增的脫敏負例。
