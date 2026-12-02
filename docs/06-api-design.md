@@ -277,6 +277,20 @@ Public API 的可见性规则：
 `DELETE star` 只操作当前用户自己的收藏，可在失去访问权限后继续幂等清理，不返回目标技能信息。
 本次不改变归档技能和未发布技能的既有可见性规则，也不增加数据库业务约束。
 
+### 技能发布的展示字段
+
+`POST /api/v1/skills/{namespace}/publish` 及 `/api/web/skills/{namespace}/publish` 接受可选 multipart 字段 `shortDescription`、`overview` 和 `resetPresentation`。
+
+| 提交方式 | 新版本展示值 |
+|---|---|
+| 字段有非空文字 | 该字段使用提交值 |
+| 明确发送空或仅空白的字段 | 该字段使用包内预设 |
+| 只发送一栏，另一栏省略 | 省略栏优先使用同栏的包内 metadata，其次继承最新已发布版本的自订值，最后使用包内回退 |
+| 两栏都省略 | 保留旧版规则。包声明任一展示 metadata 时采用包内呈现。没有声明时可继承已发布的自订值 |
+| `resetPresentation=true` | 两栏采用包内预设 |
+
+包内摘要回退到 `description`，概述依序读 README 与 SKILL.md。待审版本保存自己的展示快照，公开读者仍读取已发布版本。标准原生发布沿用既有 Token、成员、扫描与审核门槛。
+
 ### 已上传版本与审核提交
 
 | 方法 | 路径 | 说明 |

@@ -21,6 +21,22 @@ A web-provided value MUST override the package value for that submitted version.
 - **WHEN** the version publishes
 - **THEN** it uses package defaults and later default versions read their own package defaults
 
+#### Scenario: Submit one presentation field
+- **GIVEN** an existing skill with a published custom summary and overview
+- **WHEN** an authorized caller sends just one of `shortDescription` and `overview`
+- **THEN** the submitted field uses its explicit value
+- **AND** the omitted field uses its explicit package metadata if present, or inherits its custom value from the latest published snapshot before falling back to package defaults
+
+#### Scenario: Restore one presentation field to its package default
+- **WHEN** a caller submits an empty or whitespace-only value for one presentation field
+- **THEN** that field uses the new package's default, and the other field follows its own submitted value or omission rule
+- **AND** the Web form sends an empty part for the field it has selected to use the package default when the other field is custom
+
+#### Scenario: Preserve package-only publishing and historical rerelease
+- **WHEN** neither presentation part is sent
+- **THEN** a package declaring either presentation metadata field uses its own presentation, and a package without either declaration can inherit published custom overrides
+- **AND** rerelease preserves the selected source version's overrides and package defaults
+
 ### Requirement: Lifecycle isolation
 A pending version MUST NOT replace the currently published title, summary, or overview. Published metadata MUST be restored by rollback/yank using the selected published version snapshot.
 

@@ -29,10 +29,10 @@
 
 ## Full-PR acceptance
 
-- [ ] Revalidate single-field CLI/API inheritance independently of the web form's complete payload.
+- [x] Revalidate single-field CLI/API inheritance independently of the web form's complete payload.
 - [x] Revalidate reviewer visibility of the effective custom summary and overview before approving a version.
 - [ ] Complete the final-head lifecycle, rollback, promotion, search and access-control acceptance matrix.
 
-2026-12-03 已實跑待審摘要、概述、公開隔離、下載及撤下回退。單欄提交的現有回退行為與繼承待辦仍有差異，推廣矩陣待補。[驗收紀錄](../unify-review-workbench/acceptance.md)
+2026-12-03 已驗證 Session 與 PAT 的單欄及整組提交、待審摘要與概述、公開隔離、下載及撤下回退。Chromium 驗證只恢復概述時保留自訂摘要。首次推廣保留摘要、概述與原始套件。後續推廣更新與完整搜尋驗收仍由本變更追蹤。[驗收紀錄](../unify-review-workbench/acceptance.md)
 
 The completed items record implementation and automated or scoped browser coverage. They do not imply that the full PR is accepted or merge-ready. Native OS IME, physical drag-and-drop, system file-dialog cancellation and real Safari remain separate manual checks. Browser-generated drag events and fault-injected responses must be reported separately from real OS and backend behavior. Local preview provenance, test commands and remaining findings belong to the validation report rather than this formal checklist.

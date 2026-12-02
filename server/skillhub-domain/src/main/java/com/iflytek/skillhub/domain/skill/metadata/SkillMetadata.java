@@ -61,6 +61,10 @@ public record SkillMetadata(
         return overviewOverride != null ? overviewOverride : (packageOverview != null ? packageOverview : body);
     }
 
+    public String packageShortDescription() {
+        return nestedText(frontmatter, "short-description", null);
+    }
+
     /** Explicit package presentation only; documentation fallback is resolved by the reader. */
     public String packageOverview() {
         return nestedText(frontmatter, "overview", null);

@@ -224,7 +224,12 @@ describe('implicit presentation editing and resource isolation', () => {
       fireEvent.click(screen.getByText('apply-overview'))
     }
     submitPackage()
-    await waitFor(() => expect(publish).toHaveBeenCalledWith(expect.objectContaining({shortDescription:short==='custom'?'Edited summary':undefined,overview:overview==='custom'?'# Edited overview':undefined,resetPresentation:short==='package'&&overview==='package'})))
+    const resetPresentation = short === 'package' && overview === 'package'
+    await waitFor(() => expect(publish).toHaveBeenCalledWith(expect.objectContaining({
+      shortDescription: short === 'custom' ? 'Edited summary' : resetPresentation ? undefined : '',
+      overview: overview === 'custom' ? '# Edited overview' : resetPresentation ? undefined : '',
+      resetPresentation,
+    })))
   })
 
   it('opening and applying the unchanged package overview does not create an override', async () => {

@@ -86,8 +86,7 @@ public class SkillPublishAppService {
         SkillPublishService.PublishResult result = tokenCapabilities != null
                 ? publications.publishCandidateFromEntries(namespace, entries, actor, visibility, roles,
                         confirmWarnings, displayName, shortDescription, overview, resetPresentation, tokenCapabilities)
-                : (shortDescription == null || shortDescription.isBlank())
-                && (overview == null || overview.isBlank()) && !resetPresentation
+                : shortDescription == null && overview == null && !resetPresentation
                 ? (displayName == null || displayName.isBlank()
                     ? publications.publishFromEntries(namespace, entries, actor, visibility, roles, confirmWarnings)
                     : publications.publishFromEntries(namespace, entries, actor, visibility, roles, confirmWarnings, displayName))
