@@ -2744,50 +2744,6 @@
       "namespacesAdmin": "Namespace management"
     }
   },
-  "siteReleaseNotes": {
-    "title": "Release notes",
-    "latest": "Latest release",
-    "empty": "No release notes yet",
-    "nextStep": "What to do"
-  },
-  "operationGuide": {
-    "title": "Operation guide",
-    "openSearch": "Open skill search",
-    "sections": {
-      "sign-in": {
-        "title": "Sign in",
-        "steps": {
-          "whenNeeded": "You can browse public skills right away. Sign in to access restricted skills or publish a skill.",
-          "signIn": "Select “$t(nav.login)” in the top right and use an available sign-in method. Your account appears in the top right after you return."
-        }
-      },
-      "find-a-skill": {
-        "title": "Find and view a skill",
-        "steps": {
-          "search": "Open “$t(nav.marketplace)” and search for a term such as “meeting notes”.",
-          "openDetails": "Select a search result to open the skill details.",
-          "checkDetails": "Read the description to see what the skill does, then check the version and installation options."
-        }
-      },
-      "install-a-skill": {
-        "title": "Install and try a skill",
-        "steps": {
-          "prepareCli": "If SkillHub CLI is missing, open a terminal on a computer with Node.js and run npm install -g @astron-team/skillhub.",
-          "copyCommand": "Under “$t(skillDetail.install)” on the skill page, choose SkillHub CLI and copy the command. Open a terminal in the project where you want to use the skill.",
-          "authorizeCli": "If prompted to sign in, run skillhub login --registry followed by the URL after --registry in the install command. Follow the prompts to authorize.",
-          "checkInstallation": "Run the copied command. If prompted, choose Project and the AI assistant you use. Check the installation path in the terminal, then open the same project in your assistant and try a small task with the skill."
-        }
-      },
-      "publish-a-skill": {
-        "title": "Publish a skill and check progress",
-        "steps": {
-          "openForm": "If you have permission to publish, open “$t(publish.title)”. Choose a space, upload a ZIP skill package, and choose who can see it.",
-          "submit": "Select “$t(publish.nextConfirm)”, review the details, and select “$t(publish.confirm)”.",
-          "checkStatus": "Open “$t(mySkills.title)” and find the submitted version to check its scan, review, or publication status."
-        }
-      }
-    }
-  },
   "footer": {
     "companyName": "广州长霖塑料制品有限公司",
     "companyWebsite": "Company website",

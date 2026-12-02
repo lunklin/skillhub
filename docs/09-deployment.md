@@ -320,17 +320,6 @@ docker compose --env-file .env.release -f compose.release.yml up -d --force-recr
 6. 同时发布多架构 manifest：`server` / `web` 覆盖 `linux/amd64`、`linux/arm64` 与
    `linux/riscv64`，`scanner` 与 `github-sync` 覆盖 `linux/amd64`、`linux/arm64`
 
-### 6.1 CHEERY 站内版本公告
-
-发版维护者在计划发布的提交里更新 [公告资料](../web/src/i18n/site-release-notes.ts)。公告和 Web 一起构建，随该版本交付。
-
-1. 新增一条记录，`version` 使用 CHEERY SkillHub 此次获准交付的正式版本号，与本次发布 Tag 一致。预览构建用隔离的测试资料。
-2. `publishedAt` 使用实际发布日期时间，填写 UTC ISO 8601 格式（如 `2026-12-02T08:00:00Z`）。每条记录用不同的版本号，页面按发布时间由新到旧显示。
-3. 在 `content.zh` 和 `content.en` 填写面向使用者的 `changes`。可补充 `ko`、`ru` 内容，缺少对应语言时显示英文。如用户需要采取行动，填写 `action`。如涉及新操作，可从 [指南段落](../web/src/features/operation-guide/sections.ts) 选一个 ID 填入 `guideSection`。
-4. 在隔离预览从页尾打开「版本更新」，核对置顶版号、发布日期、摘要、历史和新增链接。正式发布后，用部署记录核对站点所用 Web 产物、页面公告和发布 Tag。
-
-若本次 Web 部署需回滚，使用上一版 Web 产物一并恢复与其配套的公告。首次发布前，公告资料为空时页面显示「目前沒有版本公告」。
-
 ## 7 配置管理
 
 ### 7.1 请求限流配置

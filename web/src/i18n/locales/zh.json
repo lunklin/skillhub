@@ -2741,50 +2741,6 @@
       "namespacesAdmin": "命名空间管理"
     }
   },
-  "siteReleaseNotes": {
-    "title": "版本更新",
-    "latest": "最新公告",
-    "empty": "目前沒有版本公告",
-    "nextStep": "需要做什麼"
-  },
-  "operationGuide": {
-    "title": "操作說明",
-    "openSearch": "開啟技能搜尋",
-    "sections": {
-      "sign-in": {
-        "title": "登入",
-        "steps": {
-          "whenNeeded": "公開技能可以直接瀏覽。查看受限技能或發布技能時，請先登入。",
-          "signIn": "點右上角的「$t(nav.login)」，使用頁面提供的方式登入。回到站內後，右上角會顯示你的帳號。"
-        }
-      },
-      "find-a-skill": {
-        "title": "搜尋與查看技能",
-        "steps": {
-          "search": "打開「$t(nav.marketplace)」，輸入關鍵字，例如「會議紀錄」。",
-          "openDetails": "點一個搜尋結果，開啟技能詳情。",
-          "checkDetails": "先看介紹，確認它能做什麼，再查看版本和安裝方式。"
-        }
-      },
-      "install-a-skill": {
-        "title": "安裝與確認",
-        "steps": {
-          "prepareCli": "如果還沒裝 SkillHub CLI，先在有 Node.js 的電腦上開啟終端機，執行 npm install -g @astron-team/skillhub。",
-          "copyCommand": "在技能詳情的「$t(skillDetail.install)」選 SkillHub CLI，複製命令，並在要使用技能的專案資料夾開啟終端機。",
-          "authorizeCli": "遇到登入提示時，在終端機輸入 skillhub login --registry，接上安裝命令中 --registry 後面的網址，依提示完成授權。",
-          "checkInstallation": "執行複製的安裝命令。如果出現選項，選 Project 和你使用的 AI 助手。確認終端機顯示安裝位置，再用同一個專案請 AI 助手用該技能做一個小任務。"
-        }
-      },
-      "publish-a-skill": {
-        "title": "發布與查看進度",
-        "steps": {
-          "openForm": "有發布權限時，開啟「$t(publish.title)」，選技能要放的空間，上傳 ZIP 技能包，設定哪些人可以看到。",
-          "submit": "點「$t(publish.nextConfirm)」，核對資料後點「$t(publish.confirm)」。",
-          "checkStatus": "到「$t(mySkills.title)」找到剛送出的版本，查看掃描、審核或發布結果。"
-        }
-      }
-    }
-  },
   "footer": {
     "companyName": "广州长霖塑料制品有限公司",
     "companyWebsite": "公司官网",

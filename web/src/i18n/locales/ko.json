@@ -2731,50 +2731,6 @@
       "namespacesAdmin": "네임스페이스 관리"
     }
   },
-  "siteReleaseNotes": {
-    "title": "업데이트 내역",
-    "latest": "최신 릴리스",
-    "empty": "아직 업데이트 내역이 없습니다",
-    "nextStep": "해야 할 일"
-  },
-  "operationGuide": {
-    "title": "사용 안내",
-    "openSearch": "스킬 검색 열기",
-    "sections": {
-      "sign-in": {
-        "title": "로그인",
-        "steps": {
-          "whenNeeded": "공개 스킬은 바로 둘러볼 수 있습니다. 접근이 제한된 스킬을 사용하거나 스킬을 게시하려면 로그인하세요.",
-          "signIn": "오른쪽 위의 “$t(nav.login)”을 선택하고 제공되는 방법으로 로그인하세요. 사이트로 돌아오면 오른쪽 위에 계정이 표시됩니다."
-        }
-      },
-      "find-a-skill": {
-        "title": "스킬 찾기 및 살펴보기",
-        "steps": {
-          "search": "“$t(nav.marketplace)”를 열고 “회의록” 같은 검색어를 입력하세요.",
-          "openDetails": "검색 결과를 선택해 스킬 상세 페이지를 여세요.",
-          "checkDetails": "설명을 읽고 스킬의 기능을 확인한 뒤 버전과 설치 방법을 살펴보세요."
-        }
-      },
-      "install-a-skill": {
-        "title": "스킬 설치 및 확인",
-        "steps": {
-          "prepareCli": "SkillHub CLI가 없다면 Node.js가 설치된 컴퓨터의 터미널에서 npm install -g @astron-team/skillhub를 실행하세요.",
-          "copyCommand": "스킬 상세 페이지의 “$t(skillDetail.install)”에서 SkillHub CLI를 선택하고 명령을 복사하세요. 스킬을 사용할 프로젝트 폴더에서 터미널을 여세요.",
-          "authorizeCli": "로그인이 필요하면 skillhub login --registry 뒤에 설치 명령의 --registry에 나온 URL을 넣어 실행하고 안내에 따라 인증하세요.",
-          "checkInstallation": "복사한 명령을 실행하세요. 선택 화면이 나오면 Project와 사용할 AI 어시스턴트를 선택하세요. 터미널의 설치 경로를 확인한 뒤 같은 프로젝트를 어시스턴트에서 열어 스킬로 간단한 작업을 해 보세요."
-        }
-      },
-      "publish-a-skill": {
-        "title": "스킬 게시 및 진행 상황 확인",
-        "steps": {
-          "openForm": "게시 권한이 있다면 “$t(publish.title)”을 여세요. 스킬을 올릴 공간을 선택하고 ZIP 패키지를 업로드한 뒤 공개 범위를 설정하세요.",
-          "submit": "“$t(publish.nextConfirm)”을 선택해 내용을 확인하고 “$t(publish.confirm)”을 선택하세요.",
-          "checkStatus": "“$t(mySkills.title)”에서 제출한 버전을 찾아 검사, 검토 또는 게시 상태를 확인하세요."
-        }
-      }
-    }
-  },
   "footer": {
     "companyName": "广州长霖塑料制品有限公司",
     "companyWebsite": "회사 웹사이트",
