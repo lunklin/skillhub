@@ -32,8 +32,8 @@
 | [Suite Bundle](../../openspec/changes/add-suite-bundle-publishing/proposal.md) | 組合匯入、權限及發布流程 | 保持相容 |
 | [Runtime Integration](../skillhub/guide/runtime-integration.md) | Registry 版本解析與合規快照；Runtime 負責執行，既有接口不接收結果 | 新增獨立的受控事件接收模組 |
 | [前端統計](../skillhub/guide/frontend-analytics.md) | 網頁動作統計、預設關閉 | 不作為 Run 證據 |
-| [OTLP business logs](../../openspec/changes/add-otlp-business-event-logs/proposal.md) | 操作者控制的可遺失業務分析輸出 | 不作為可靠 Run 接收／稽核，不復用外發路徑 |
-| [企業身分](../../openspec/changes/enterprise-identity-platform/proposal.md) / [Token scope](../../openspec/changes/split-api-token-skill-capabilities/proposal.md) | 組織、Namespace 與能力範圍須分辨 | 查核實際可用身分與權限，複用並保持相容 |
+| [OTLP business logs](../../openspec/changes/archive/2026-12-02-add-otlp-business-event-logs/proposal.md) | 操作者控制的可遺失業務分析輸出 | 不作為可靠 Run 接收／稽核，不復用外發路徑 |
+| [企業身分](../../openspec/changes/enterprise-identity-platform/proposal.md) / [Token scope](../../openspec/changes/archive/2026-12-02-split-api-token-skill-capabilities/proposal.md) | 組織、Namespace 與能力範圍須分辨 | 查核實際可用身分與權限，複用並保持相容 |
 | [私有 Registry 安全](https://github.com/lunklin/skillhub/issues/3) | 避免公開 Registry 回退，保留本地掃描 | 新接口延續 fail-closed 目的地規則 |
 
 以上為文件與部分原始碼唯讀查核，不代表生產環境已部署。開工前須固定實際版本，盤點資料庫、API、權限、CLI/Agent 與現有 OpenSpec；不可假設所有提案已實作。若既有能力已滿足需求，直接複用。
