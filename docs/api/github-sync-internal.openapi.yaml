@@ -800,7 +800,7 @@ components:
       description: >-
         可选的只读来源信息：固定 commit 与仓库级 semver tag 的关系，每个仓库任务算一次并随每个包回报。
         Java 只在创建摄入记录时保存，重放不改写；格式不合法时存为 UNKNOWN/INVALID_REPORT，不拒收包。
-        省略表示未记录（旧执行器）。判定规则见 openspec/changes/record-github-sync-source-tag。
+        省略表示未记录（旧执行器）。判定规则见 openspec/specs/github-sync-source-tag/spec.md。
       required: [status]
       properties:
         status: { type: string, enum: [EXACT, AFTER_TAG, NO_TAG, UNKNOWN] }
