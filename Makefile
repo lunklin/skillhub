@@ -360,7 +360,7 @@ staging: ## 构建并启动 staging 环境，运行 smoke test（混合模式：
 		echo ""; \
 		echo "Smoke tests FAILED. Printing logs..."; \
 		$(STAGING_COMPOSE) logs server; \
-		$(MAKE) staging-down; \
+		$(STAGING_COMPOSE) down --remove-orphans; \
 		exit 1; \
 	fi
 
