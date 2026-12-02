@@ -26,7 +26,7 @@
 `pilot.py`、`outbox.py` 是單次合成試點的驗證工具。僅接受明確指定的 `127.0.0.1` TLS 入口、合成 Registry／namespace 和專用來源憑證。準備隔離產品的固定版本資料、新 outbox 和可信 CA。私有 fixture 需有 `refs`、`registryId`、`namespace`、`sourceId`，以及發證當下由指定來源憑證計算的 `sourceCredentialFingerprint`（`sha256:` 加上去除前後空白後的 token SHA-256）。`observe` 會發起一次真實 Codex turn，僅在另有試跑授權時使用。`drain` 只投遞已在 outbox 的事件，到期即停止補送。
 
 ```bash
-tool=openspec/changes/add-cheery-phase1-asset-governance/verification/t05
+tool=openspec/changes/archive/2026-12-02-add-cheery-phase1-asset-governance/verification/t05
 python3 -B -m unittest discover -s "$tool" -p test_outbox.py -v
 pilot=(python3 -B "$tool/pilot.py" --origin "$LAB_TLS_ORIGIN" --fixture "$LAB_FIXTURE" --outbox "$LAB_OUTBOX")
 "${pilot[@]}" observe --authorized-synthetic-trial --evidence "$LAB_EVIDENCE"

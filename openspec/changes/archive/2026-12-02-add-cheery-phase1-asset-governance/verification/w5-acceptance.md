@@ -49,11 +49,11 @@ cd server
 
 [OpenSpec 5.1–5.3](../tasks.md#5-w5--隔離整合相容與交付t07) 已完成。正式資料保留與去識別政策列為正式採集前的營運事項。[部署與回退紀錄](./issue-acceptance.md#正式部署與回退)
 
-[P1]: ../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/governance/catalog/CatalogPostgresTest.java
-[P2]: ../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/controller/governance/ingest/GovernanceRunReadPostgresTest.java
-[P3]: ../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/controller/governance/ingest/GovernanceIngestPostgresTest.java
+[P1]: ../../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/governance/catalog/CatalogPostgresTest.java
+[P2]: ../../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/controller/governance/ingest/GovernanceRunReadPostgresTest.java
+[P3]: ../../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/controller/governance/ingest/GovernanceIngestPostgresTest.java
 [E1]: #證據與重現範圍
-[managed-runbook]: ../../../../docs/managed-skill-submission.md
+[managed-runbook]: ../../../../../docs/managed-skill-submission.md
 [T05]: ./t05/README.md
 [V]: #證據與重現範圍
 [E2]: #證據與重現範圍
@@ -62,5 +62,5 @@ cd server
 [E5]: #證據與重現範圍
 [E6]: #證據與重現範圍
 [E7]: #證據與重現範圍
-[migration]: ../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/db/ManagedV132MigrationTest.java
-[legacy]: ../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/db/PostgresVersionCompatibilityTest.java
+[migration]: ../../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/db/ManagedV132MigrationTest.java
+[legacy]: ../../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/db/PostgresVersionCompatibilityTest.java
