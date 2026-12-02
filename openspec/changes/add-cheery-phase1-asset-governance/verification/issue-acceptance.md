@@ -36,4 +36,24 @@
 
 ## W4 驗收結果
 
-2026-12-02（UTC+8）完成 Web、REST、CLI 與 MCP 的同主體一致性驗收。一次真實 Codex CLI 合成試點讀回 12 筆唯一收據、6 筆固定版本 Run 及 2 筆根工作。Claude Code 完成本機離線相容性驗證。此項為本機技術驗收，[T05 #20](https://github.com/lunklin/skillhub/issues/20) 持續追蹤交付。[W4 驗收紀錄](./t05/README.md)
+2026-12-02（UTC+8）完成 Web、REST、CLI 與 MCP 的同主體一致性驗收。一次真實 Codex CLI 合成試點讀回 12 筆唯一收據、6 筆固定版本 Run 及 2 筆根工作。Claude Code 完成本機離線相容性驗證。[T05 #20](https://github.com/lunklin/skillhub/issues/20) 隨 [PR #22](https://github.com/lunklin/skillhub/pull/22) 合併關閉。[W4 驗收紀錄](./t05/README.md)
+
+## W5／T07 結案
+
+T07 於 2026-12-02（UTC+8）完成。固定產品候選 `1a2c648c` 通過 AC01–20，包含兩個治理頁面的 Chromium 驗收、隔離升級與備份還原、固定版 Registry 和 Suite 安裝，以及收件安全負例。產品負責人確認隔離 Preview 人驗通過。同日已關閉 Preview 並清除隔離服務與合成憑證。[W5 驗收矩陣](./w5-acceptance.md)
+
+非實作者覆核 [候選 `ac83e038`](https://github.com/lunklin/skillhub/commit/ac83e0388d6a1c1bc86eea73e7c8b889fbf3589e) 的結論為 `pass`。AC07 的證據敘述已校正，AC19 已實跑停用來源、撤銷憑證、停用全域收件後的舊 CLI 安裝。後續至驗證 head `49d4d93b` 的差異只有驗收文件。GitHub 合併前未回報該 head 的檢查結果，產品負責人核准以本機驗證替代。`49d4d93b` 與合併提交 `3f73ccd7` 的 Git tree 相同。[PR #25 與驗證決策](https://github.com/lunklin/skillhub/pull/25) · [合併提交](https://github.com/lunklin/skillhub/commit/3f73ccd71933a234335fe566820ae2660984569d)
+
+### 正式部署與回退
+
+2026-12-02 22:23:58（UTC+8）完成 Mac mini 私有 Tailnet 正式部署。部署對應 `3f73ccd71933a234335fe566820ae2660984569d`，沿用和合併版原始碼一致的已驗證執行層重新封裝。本次以授權的 Mac mini 本機切換交付，備份定位及主機驗證原始收據保存在私有營運紀錄。
+
+| 項目 | 實際讀回 |
+| --- | --- |
+| 後端映像 ID | `sha256:5a0af5979b46e45925462018f5aae710b6abf351c486a6a91c73945f47d8c3c3` |
+| Web 映像 ID | `sha256:60d373cda8a0a5aec1b786e3c2245958382fbb744479781f7e0f3e1aa80515c8` |
+| Flyway 與發布管制 | 受管遷移路徑為 `classpath:db/managed-v132`。V135 的 136 筆紀錄逐筆一致，受管發布設定及既有審核標記已保留。 |
+| 入口與健康 | Web、靜態入口資產、登入能力及 Registry 搜尋回 HTTP 200，匿名身分查詢回 401。後端為 `UP`，PostgreSQL、Redis 與掃描器均健康。 |
+| 備份與回退 | 停寫後備份 PostgreSQL 與套件卷，讀回核對 SHA-256。回退可切回 `1a2c648c` 的前後端映像與原設定，沿用 V135 schema。 |
+
+正式採集仍停用。正式 Run ledger、回饋與稽核的保留期限、去識別政策，以及正式資料還原的停寫窗口與授權，均按各自營運流程核定。[受管發布與回退手冊](../../../../docs/managed-skill-submission.md)

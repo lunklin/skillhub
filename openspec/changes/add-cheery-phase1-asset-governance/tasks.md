@@ -27,13 +27,15 @@ W3 已以 `a4ad2fe8` 完成同版本機驗證及產品驗收，詳見[W3 驗收�
 - [x] 4.1 T05 在 T03、T04 驗收後整合 REST／OpenAPI、CLI JSON、唯讀 MCP，核對新舊命令；驗 AC07、AC13、AC16、AC18 的客戶端部分。
 - [x] 4.2 T05 在明確環境、資料及試跑授權下實作受控 wrapper、耐久 outbox；以治理 REST 執行一端真實合成試點並交付另一端相容證據。驗 AC03 的舊 Run 固定版本、AC08、AC11–12、AC14、AC19。送達不明先逐筆對帳；缺真實可採信觀測即阻塞。
 
-T05 兩項工作已完成隔離環境本機驗收。正式候選仍依 T07 固定版本整合驗收。[W4 驗收紀錄](./verification/t05/README.md)
+T05 兩項工作已完成隔離環境本機驗收，並納入 T07 固定版本整合驗收。[W4 驗收紀錄](./verification/t05/README.md)
 
 ## 5. W5 — 隔離整合、相容與交付（T07）
 
-- [ ] 5.1 T07 在 T03、T05、T06 驗收後固定候選 SHA，按下表執行 AC01–20，保留 CI、原 Registry 回歸、安全負例、兩頁 E2E 與產品操作證據。
-- [ ] 5.2 T07 在隔離舊資料副本演練升級、重跑投影、備份還原、保留與刪除及舊應用實際讀寫。記錄 Flyway、舊映像 digest、兼容及可還原限制。
-- [ ] 5.3 由非作者獨立審查同一候選，產品負責人完成隔離 Preview 人驗並授權後才申請合併／發布。正式採集、部署及還原依各自權限核定。
+- [x] 5.1 T07 在 T03、T05、T06 驗收後固定候選 SHA，按下表執行 AC01–20，保留 CI、原 Registry 回歸、安全負例、兩頁 E2E 與產品操作證據。
+- [x] 5.2 T07 在隔離舊資料副本演練升級、重跑投影、備份還原、保留與刪除及舊應用實際讀寫。記錄 Flyway、舊映像 digest、兼容及可還原限制。
+- [x] 5.3 由非作者獨立審查同一候選，產品負責人完成隔離 Preview 人驗並授權後才申請合併／發布。正式採集、部署及還原依各自權限核定。
+
+T07 於 2026-12-02 結案。AC01–20 全數通過，GitHub Checks 未回報時依產品負責人對 PR #25 的核准採用本機證據。已讀回 `main` 合併提交 `3f73ccd7` 及 Mac mini 正式部署。[W5 驗收矩陣](./verification/w5-acceptance.md) · [結案與部署紀錄](./verification/issue-acceptance.md#w5t07-結案)
 
 共享 route policy、router／i18n、共用 DTO／OpenAPI 和 Flyway 次序由整合者單一寫入。分包保留候選與父 SHA、操作範圍、合成輸入、預期、實際、命令、requestId／收據及回歸狀態；失敗保留證據，結果不明先讀回，越權與隔離失敗交主控。後端採 `make test-backend-app`（含依賴模組）；共享修改追加 `make test-backend`，交易與遷移用實際 PostgreSQL。Web 跑 `make typecheck-web lint-web test-frontend build-frontend` 與隔離真實 E2E；CLI 跑 `make lint-cli typecheck-cli test-cli build-cli`。OpenAPI 由隔離環境的本候選生成，不手修生成型別；先核對 schema 漂移及 staging 腳本會啟停哪些服務，再決定是否執行。W1 文件規格檢查與所有產品驗收分開記錄。
 
