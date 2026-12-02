@@ -11,7 +11,7 @@
 | W2 T02 | [#13 W2 統一 AI 資產目錄與治理登錄](https://github.com/lunklin/skillhub/issues/13) | A01–03 已驗收。2026-11-30 產品負責人完成人驗並授權合併 [PR #15](https://github.com/lunklin/skillhub/pull/15)。候選 `c7414b4c` 與合併版 `00f06eb9` 內容一致。受權目錄、固定版本及登錄證據見 PR，該版 [PR Tests 與 PostgreSQL 16／17](https://github.com/lunklin/skillhub/actions/runs/46428302309) 及 [E2E](https://github.com/lunklin/skillhub/actions/runs/46428319184) 通過。 |
 | W2 T04 | [#14 W2 受控 Run Event 收件、投影與來源治理](https://github.com/lunklin/skillhub/issues/14) | W2 服務端收件與投影已驗收。沿用 [PR #15](https://github.com/lunklin/skillhub/pull/15) 同版人驗與 CI，核對專用來源裁權、耐久收據、重送、撤銷和隔離驗證。正式部署依 2026-11-30 決策暫緩。 |
 
-[#7、#11、#13、#14 隨 PR #19 合併而關閉](https://github.com/lunklin/skillhub/pull/19)。Phase 1 接續依[工作包與驗收矩陣](../tasks.md)完成 [T05 介接與真實產品試點（#20）](https://github.com/lunklin/skillhub/issues/20)，以及 T07 整合、升級與回滾驗收。
+[#7、#11、#13、#14 隨 PR #19 合併而關閉](https://github.com/lunklin/skillhub/pull/19)。Phase 1 的工作包與正式候選關卡見[驗收矩陣](../tasks.md)。
 
 ## W3 驗收結果
 
@@ -33,3 +33,7 @@
 4. **#17 回饋與來源。** 在合成 Run 留下一筆脫敏 L2 回饋，由指定負責人更新處理狀態，重載後核對狀態及版號。以受限帳號核對查詢拒絕。撤銷合成來源憑證後，確認新事件遭拒，且已提交的 Run 仍可由具查詢權限的帳號讀取。
 
 [CHEERY CI/CD 的現有驗收](https://github.com/lunklin/cheery-cicd-infrastructure/blob/main/docs/ACCEPTANCE.md)涵蓋合成靜態試點。SkillHub 的隔離環境另依 [W1 樣板](./README.md#w1-c--隔離與復原)及持續使用的本機驗證流程處理。
+
+## W4 驗收結果
+
+2026-12-02（UTC+8）完成 Web、REST、CLI 與 MCP 的同主體一致性驗收。一次真實 Codex CLI 合成試點讀回 12 筆唯一收據、6 筆固定版本 Run 及 2 筆根工作。Claude Code 完成本機離線相容性驗證。此項為本機技術驗收，[T05 #20](https://github.com/lunklin/skillhub/issues/20) 持續追蹤交付。[W4 驗收紀錄](./t05/README.md)

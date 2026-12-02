@@ -37,6 +37,17 @@ export const commands = {
     usage: 'skillhub search [query] [--limit <n>] [--registry <url>] [--token <token>] [--json]',
     examples: ['skillhub search', 'skillhub search pdf', 'skillhub search pdf --token sk_xxx']
   },
+  governance: {
+    summary: 'Query governed assets and exact versions, or serve read-only MCP',
+    usage: 'skillhub governance <assets|version|dependencies|impact> [options] [--json] | skillhub governance mcp [--registry <url>]',
+    examples: [
+      'skillhub governance assets --asset-type workflow --namespace team-a --page 0 --size 20 --json',
+      'skillhub governance version --asset-type skill --stable-id 101 --version-id 201 --json',
+      'skillhub governance dependencies --asset-type skill --stable-id 101 --version-id 201 --depth 2 --json',
+      'skillhub governance impact --asset-type skill --stable-id 101 --version-id 201 --json',
+      'skillhub governance mcp --registry https://skillhub.example.com'
+    ]
+  },
   install: {
     summary: 'Install a skill locally',
     usage: 'skillhub install <coordinate> [--scope <user|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]',
