@@ -1,5 +1,9 @@
 ## Status
 
+**已終止 · 2026-12-03。** 上游 Issue #718 已以 `not_planned` 關閉，CHEERY Phase 1 採用外部 Knowledge 引用。本次保留候選規格與 G1–G3 的未決事項，歸檔時跳過正式規格同步。未來若採用內建知識包，依屆時需求另行立項。[Phase 1 PRD](../../../../docs/prds/cheery-ai-asset-governance-phase1-v1.0-prd.md)
+
+以下保留立案時的提案狀態。
+
 **Proposed / spec-only**。本文所有新增策略均为待维护者确认的推荐方案；`SHALL` 表示候选契约，不表示已获同意、已实现或承诺发布。实现与发行需另行决定。
 
 ## Why

@@ -11,6 +11,8 @@
 - [ ] Reviewed scenario matrix and real local image/auth/business/browser validation
 - [ ] Manual-preview handoff with verified boundaries
 
+2026-12-03 補齊來源情境並通過 strict，另以真實 Chromium 重跑命名空間和統一審核。批次決定及人工驗收的界線見[驗收紀錄](./acceptance.md)。
+
 ## Issue #1096 Web repository review follow-up
 - [x] Compact source capsules, selection confirmation and compatible filters
 - [x] Authorized complete acquisition groups and independent member pagination
