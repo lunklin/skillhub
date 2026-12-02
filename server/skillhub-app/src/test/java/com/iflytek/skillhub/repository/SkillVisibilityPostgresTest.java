@@ -6,6 +6,7 @@ import com.iflytek.skillhub.domain.review.*;
 import static org.mockito.Mockito.*;
 import com.iflytek.skillhub.domain.security.*;
 import com.iflytek.skillhub.domain.skill.*;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import com.iflytek.skillhub.domain.skill.service.SkillVisibilityService;
 import com.iflytek.skillhub.domain.skill.service.SkillReviewSubmitService;
 import com.iflytek.skillhub.domain.user.UserAccount;
@@ -44,7 +45,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("test")
 @Testcontainers
 @Import({com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy.class, SkillVisibilityService.class, SkillReviewSubmitService.class,
-        JpaSkillRepositoryAdapter.class, PromotionService.class, ReviewPermissionChecker.class, SkillVisibilityPostgresTest.Configuration.class})
+        JpaSkillRepositoryAdapter.class, PromotionService.class, ReviewPermissionChecker.class, SkillVisibilityPostgresTest.Configuration.class,
+        ManagedSkillSubmission.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SkillVisibilityPostgresTest {
     @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PostgresTestImage.name());

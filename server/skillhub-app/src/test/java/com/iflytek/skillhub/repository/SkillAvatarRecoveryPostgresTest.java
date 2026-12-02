@@ -8,6 +8,7 @@ import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillAvatarCandidate;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.VisibilityChecker;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import com.iflytek.skillhub.domain.skill.service.SkillQueryService;
 import com.iflytek.skillhub.dto.AvatarReviewSettingsResponse;
 import com.iflytek.skillhub.infra.jpa.NamespaceJpaRepository;
@@ -65,7 +66,8 @@ import static org.mockito.Mockito.when;
 @Testcontainers
 @Import({com.iflytek.skillhub.auth.rbac.RbacService.class, com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy.class, SkillAvatarRecoveryPostgresTest.ReviewConfiguration.class, com.iflytek.skillhub.domain.review.ReviewService.class, com.iflytek.skillhub.domain.review.ReviewPermissionChecker.class, SkillAvatarAppService.class, SkillAvatarMachineRecoveryTask.class,
         SkillAvatarScopeReviewListener.class, SkillAvatarScopeReviewRecoveryTask.class,
-        com.iflytek.skillhub.task.SkillAvatarCleanupTask.class})
+        com.iflytek.skillhub.task.SkillAvatarCleanupTask.class,
+        ManagedSkillSubmission.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SkillAvatarRecoveryPostgresTest {
     @Container private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PostgresTestImage.name());

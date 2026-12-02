@@ -15,6 +15,7 @@ import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import com.iflytek.skillhub.domain.skill.service.SkillHardDeleteService;
 import com.iflytek.skillhub.domain.skill.service.SkillStorageDeletionCompensationService;
 import com.iflytek.skillhub.domain.user.UserAccount;
@@ -58,7 +59,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("test")
 @Testcontainers
 @Import({com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy.class, PromotionRevocationService.class, PromotionRevocationHistoryJpaRepository.class,
-        SkillHardDeleteService.class, AuditLogService.class, PromotionDeletionPostgresTest.Config.class})
+        SkillHardDeleteService.class, AuditLogService.class, PromotionDeletionPostgresTest.Config.class,
+        ManagedSkillSubmission.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class PromotionDeletionPostgresTest {
     @Container
