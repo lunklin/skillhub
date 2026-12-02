@@ -39,14 +39,20 @@ describe('MySuites owner workbench', () => {
       search: { version: '1.0.0' },
     })
   })
-  it('opens the Suite publishing tab when an existing Suite has a publishing task', () => {
+  it('keeps the Suite title linked to management and opens its publishing task directly', () => {
     mocks.data.items = [{ ...row('ATTENTION'), operationId: 'op-1', operationStatus: 'BLOCKED_RETRYABLE', failureCode: 'MEMBER_EXECUTION_FAILED' }]
     mocks.data.total = 1
     render(<MySuitesPage />)
-    fireEvent.click(screen.getByRole('button', { name: 'suite.view' }))
-    expect(mocks.navigate).toHaveBeenCalledWith({
+    fireEvent.click(screen.getByRole('button', { name: 'Care' }))
+    expect(mocks.navigate).toHaveBeenLastCalledWith({
       to: '/dashboard/suites/global/care-suite',
-      search: { version: '1.0.0', tab: 'publishing' },
+      search: { version: '1.0.0' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'suite.bundle.taskAction.BLOCKED_RETRYABLE' }))
+    expect(mocks.navigate).toHaveBeenLastCalledWith({
+      to: '/dashboard/suites/publishing/$operationId',
+      params: { operationId: 'op-1' },
+      search: { suiteNamespace: 'global', suiteSlug: 'care-suite', suiteVersion: '1.0.0' },
     })
   })
   it('keeps a temporary blocked creation discoverable with a specific action and no raw error code', () => {
@@ -59,7 +65,9 @@ describe('MySuites owner workbench', () => {
     expect(screen.getByText('suite.bundle.problem.memberExecutionFailed.title')).not.toBeNull()
     expect(screen.getByText('suite.bundle.taskHint.BLOCKED_RETRYABLE')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'suite.bundle.taskAction.BLOCKED_RETRYABLE' }))
-    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/dashboard/suites/publishing/op-1' })
+    expect(mocks.navigate).toHaveBeenCalledWith({
+      to: '/dashboard/suites/publishing/$operationId', params: { operationId: 'op-1' }, search: {},
+    })
   })
   it('flags a completed creation task without a generated Suite draft as a problem', () => {
     mocks.data.items = [{ ...row('ATTENTION'), suiteId: undefined, suiteVersion: undefined,
@@ -69,7 +77,9 @@ describe('MySuites owner workbench', () => {
     expect(screen.getByText('suite.bundle.problem.draftMissing.title')).not.toBeNull()
     expect(screen.getByText('suite.bundle.taskHint.SUITE_DRAFT_CREATED')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'suite.bundle.taskAction.SUITE_DRAFT_CREATED' }))
-    expect(mocks.navigate).toHaveBeenCalledWith({ to: '/dashboard/suites/publishing/op-missing' })
+    expect(mocks.navigate).toHaveBeenCalledWith({
+      to: '/dashboard/suites/publishing/$operationId', params: { operationId: 'op-missing' }, search: {},
+    })
   })
   it('only applies submitted search and resets pagination in the same transition', async () => {
     mocks.data.items = [row()]; mocks.data.total = 25; mocks.data.attentionCount = 3

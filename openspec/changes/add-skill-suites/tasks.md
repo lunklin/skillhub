@@ -41,7 +41,7 @@
 - [x] 5.3 Extend inventory with backward-compatible Suite snapshots and multi-source `installedBy` provenance.
 - [x] 5.4 Implement safe Suite removal that preserves direct-installed, shared, unknown-source, or locally modified Member directories.
 - [x] 5.5 Add CLI tests for same-slug Skill/Suite, missing permissions, unavailable members, checksum failure, disk/rename failure, incomplete rollback reporting, shared members, legacy inventory, and multi-Agent targets.
-- [ ] 5.6 Add Server capability detection and old-Server/new-CLI plus new-Server/old-CLI compatibility tests.
+- [x] 5.6 Add Server capability detection and old-Server/new-CLI plus new-Server/old-CLI compatibility tests.
 
 ## 6. Documentation and validation
 
@@ -49,5 +49,15 @@
 - [x] 6.2 Run targeted backend tests, `make test-backend-app`, frontend unit/type/lint checks, CLI tests/build, and OpenAPI drift validation.
 - [x] 6.3 Build exact-SHA local Server/Web images and run authenticated Compose smoke tests for ordinary Skill and Suite flows.
 - [x] 6.4 Execute the Server/Web OpenSpec scenario matrix, including normal flow, same-slug compatibility, lifecycle independence, degraded members, authorization, review-history retention, transactional rollback, rolling review migration, and non-cascading deletion.
-- [ ] 6.5 Execute the deferred CLI scenario matrix, including atomic failure/recovery, upgrade, removal, legacy inventory, and old/new Server/CLI combinations.
-- [ ] 6.6 Complete independent implementation review, manual Web retest instructions, privacy/readiness checks, and the Chinese merge-readiness report before requesting merge authorization. Additional CLI compatibility work remains deferred under 5.6 and 6.5.
+- [x] 6.5 Execute the deferred CLI scenario matrix, including atomic failure/recovery, upgrade, removal, legacy inventory, and old/new Server/CLI combinations.
+- [ ] 6.6 Complete independent review of the final delivery, manual Web retest instructions, privacy/readiness checks, and the Chinese merge-readiness report before requesting merge authorization.
+
+## 2026-12-03 相容性補驗
+
+以 `2629d021` 和導入 Suite 前的 `25e18e04` 分別建置 Server 與 CLI。兩個 Server 各使用隔離的 PostgreSQL 16、Redis 和檔案儲存。
+
+- 新 CLI 向舊 Server 安裝 Suite，收到退出碼 6 與明確的不支援訊息。目標目錄及 inventory 沒有技能寫入。同一新 CLI 可從該 Server 安裝普通 Skill 的固定版。
+- 舊 CLI 可在新 Server 安裝普通 Skill 的固定版。兩個方向均逐位元組比對落地的 `SKILL.md`。
+- 新 CLI 用具有 `skill:read` 的專用測試 PAT 從新 Server 安裝並檢查 Suite。原本沒有 Suite 欄位的 inventory 成功加入 Suite 來源。移除 Suite 後，原有直接安裝及其檔案仍保留。
+- CLI 定向回歸覆蓋 fingerprint 不符、部分提交回滾、跨 Agent 回滾、備份保留、升級與安全移除。這些用例驗證操作失敗後的恢復。程序強制終止後的恢復未實跑。
+- 真實 HTTP smoke 通過精確成員計畫、冪等收據，以及成員被隱藏、歸檔、撤下、刪除後的新安裝拒絕。工作區操作見 [Bundle 驗收紀錄](../add-suite-bundle-publishing/workspace-validation.md)。

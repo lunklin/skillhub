@@ -106,6 +106,16 @@ The Web workbench SHALL present compact source capsules in the header for all su
 
 ### Requirement: Discoverable skill repository provenance
 GitHub skill detail SHALL reuse its existing provenance card and provide a source-repository action. Fixed commit/path/license information SHALL remain bound to the displayed source data. User-submitted skills SHALL not show a fabricated repository or description; missing repository descriptions SHALL remain omitted.
+
+#### Scenario: Inspect a published GitHub source with no repository description
+- **WHEN** the skill detail includes the published version's recorded sync provenance but the repository description is unavailable
+- **THEN** the provenance card offers the source-repository action and shows the commit, path and license from that same published source
+- **AND** the missing repository description is omitted
+
+#### Scenario: Inspect a user-submitted skill
+- **WHEN** an authorized viewer opens a skill without GitHub synchronization provenance
+- **THEN** no repository or repository description is inferred from package metadata
+
 ### Requirement: Review actions belong to their result table
 The system SHALL place selection actions within the same result surface as its table rows and pagination, for ordinary review lists and repository member reviews.
 

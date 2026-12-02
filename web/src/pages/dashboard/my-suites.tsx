@@ -34,19 +34,26 @@ export function MySuitesPage() {
     if (filters.page > lastPage) setFilters(current => ({ ...current, page: lastPage }))
   }, [data, stale, filters.page])
 
-  function viewSuite(item: MySkillSuiteWorkspaceItem, tab?: 'publishing') {
+  function viewSuite(item: MySkillSuiteWorkspaceItem) {
     void navigate({
       to: `/dashboard/suites/${item.namespace}/${encodeURIComponent(item.slug)}`,
-      search: tab ? { version: item.suiteVersion, tab } : { version: item.suiteVersion },
+      search: { version: item.suiteVersion },
     })
   }
   function open(item: MySkillSuiteWorkspaceItem) {
-    if (item.suiteId) {
-      viewSuite(item, item.operationId ? 'publishing' : undefined)
+    if (!item.operationId) {
+      viewSuite(item)
       return
     }
-    if (item.operationId) void navigate({ to: `/dashboard/suites/publishing/${encodeURIComponent(item.operationId)}` })
-    else viewSuite(item)
+    void navigate({
+      to: '/dashboard/suites/publishing/$operationId',
+      params: { operationId: item.operationId },
+      search: item.suiteId ? {
+        suiteNamespace: item.namespace,
+        suiteSlug: item.slug,
+        suiteVersion: item.suiteVersion,
+      } : {},
+    })
   }
 
   return (
@@ -112,8 +119,8 @@ export function MySuitesPage() {
                     {item.operationStatus && <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{t(`suite.bundle.taskHint.${item.operationStatus}`)}</p>}
                   </div>
                   <span className="pl-5 text-[11px] text-muted-foreground sm:pl-0">{formatLocalDateTime(item.updatedAt, i18n.language)}</span>
-                  <Button data-analytics-id={item.suiteId ? 'suite.management.open' : 'suite.operation.open'} variant="ghost" size="sm" disabled={stale} onClick={() => open(item)} className="h-7 justify-self-end px-2 text-[11px] sm:col-span-2 lg:col-span-1">
-                    {item.operationStatus && !item.suiteId ? t(`suite.bundle.taskAction.${item.operationStatus}`) : t('suite.view')}
+                  <Button data-analytics-id={item.operationId ? 'suite.operation.open' : 'suite.management.open'} variant="ghost" size="sm" disabled={stale} onClick={() => open(item)} className="h-7 justify-self-end px-2 text-[11px] sm:col-span-2 lg:col-span-1">
+                    {item.operationId && item.operationStatus ? t(`suite.bundle.taskAction.${item.operationStatus}`) : t('suite.view')}
                     <ChevronRight className="ml-1 h-3 w-3" aria-hidden="true" />
                   </Button>
                 </div>

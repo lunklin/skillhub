@@ -4,17 +4,17 @@
 
 | 依据 | 本稿保留的事实与限制 |
 | --- | --- |
-| [产品方向](../../../docs/00-product-direction.md)、[生命周期](../../../docs/14-skill-lifecycle.md) | 注册中心优先、`SKILL.md` 兼容；公共发布候选与 owner preview 不同。 |
-| [解析器](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/metadata/SkillMetadataParser.java)、[包校验器](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/validation/SkillPackageValidator.java) | 保留 frontmatter，有松散解析回退；新声明校验不能被回退抹掉。 |
-| [SkillVersion](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillVersion.java)、[发布服务](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java) | `parsedMetadataJson` 保存版本 frontmatter；发布路径有所有者隔离与冲突检查。 |
-| [V13](../../../server/skillhub-app/src/main/resources/db/migration/V13__skill_owner_uniqueness.sql)、[坐标解析](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillSlugResolutionService.java) | 唯一约束为 `(namespace_id, slug, owner_id)`；按入口使用 CURRENT_USER / PUBLISHED 偏好。 |
-| [确认发布](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java)、[审核](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java) | 成功发布移动指针；审批还检查同名已发布记录并投影发布元数据。 |
-| [解析](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillQueryService.java)、[治理](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillGovernanceService.java) | latest 读取既有指针；yank 由既有发布回退逻辑调整指针，不按 semver 排序。 |
-| [生命周期投影](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillLifecycleProjectionService.java)、[Promotion](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionService.java) | 投影区分发布与预览；Promotion 复制所选源版本的元数据。 |
-| [搜索架构](../../../docs/04-search-architecture.md)、[索引事件](../../../server/skillhub-search/src/main/java/com/iflytek/skillhub/search/event/SearchIndexEventListener.java) | AFTER_COMMIT 异步重建，不保证发布与搜索原子可见。 |
-| [发现接口](../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/ResourceDiscoveryController.java)、[响应](../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/ResourceSummaryResponse.java)、[Web 类型](../../../web/src/api/types.ts) | 现有 `resourceType` 为 SKILL / SUITE，不以包分类替换。 |
-| [Skill 接口](../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillController.java)、[CLI 客户端](../../../cli/src/clients/skillhub-client.ts) | 详情、版本与 resolve 是不同视角；TypeScript 的类型断言不是所有旧消费者宽容解码的证明。 |
-| [Suite 规范](../add-skill-suites/specs/skill-suites/spec.md)、[成员解析](../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/SkillSuiteMemberStateResolver.java) | 成员锁定精确 SkillVersion，不因同名或 latest 变化重绑定。 |
+| [产品方向](../../../../docs/00-product-direction.md)、[生命周期](../../../../docs/14-skill-lifecycle.md) | 注册中心优先、`SKILL.md` 兼容；公共发布候选与 owner preview 不同。 |
+| [解析器](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/metadata/SkillMetadataParser.java)、[包校验器](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/validation/SkillPackageValidator.java) | 保留 frontmatter，有松散解析回退；新声明校验不能被回退抹掉。 |
+| [SkillVersion](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillVersion.java)、[发布服务](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java) | `parsedMetadataJson` 保存版本 frontmatter；发布路径有所有者隔离与冲突检查。 |
+| [V13](../../../../server/skillhub-app/src/main/resources/db/migration/V13__skill_owner_uniqueness.sql)、[坐标解析](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillSlugResolutionService.java) | 唯一约束为 `(namespace_id, slug, owner_id)`；按入口使用 CURRENT_USER / PUBLISHED 偏好。 |
+| [确认发布](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java)、[审核](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java) | 成功发布移动指针；审批还检查同名已发布记录并投影发布元数据。 |
+| [解析](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillQueryService.java)、[治理](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillGovernanceService.java) | latest 读取既有指针；yank 由既有发布回退逻辑调整指针，不按 semver 排序。 |
+| [生命周期投影](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillLifecycleProjectionService.java)、[Promotion](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionService.java) | 投影区分发布与预览；Promotion 复制所选源版本的元数据。 |
+| [搜索架构](../../../../docs/04-search-architecture.md)、[索引事件](../../../../server/skillhub-search/src/main/java/com/iflytek/skillhub/search/event/SearchIndexEventListener.java) | AFTER_COMMIT 异步重建，不保证发布与搜索原子可见。 |
+| [发现接口](../../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/ResourceDiscoveryController.java)、[响应](../../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/ResourceSummaryResponse.java)、[Web 类型](../../../../web/src/api/types.ts) | 现有 `resourceType` 为 SKILL / SUITE，不以包分类替换。 |
+| [Skill 接口](../../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillController.java)、[CLI 客户端](../../../../cli/src/clients/skillhub-client.ts) | 详情、版本与 resolve 是不同视角；TypeScript 的类型断言不是所有旧消费者宽容解码的证明。 |
+| [Suite 规范](../../add-skill-suites/specs/skill-suites/spec.md)、[成员解析](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/SkillSuiteMemberStateResolver.java) | 成员锁定精确 SkillVersion，不因同名或 latest 变化重绑定。 |
 
 ## Goals / Non-Goals
 
@@ -63,7 +63,7 @@ Knowledge 仍是 Skill：Skill/Suite 同 slug 的入口与命令不变；Suite �
 | SkillController 的详情、版本列表/详情、resolve（`/api/v1/skills` 与 `/api/web/skills`） | 仅以 `include=packageType` 扩展相应 Skill/版本对象；不增加类型过滤或重解析。 |
 | 旧 Skill 搜索、CLI / ClawHub 兼容端点、下载及其他入口 | 保留原响应形状与行为；本片不扩展它们。 |
 
-复用既有 [IncludeOptions](../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/support/IncludeOptions.java) 的 `include` 扩展约定，不新增独立布尔参数；在上述入口支持 `packageType` 选项，不改变既有选项语义。未请求该选项时不增加任何新属性，包括资源发现默认响应，严格拒绝未知属性的旧消费者无需修改。请求该选项时，Skill 的有效候选返回可选字符串字段 `packageType: skill|knowledge`，原字段/枚举保持不变；Suite 不返回该字段。选项解析及未知选项错误沿用原约定。缓存键/表示协商必须区分 opt-in，不能把扩展表示返给未请求者。
+复用既有 [IncludeOptions](../../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/support/IncludeOptions.java) 的 `include` 扩展约定，不新增独立布尔参数；在上述入口支持 `packageType` 选项，不改变既有选项语义。未请求该选项时不增加任何新属性，包括资源发现默认响应，严格拒绝未知属性的旧消费者无需修改。请求该选项时，Skill 的有效候选返回可选字符串字段 `packageType: skill|knowledge`，原字段/枚举保持不变；Suite 不返回该字段。选项解析及未知选项错误沿用原约定。缓存键/表示协商必须区分 opt-in，不能把扩展表示返给未请求者。
 
 资源摘要和 Skill 聚合详情根对象的分类取发布候选；版本列表项、版本详情对象及 resolve 取其实际版本。授权预览只在对应预览版本对象内标类型，不冒充已发布根分类；无对应版本则省略字段，不以 null/猜测值充数。新客户端遇字段缺失仍可按 Skill 使用，不将缺失当成服务端已确认某个分类。
 
