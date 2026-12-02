@@ -1,6 +1,6 @@
 # W5／T07 整合驗收矩陣
 
-產品候選 `1a2c648c387f9e222cb6bea312e824904b4b37cc`，Git tree `dca6c50d207f6697d766527748d9ec7f971aa379`。PR 基準為主線 `d39d5881cb15a3d2652aaa5971ceeaf38f8f1a20`。W5 於 2026-12-02 使用獨立 PostgreSQL 16、合成身分、套件、事件與資料卷。人驗已由產品負責人確認，Preview 已撤場。未達最低證據的分項保留追蹤。[驗收契約](../tasks.md#追溯與驗收)
+產品候選 `1a2c648c387f9e222cb6bea312e824904b4b37cc`，Git tree `dca6c50d207f6697d766527748d9ec7f971aa379`。PR 基準為主線 `d39d5881cb15a3d2652aaa5971ceeaf38f8f1a20`。W5 於 2026-12-02 使用獨立 PostgreSQL 16、合成身分、套件、事件與資料卷，AC01–20 全數通過。產品負責人已確認人驗，Preview 已撤場。驗證 head `49d4d93b` 與合併版 `3f73ccd7` 的 Git tree 相同。[驗收契約](../tasks.md#追溯與驗收) · [W5／T07 結案](./issue-acceptance.md#w5t07-結案)
 
 | 案例 | 結果 | 可核對的觀測與限制 |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ PR 在產品候選之上追加驗收紀錄及 staging dry-run 修正。以替身
 - **E6** 是獨立覆核後的 AC19 補驗。由 T05 前的 `a4ad2fe87b3faab71475bbb69e8e0400e541ce5a` 建置 CLI 0.3.1。在同一隔離 V135 合成庫與候選 JAR，以獨立的安裝目錄逐次實跑 `install @<namespace>/<skill> --version 1.0.0 --dir <target> --json`。三次退出碼為 0，三份 `SKILL.md` 逐位元組等於來源 ZIP，6 筆事件、6 個收據與 3 筆 Run 投影的筆數及資料雜湊均一致。後端在全域停用時以同一 JAR 重啟，未發布宿主機埠。
 - **E7** 是 AC01、AC14、AC17、AC18 的補驗。用產品候選映像及 V127 合成備份組成獨立 PostgreSQL 16、Redis、檔案儲存和內部網路，並在同一 V135 副本執行。AC01 實跑 `POST /api/v1/admin/search/rebuild` 兩次，恢復原生索引文件，逐欄對照 owner 與 outsider 的目錄輸出。AC14 用固定 T05 outbox、可信環回 TLS 與同一候選服務隔離驗證，擷取完整邏輯資料和日誌作本機掃查。AC17 保存三態 Chromium 畫面與對應 REST 概況。AC18 以舊原始碼 CLI 和候選 CLI 完成單一固定 Skill、普通 Suite、匯入參照 Bundle 的安裝，逐位元組讀回 `SKILL.md`。停用治理目錄、Run 讀取與收件後重跑原生搜尋、下載及安裝。全程未發布宿主機埠。
 - **T05** 的真實模型 turn、故障注入及相容結果由 [T05 報告][T05] 保存。合併候選 `9a9a561d1471c0de1b3d540428f0f52dbbd9aff4` 到 W5 的 CLI、Web 及試點／outbox 目錄無差異。T05 的早期後端與本次候選不同，沿用時在矩陣標明適用層和限制。
-- **V** 含 Closeout 的 35 項收件與 Bundle 專項通過，以及本次 41 項真 PostgreSQL 回歸。先前完整後端跑了 3,317 項，其中 28 項環境選配跳過、1 項 PG16／Flyway 9 JDBC 逾時，同候選單獨重跑及本次 41 項回歸的相容案均過。此處保留首跑結果。本次 Node 22 容器的 Web lint、typecheck、build 與 2,018 項測試通過。Mac 的 CLI lint、typecheck、build 與 1,062 項測試通過。Web 首次因工作目錄缺 checkout 根檔案失敗 2 項，改用完整候選後全套通過。GitHub CI 狀態由 PR 的 Checks 追蹤，先前針對正式部署的替代授權有其原範圍。
+- **V** 含 Closeout 的 35 項收件與 Bundle 專項通過，以及本次 41 項真 PostgreSQL 回歸。先前完整後端跑了 3,317 項，其中 28 項環境選配跳過、1 項 PG16／Flyway 9 JDBC 逾時，同候選單獨重跑及本次 41 項回歸的相容案均過。此處保留首跑結果。本次 Node 22 容器的 Web lint、typecheck、build 與 2,018 項測試通過。Mac 的 CLI lint、typecheck、build 與 1,062 項測試通過。Web 首次因工作目錄缺 checkout 根檔案失敗 2 項，改用完整候選後全套通過。PR #25 合併前 GitHub 無同 head 檢查紀錄，產品負責人核准本次以本機驗證替代。[PR #25](https://github.com/lunklin/skillhub/pull/25)
 
 ```sh
 cd server
@@ -47,7 +47,7 @@ cd server
   -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
-[OpenSpec 5.1–5.3](../tasks.md#5-w5--隔離整合相容與交付t07) 繼續追蹤 CI 及合併發布授權。正式資料保留與去識別政策仍待核定。
+[OpenSpec 5.1–5.3](../tasks.md#5-w5--隔離整合相容與交付t07) 已完成。正式資料保留與去識別政策列為正式採集前的營運事項。[部署與回退紀錄](./issue-acceptance.md#正式部署與回退)
 
 [P1]: ../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/governance/catalog/CatalogPostgresTest.java
 [P2]: ../../../../server/skillhub-app/src/test/java/com/iflytek/skillhub/controller/governance/ingest/GovernanceRunReadPostgresTest.java
