@@ -20,9 +20,9 @@
 | 資料庫與發布管制 | 受管遷移路徑 `classpath:db/managed-v132` 維持 V135，切換前後 136 筆 Flyway 紀錄逐筆相同。受管發布設定與既有審核標記均保留。PostgreSQL、Redis 及掃描器均健康。 |
 | 備份與回退 | 切換前備份 PostgreSQL 與套件卷，已驗證備份可讀及 SHA-256。回退點為 `3f73ccd71933a234335fe566820ae2660984569d` 的 Server 與 Web 映像及原 Compose 設定，沿用 V135。原始部署收據與備份保存於主機的私有營運紀錄。 |
 
-更新前已開啟的發布表單須重新載入，才能送出逐欄恢復的請求表示。[發布表單設計](../../add-skill-presentation-fields/design.md) · [受管發布與回退手冊](../../../../docs/managed-skill-submission.md)
+更新前已開啟的發布表單須重新載入，才能送出逐欄恢復的請求表示。[發布表單設計](../2026-12-03-add-skill-presentation-fields/design.md) · [受管發布與回退手冊](../../../../docs/managed-skill-submission.md)
 
-完整搜尋、後續推廣更新與原生操作的人工驗收，仍由展示欄位變更追蹤。完整所有權協作與交接則由原需求追蹤。[展示欄位驗收待辦](../../add-skill-presentation-fields/tasks.md) · [所有權協作需求 #732](https://github.com/iflytek/skillhub/issues/732)
+完整搜尋、後續推廣更新與原生操作的人工驗收，仍由展示欄位變更追蹤。完整所有權協作與交接則由原需求追蹤。[展示欄位結案驗收](../2026-12-03-add-skill-presentation-fields/acceptance.md) · [所有權協作需求 #732](https://github.com/iflytek/skillhub/issues/732)
 
 ## 後續權限驗收與歸檔基準
 

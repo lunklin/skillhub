@@ -2,7 +2,7 @@
 
 **2026-12-03（UTC+8）正式結案。** 第 4–5 項通過獨立覆核與使用者人工驗收，PR #38 的合併版已在 Mac mini 部署。正式服務抽驗通過後關閉隔離 Preview，並再次確認正式服務正常。[人工簽核與合併](https://github.com/lunklin/skillhub/pull/38) · [部署紀錄](./deployment.md)
 
-2026-12-03 在隔離 Preview 完成 [簡介與概述](./tasks.md)及[展示名稱](../refine-display-name-publishing/tasks.md)的技術驗收。凍結候選為 `5a0dceae910251281f3fd46943eabbc68a93598a`，驗收匯出的 3,215 個 Server、Web、CLI 追蹤檔與候選逐檔一致。Preview 搭配獨立 PostgreSQL 16、Redis、物件儲存及掃描器，帳號、命名空間及 ZIP 均使用合成資料。
+2026-12-03 在隔離 Preview 完成 [簡介與概述](./tasks.md)及[展示名稱](../2026-12-03-refine-display-name-publishing/tasks.md)的技術驗收。凍結候選為 `5a0dceae910251281f3fd46943eabbc68a93598a`，驗收匯出的 3,215 個 Server、Web、CLI 追蹤檔與候選逐檔一致。Preview 搭配獨立 PostgreSQL 16、Redis、物件儲存及掃描器，帳號、命名空間及 ZIP 均使用合成資料。
 
 ## 驗收矩陣
 
@@ -19,7 +19,7 @@
 | PF09 同一 Web 提交的核准 | 通過。審核詳情讀回 PF07 的名稱、摘要、概述及版號。審核員循實際審核 API 核准後，匿名公開指標、版本 ID 及三項展示值指向該筆更新，下載 ZIP 逐檔與 Web 上傳原件一致。 |
 | PF10 同一 Web 提交的回退 | 通過。所有者撤下 PF09 的更新，匿名讀回原有的三項展示值及 `1.0.0`，原版 ZIP 逐檔一致。 |
 
-單欄提交的繼承、獨立重設及 Session／PAT 九種 multipart 情境沿用 PR #30 的原始驗收。該輪也實跑「恢復包內概述」及保留摘要。本輪以實際服務補齊推廣更新、搜尋索引與 Web 提交至回退的案例。[既有驗收紀錄](../archive/2026-12-03-unify-review-workbench/acceptance.md)
+單欄提交的繼承、獨立重設及 Session／PAT 九種 multipart 情境沿用 PR #30 的原始驗收。該輪也實跑「恢復包內概述」及保留摘要。本輪以實際服務補齊推廣更新、搜尋索引與 Web 提交至回退的案例。[既有驗收紀錄](../2026-12-03-unify-review-workbench/acceptance.md)
 
 ## 檢查與證據
 
