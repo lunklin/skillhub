@@ -33,6 +33,6 @@
 - [x] Revalidate reviewer visibility of the effective custom summary and overview before approving a version.
 - [ ] Complete the final-head lifecycle, rollback, promotion, search and access-control acceptance matrix.
 
-2026-12-03 已驗證 Session 與 PAT 的單欄及整組提交、待審摘要與概述、公開隔離、下載及撤下回退。Chromium 驗證只恢復概述時保留自訂摘要。首次推廣保留摘要、概述與原始套件。PR #30 的單欄繼承修正隨 `07d5f6ca` 部署至 Mac mini，已結案。後續推廣更新與完整搜尋驗收仍由本變更追蹤。[驗收紀錄](../unify-review-workbench/acceptance.md) · [正式部署與結案](../clarify-skill-ownership-transfer/deployment.md)
+2026-12-03 已驗證 Session 與 PAT 的單欄及整組提交、待審摘要與概述、公開隔離、下載及撤下回退。Chromium 驗證只恢復概述時保留自訂摘要。首次推廣保留摘要、概述與原始套件。PR #30 的單欄繼承修正隨 `07d5f6ca` 部署至 Mac mini，已結案。後續推廣更新與完整搜尋驗收仍由本變更追蹤。[驗收紀錄](../archive/2026-12-03-unify-review-workbench/acceptance.md) · [正式部署與結案](../archive/2026-12-03-clarify-skill-ownership-transfer/deployment.md)
 
 This checklist covers the full presentation change. Native OS IME, physical drag-and-drop, system file-dialog cancellation and real Safari remain separate manual checks. Browser-generated drag events and fault-injected responses must be reported separately from real OS and backend behavior. Record preview provenance, test commands and findings in the validation report.
