@@ -17,4 +17,4 @@ R1-B 的只读 Organization API 已合入，但平台管理员还不能创建测
 
 ## Impact
 
-新增 `POST /api/v1/admin/organizations` 与相应 OpenAPI 类型；使用现有 Organization、Membership、Role Binding 和 audit_log 表。参见 [总体分批计划](../enterprise-identity-platform/rollout-plan.md)。
+新增 `POST /api/v1/admin/organizations` 与相应 OpenAPI 类型；使用现有 Organization、Membership、Role Binding 和 audit_log 表。参见 [总体分批计划](../../enterprise-identity-platform/rollout-plan.md)。
