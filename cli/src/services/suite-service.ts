@@ -51,7 +51,8 @@ export interface SuiteCheckResult {
   current: boolean
   installedVersionAvailable: boolean
   blockingReasons: string[]
-  memberChanges: SuiteUpgradePlan['changes']
+  installedMemberChanges: SuiteUpgradePlan['changes']
+  latestMemberChanges: SuiteUpgradePlan['changes']
   members: Array<{
     namespace: string
     slug: string
@@ -355,9 +356,6 @@ export async function checkSuite(options: {
   }
   const installedChanges = compareSuiteMembers(suite, installedRemote)
   const latestChanges = latestRemote ? compareSuiteMembers(suite, latestRemote) : []
-  const memberChanges = installedChanges.length && latestRemote?.version === suite.version
-    ? installedChanges
-    : latestRemote ? latestChanges : installedChanges
   const members: SuiteCheckResult['members'] = []
   for (const member of suite.members) {
     for (const installDir of member.installDirs) {
@@ -386,7 +384,8 @@ export async function checkSuite(options: {
       && latestChanges.length === 0
       && members.every(member => member.status === 'ok'),
     installedVersionAvailable: installedRemote.available,
-    memberChanges,
+    installedMemberChanges: installedChanges,
+    latestMemberChanges: latestChanges,
     blockingReasons: installedRemote.members
       .flatMap(member => member.blockingReason ? [member.blockingReason] : []),
     members

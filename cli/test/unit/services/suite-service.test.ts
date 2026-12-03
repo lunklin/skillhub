@@ -705,7 +705,7 @@ describe('Suite local lifecycle', () => {
     }
   })
 
-  test('reports changed fingerprints and membership even when the remote version is unchanged', async () => {
+  test.each([false, true])('reports installed snapshot drift with a newer matching release: %s', async (newerMatches) => {
     const home = await mkdtemp(join(tmpdir(), 'skillhub-suite-home-'))
     const rootDir = await mkdtemp(join(tmpdir(), 'skillhub-suite-root-'))
     const { plan, downloads } = makePlan()
@@ -722,15 +722,25 @@ describe('Suite local lifecycle', () => {
       ]
     }
 
-    const result = await checkSuite({ ...common, client: clientFor(changed, downloads) })
-    expect(result.remoteVersion).toBe(plan.version)
+    const client = clientFor(changed, downloads)
+    if (newerMatches) {
+      const installedDetail = client.suiteDetail.bind(client)
+      const latest = clientFor({ ...plan, version: '2.0.0' }, downloads)
+      client.suiteDetail = (namespace, slug, version) => version
+        ? installedDetail(namespace, slug, version)
+        : latest.suiteDetail(namespace, slug)
+    }
+
+    const result = await checkSuite({ ...common, client })
+    expect(result.remoteVersion).toBe(newerMatches ? '2.0.0' : plan.version)
     expect(result.current).toBe(false)
     expect(result.members.map(member => member.status)).toEqual(['ok', 'ok'])
-    expect(result.memberChanges).toEqual([
+    expect(result.installedMemberChanges).toEqual([
       { coordinate: '@global/alpha', action: 'change', fromVersion: '1.0.0', toVersion: '1.0.0', fingerprintChanged: true },
       { coordinate: '@global/gamma', action: 'add', toVersion: '2.0.0' },
       { coordinate: '@global/beta', action: 'remove', fromVersion: '2.0.0' }
     ])
+    expect(result.latestMemberChanges).toEqual(newerMatches ? [] : result.installedMemberChanges)
   })
 
   test('removing a Suite does not rewrite the same coordinate from another registry', async () => {

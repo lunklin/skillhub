@@ -100,7 +100,12 @@ export async function suiteCommand(
       ...(!result.installedVersionAvailable
         ? [`Installed version unavailable: ${result.blockingReasons.join(', ') || 'unknown reason'}`]
         : []),
-      ...result.memberChanges.map(renderChange),
+      ...(result.installedMemberChanges.length > 0
+        ? [`Installed snapshot ${result.suite.version} member differences`, ...result.installedMemberChanges.map(renderChange)]
+        : []),
+      ...(result.latestMemberChanges.length > 0
+        ? [`Latest snapshot ${result.remoteVersion} member differences`, ...result.latestMemberChanges.map(renderChange)]
+        : []),
       ...result.members.map(member => `${member.status.padEnd(8)} @${member.namespace}/${member.slug}@${member.version} ${member.dir}`)
     ].join('\n')
   }
