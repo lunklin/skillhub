@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { useMutation } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '@/app/providers'
 import { skillLifecycleApi } from '@/api/client'
@@ -68,6 +68,29 @@ describe('skill deletion feedback ownership', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
+  it('refreshes the skill detail when deletion leaves it intact', async () => {
+    vi.spyOn(skillLifecycleApi, 'deleteSkill').mockResolvedValue({ deleted: false })
+    const queryKey = ['skills', 'team', 'promoted']
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } })
+    queryClient.setQueryData(queryKey, 'Original owner')
+    const fetchSkill = vi.fn().mockResolvedValue('Current owner')
+    function SkillDetail() {
+      const skill = useQuery({ queryKey, queryFn: fetchSkill })
+      const deletion = useDeleteSkill()
+      return <>
+        <p>{skill.data}</p>
+        <button onClick={() => deletion.mutate({ namespace: 'team', slug: 'promoted', ownerId: 'original' })}>Delete</button>
+      </>
+    }
+
+    render(<QueryClientProvider client={queryClient}><SkillDetail /></QueryClientProvider>)
+    expect(screen.getByText('Original owner')).toBeTruthy()
+    expect(fetchSkill).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('Current owner')).toBeTruthy()
+    expect(fetchSkill).toHaveBeenCalledTimes(1)
+    expect(queryClient.getQueryData(queryKey)).toBe('Current owner')
+  })
 
   it('keeps the existing login redirect and one notification when the session expires', async () => {
     vi.spyOn(skillLifecycleApi, 'deleteSkill').mockRejectedValue(new ApiError('session expired', 401))

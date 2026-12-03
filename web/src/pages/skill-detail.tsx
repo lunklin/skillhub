@@ -684,7 +684,13 @@ export function SkillDetailPage() {
       return
     }
     try {
-      await deleteSkillMutation.mutateAsync({ namespace, slug, ownerId: skill.ownerId })
+      const result = await deleteSkillMutation.mutateAsync({ namespace, slug, ownerId: skill.ownerId })
+      if (result.deleted === false) {
+        setDeleteSkillInputOpen(false)
+        setDeleteSkillInput('')
+        toast.error(t('skillDetail.deleteSkillErrorTitle'))
+        return
+      }
     } catch {
       // MutationCache already reports the error and handles expired sessions.
       // Consume the button handler rejection without running success side effects.

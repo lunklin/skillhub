@@ -410,6 +410,23 @@ describe('SkillDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'skillAvatar.manage' })).toBeNull()
   })
 
+  it('keeps the skill detail open after the server reports no deletion', async () => {
+    deleteSkillMock.mockResolvedValue({ deleted: false })
+    render(<SkillDetailPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'skillDetail.deleteSkill' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'skillDetail.deleteSkillConfirmTitle' }))
+      .getByRole('button', { name: 'skillDetail.deleteSkillContinue' }))
+    const dialog = await screen.findByRole('dialog', { name: 'skillDetail.deleteSkillInputTitle' })
+    fireEvent.change(within(dialog).getByPlaceholderText('skillDetail.deleteSkillInputPlaceholder'), { target: { value: 'demo-skill' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'skillDetail.deleteSkillFinal' }))
+
+    await waitFor(() => expect(toastMocks.error).toHaveBeenCalledWith('skillDetail.deleteSkillErrorTitle'))
+    expect(screen.queryByRole('dialog', { name: 'skillDetail.deleteSkillInputTitle' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'skillDetail.deleteSkill' })).toBeTruthy()
+    expect(toastMocks.success).not.toHaveBeenCalled()
+    expect(navigateMock).not.toHaveBeenCalled()
+  })
+
   it('offers a published team version for review against the current global version', async () => {
     routeParams.namespace = 'team-ai'
     useSkillDetailMock.mockReturnValue({

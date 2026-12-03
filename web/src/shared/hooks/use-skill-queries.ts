@@ -235,6 +235,11 @@ export function useDeleteSkill() {
     mutationFn: ({ namespace, slug, ownerId }: { namespace: string; slug: string; ownerId?: string }) =>
       skillLifecycleApi.deleteSkill(namespace, slug, ownerId),
     onSuccess: (data, variables) => {
+      if (data.deleted === false) {
+        queryClient.invalidateQueries({ queryKey: ['skills', variables.namespace, variables.slug] })
+        queryClient.invalidateQueries({ queryKey: ['skills', 'my'] })
+        return
+      }
       clearDeletedSkillQueries(queryClient, variables.namespace, variables.slug, data.skillId)
     },
   })
