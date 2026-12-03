@@ -22,4 +22,4 @@
 
 2026-12-03 23:00:00（UTC+8），正式驗收通過後關閉 `skillhub-presentation-final-d8uu70uk`。隔離專案的 7 個容器與網路已移除，`127.0.0.1:64556` 已停止監聽。關閉後再次讀回 Server 健康 `UP` 與正式 Tailnet 首頁 HTTP 200。
 
-部署、備份與關閉的主機收據保存在私有營運紀錄 `prod-main-6682b0e7.OvFWcf5a/deployment-receipt.json`。[受管發布與回退手冊](../../../docs/managed-skill-submission.md)
+部署、備份與關閉的主機收據保存在私有營運紀錄 `prod-main-6682b0e7.OvFWcf5a/deployment-receipt.json`。[受管發布與回退手冊](../../../../docs/managed-skill-submission.md)

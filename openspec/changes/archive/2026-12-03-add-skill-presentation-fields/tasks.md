@@ -33,6 +33,6 @@
 - [x] Revalidate reviewer visibility of the effective custom summary and overview before approving a version.
 - [x] Complete the final-head lifecycle, rollback, promotion, search and access-control acceptance matrix.
 
-2026-12-03 已補驗歷史版推廣更新、索引切換、待審讀取權限、固定版套件及撤下回退。PR #30 的單欄繼承修正與 Session／PAT 驗收另有原交付紀錄，隨 `07d5f6ca` 部署至 Mac mini。[最終驗收矩陣](./acceptance.md) · [既有驗收](../archive/2026-12-03-unify-review-workbench/acceptance.md) · [正式部署與結案](../archive/2026-12-03-clarify-skill-ownership-transfer/deployment.md)
+2026-12-03 已補驗歷史版推廣更新、索引切換、待審讀取權限、固定版套件及撤下回退。PR #30 的單欄繼承修正與 Session／PAT 驗收另有原交付紀錄，隨 `07d5f6ca` 部署至 Mac mini。[最終驗收矩陣](./acceptance.md) · [既有驗收](../2026-12-03-unify-review-workbench/acceptance.md) · [正式部署與結案](../2026-12-03-clarify-skill-ownership-transfer/deployment.md)
 
 2026-12-03，使用者回報人工驗收通過。PR #38 合併版 `6682b0e7` 已部署至 Mac mini，正式讀取及健康抽驗通過後關閉 Preview。第 4 項正式結案。[人工簽核](https://github.com/lunklin/skillhub/pull/38) · [部署紀錄](./deployment.md)
