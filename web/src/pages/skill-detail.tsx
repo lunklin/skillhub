@@ -263,6 +263,7 @@ export function SkillDetailPage() {
   const hasPublishedPendingReview = Boolean(publishedVersion && hasPendingOwnerPreview)
   const canInteract = skill?.canInteract ?? true
   const canReport = skill?.canReport ?? true
+  const canManageLifecycle = Boolean(skill?.canManageLifecycle)
   const canHardDeleteSkill = Boolean(skill && user && ((!skill.ownerReadOnly && skill.ownerId === user.userId) || hasRole('SUPER_ADMIN')))
   const canManageLabels = Boolean(skill && user && (skill.canManageLifecycle || hasRole('SUPER_ADMIN')))
   const canManageSecurityScan = Boolean(skill && user && (
@@ -275,6 +276,29 @@ export function SkillDetailPage() {
   const isVersionInstallable = selectedVersionEntry?.status === 'PUBLISHED' && isVersionDownloadable
   const suiteMemberships = skill?.memberOfSuites?.items ?? skill?.entryForSuites ?? []
   const suiteMembershipTotal = skill?.memberOfSuites?.total ?? suiteMemberships.length
+
+  useEffect(() => {
+    if (!canManageLifecycle) {
+      setArchiveConfirmOpen(false)
+      setUnarchiveConfirmOpen(false)
+      setDeleteVersionTarget(null)
+      setWithdrawVersionTarget(null)
+      setRereleaseTarget(null)
+      setTargetVersionInput('')
+      setRereleaseWarnings([])
+      setRereleaseWarningDialogOpen(false)
+      setConfirmPublishTarget(null)
+      setSubmitReviewTarget(null)
+    }
+  }, [canManageLifecycle])
+
+  useEffect(() => {
+    if (!canHardDeleteSkill) {
+      setDeleteSkillConfirmOpen(false)
+      setDeleteSkillInputOpen(false)
+      setDeleteSkillInput('')
+    }
+  }, [canHardDeleteSkill])
 
   useEffect(() => {
     // Recompute collapse rules whenever rendered documentation height changes so the page can keep
@@ -600,6 +624,9 @@ export function SkillDetailPage() {
   })()
 
   const handleArchive = async () => {
+    if (!canManageLifecycle) {
+      return
+    }
     try {
       await archiveMutation.mutateAsync({ namespace, slug })
       toast.success(
@@ -614,6 +641,9 @@ export function SkillDetailPage() {
   }
 
   const handleUnarchive = async () => {
+    if (!canManageLifecycle) {
+      return
+    }
     try {
       await unarchiveMutation.mutateAsync({ namespace, slug })
       toast.success(
@@ -628,13 +658,16 @@ export function SkillDetailPage() {
   }
 
   const handleOpenDeleteSkillInput = async () => {
+    if (!canHardDeleteSkill) {
+      return
+    }
     setDeleteSkillConfirmOpen(false)
     setDeleteSkillInput('')
     setDeleteSkillInputOpen(true)
   }
 
   const handleDeleteSkill = async () => {
-    if (!skill || !isDeleteSlugConfirmationValid(skill.slug, deleteSkillInput)) {
+    if (!canHardDeleteSkill || !skill || !isDeleteSlugConfirmationValid(skill.slug, deleteSkillInput)) {
       return
     }
     try {
@@ -658,7 +691,7 @@ export function SkillDetailPage() {
   }
 
   const handleDeleteVersion = async () => {
-    if (!deleteVersionTarget) {
+    if (!canManageLifecycle || !deleteVersionTarget) {
       return
     }
     try {
@@ -675,7 +708,7 @@ export function SkillDetailPage() {
   }
 
   const handleWithdrawVersion = async () => {
-    if (!withdrawVersionTarget) {
+    if (!canManageLifecycle || !withdrawVersionTarget) {
       return
     }
     try {
@@ -695,7 +728,7 @@ export function SkillDetailPage() {
   }
 
   const handleConfirmPublish = async () => {
-    if (!confirmPublishTarget) {
+    if (!canManageLifecycle || !confirmPublishTarget) {
       return
     }
     try {
@@ -712,7 +745,7 @@ export function SkillDetailPage() {
   }
 
   const handleSubmitForReview = async () => {
-    if (!submitReviewTarget) {
+    if (!canManageLifecycle || !submitReviewTarget) {
       return
     }
     try {
@@ -734,7 +767,7 @@ export function SkillDetailPage() {
   }
 
   const handleRereleaseVersion = async (confirmWarnings = false) => {
-    if (!rereleaseTarget || !targetVersionInput.trim()) {
+    if (!canManageLifecycle || !rereleaseTarget || !targetVersionInput.trim()) {
       return
     }
     try {
@@ -1767,7 +1800,7 @@ export function SkillDetailPage() {
       </Dialog>
 
       <ConfirmDialog confirmAnalyticsId="skill.archive.confirm" cancelAnalyticsId="skill.archive.cancel"
-        open={archiveConfirmOpen}
+        open={canManageLifecycle && archiveConfirmOpen}
         onOpenChange={setArchiveConfirmOpen}
         title={t('skillDetail.archiveConfirmTitle')}
         description={t('skillDetail.archiveConfirmDescription', { skill: skill.displayName })}
@@ -1776,7 +1809,7 @@ export function SkillDetailPage() {
       />
 
       <ConfirmDialog confirmAnalyticsId="skill.unarchive.confirm" cancelAnalyticsId="skill.unarchive.cancel"
-        open={unarchiveConfirmOpen}
+        open={canManageLifecycle && unarchiveConfirmOpen}
         onOpenChange={setUnarchiveConfirmOpen}
         title={t('skillDetail.unarchiveConfirmTitle')}
         description={t('skillDetail.unarchiveConfirmDescription', { skill: skill.displayName })}
@@ -1785,7 +1818,7 @@ export function SkillDetailPage() {
       />
 
       <ConfirmDialog confirmAnalyticsId="skill.delete.continue" cancelAnalyticsId="skill.delete.continue.cancel"
-        open={deleteSkillConfirmOpen}
+        open={canHardDeleteSkill && deleteSkillConfirmOpen}
         onOpenChange={setDeleteSkillConfirmOpen}
         title={t('skillDetail.deleteSkillConfirmTitle')}
         description={t('skillDetail.deleteSkillConfirmDescription', { skill: skill.displayName })}
@@ -1795,7 +1828,7 @@ export function SkillDetailPage() {
       />
 
       <Dialog
-        open={deleteSkillInputOpen}
+        open={canHardDeleteSkill && deleteSkillInputOpen}
         onOpenChange={(open) => {
           setDeleteSkillInputOpen(open)
           if (!open) {
@@ -1834,7 +1867,7 @@ export function SkillDetailPage() {
       </Dialog>
 
       <ConfirmDialog confirmAnalyticsId="skill.version.delete.confirm" cancelAnalyticsId="skill.version.delete.cancel"
-        open={!!deleteVersionTarget}
+        open={canManageLifecycle && !!deleteVersionTarget}
         onOpenChange={(open) => {
           if (!open) {
             setDeleteVersionTarget(null)
@@ -1848,7 +1881,7 @@ export function SkillDetailPage() {
       />
 
       <ConfirmDialog confirmAnalyticsId="skill.review.withdraw.confirm" cancelAnalyticsId="skill.review.withdraw.cancel"
-        open={!!withdrawVersionTarget}
+        open={canManageLifecycle && !!withdrawVersionTarget}
         onOpenChange={(open) => {
           if (!open) {
             setWithdrawVersionTarget(null)
@@ -1861,7 +1894,7 @@ export function SkillDetailPage() {
       />
 
       <Dialog
-        open={!!rereleaseTarget}
+        open={canManageLifecycle && !!rereleaseTarget}
         onOpenChange={(open) => {
           if (!open) {
             setRereleaseTarget(null)
@@ -1902,7 +1935,7 @@ export function SkillDetailPage() {
       </Dialog>
 
       <ConfirmDialog confirmAnalyticsId="skill.rerelease.confirm" cancelAnalyticsId="skill.rerelease.cancel"
-        open={rereleaseWarningDialogOpen}
+        open={canManageLifecycle && rereleaseWarningDialogOpen}
         onOpenChange={setRereleaseWarningDialogOpen}
         title={t('skillDetail.rereleaseWarningTitle')}
         description={
@@ -1923,7 +1956,7 @@ export function SkillDetailPage() {
       />
 
       <ConfirmDialog confirmAnalyticsId="skill.version.publish.confirm" cancelAnalyticsId="skill.version.publish.cancel"
-        open={!!confirmPublishTarget}
+        open={canManageLifecycle && !!confirmPublishTarget}
         onOpenChange={(open) => {
           if (!open) {
             setConfirmPublishTarget(null)
@@ -1936,7 +1969,7 @@ export function SkillDetailPage() {
       />
 
       <ConfirmDialog confirmAnalyticsId="skill.review.submit.confirm" cancelAnalyticsId="skill.review.submit.cancel"
-        open={!!submitReviewTarget}
+        open={canManageLifecycle && !!submitReviewTarget}
         onOpenChange={(open) => {
           if (!open) {
             setSubmitReviewTarget(null)

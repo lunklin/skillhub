@@ -45,16 +45,16 @@ class SkillDeleteControllerTest {
 
     @Test
     void deleteSkill_allowsSuperAdminAndReturnsDeletedResponse() throws Exception {
+        PlatformPrincipal principal = new PlatformPrincipal(
+                "super-1", "Super", "super@example.com", "", "api_token", Set.of("SUPER_ADMIN"));
         given(skillDeleteAppService.deleteSkill(
                 org.mockito.ArgumentMatchers.eq("global"),
                 org.mockito.ArgumentMatchers.eq("demo-skill"),
                 org.mockito.ArgumentMatchers.any(),
-                org.mockito.ArgumentMatchers.eq("super-1"),
+                org.mockito.ArgumentMatchers.eq(principal),
                 org.mockito.ArgumentMatchers.any()))
                 .willReturn(new SkillDeleteAppService.DeleteResult(11L, "global", "demo-skill", true));
 
-        PlatformPrincipal principal = new PlatformPrincipal(
-                "super-1", "Super", "super@example.com", "", "api_token", Set.of("SUPER_ADMIN"));
         var auth = new UsernamePasswordAuthenticationToken(
                 principal,
                 null,
@@ -95,14 +95,14 @@ class SkillDeleteControllerTest {
 
     @Test
     void deleteSkillById_allowsSuperAdminAndReturnsDeletedResponse() throws Exception {
+        PlatformPrincipal principal = new PlatformPrincipal(
+                "super-1", "Super", "super@example.com", "", "api_token", Set.of("SUPER_ADMIN"));
         given(skillDeleteAppService.deleteSkillById(
                 org.mockito.ArgumentMatchers.eq(11L),
-                org.mockito.ArgumentMatchers.eq("super-1"),
+                org.mockito.ArgumentMatchers.eq(principal),
                 org.mockito.ArgumentMatchers.any()))
                 .willReturn(new SkillDeleteAppService.DeleteResult(11L, "global", "demo-skill", true));
 
-        PlatformPrincipal principal = new PlatformPrincipal(
-                "super-1", "Super", "super@example.com", "", "api_token", Set.of("SUPER_ADMIN"));
         var auth = new UsernamePasswordAuthenticationToken(
                 principal,
                 null,

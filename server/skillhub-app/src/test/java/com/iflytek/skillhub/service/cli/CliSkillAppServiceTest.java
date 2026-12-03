@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.service.cli;
 
+import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
@@ -274,11 +275,12 @@ class CliSkillAppServiceTest {
 
     @Test
     void deleteRemote_delegatesToDeleteAppService() {
+        var principal = new PlatformPrincipal("user-1", "User", "user@example.com", "", "api_token", Set.of("USER"));
         var auditContext = new AuditRequestContext("127.0.0.1", "CLI/1.0");
-        given(skillDeleteAppService.deleteSkill("global", "demo", null, "user-1", auditContext))
+        given(skillDeleteAppService.deleteSkill("global", "demo", null, principal, auditContext))
                 .willReturn(new SkillDeleteAppService.DeleteResult(10L, "global", "demo", true));
 
-        CliDeleteResponse response = service.deleteRemote("global", "demo", "user-1", auditContext);
+        CliDeleteResponse response = service.deleteRemote("global", "demo", principal, auditContext);
 
         assertTrue(response.ok());
         assertEquals("remote", response.scope());

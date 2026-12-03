@@ -31,7 +31,7 @@ public class SkillLifecycleDeleteController extends BaseApiController {
     public ApiResponse<SkillDeleteResponse> deleteSkillById(@PathVariable Long skillId,
                                                             @AuthenticationPrincipal PlatformPrincipal principal,
                                                             HttpServletRequest httpRequest) {
-        SkillDeleteAppService.DeleteResult result = skillDeleteAppService.deleteSkillByIdFromPortal(
+        SkillDeleteAppService.DeleteResult result = skillDeleteAppService.deleteSkillById(
                 skillId,
                 principal,
                 AuditRequestContext.from(httpRequest)
