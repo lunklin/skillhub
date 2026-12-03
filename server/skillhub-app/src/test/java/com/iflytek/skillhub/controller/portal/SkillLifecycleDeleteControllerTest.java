@@ -67,7 +67,7 @@ class SkillLifecycleDeleteControllerTest {
 
     @Test
     void deleteSkillById_allowsPortalOwnerAndReturnsUnifiedEnvelope() throws Exception {
-        given(skillDeleteAppService.deleteSkillByIdFromPortal(
+        given(skillDeleteAppService.deleteSkillById(
                 eq(1L),
                 any(),
                 any()))

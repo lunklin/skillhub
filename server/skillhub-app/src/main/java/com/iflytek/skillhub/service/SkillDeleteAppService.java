@@ -1,6 +1,5 @@
 package com.iflytek.skillhub.service;
 
-import com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
@@ -8,6 +7,7 @@ import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
+import com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy;
 import com.iflytek.skillhub.domain.skill.service.SkillHardDeleteService;
 import com.iflytek.skillhub.search.SearchIndexService;
 import org.springframework.stereotype.Service;
@@ -46,39 +46,20 @@ public class SkillDeleteAppService {
     public DeleteResult deleteSkill(String namespace,
                                     String slug,
                                     String targetOwnerId,
-                                    String actorUserId,
+                                    PlatformPrincipal principal,
                                     AuditRequestContext auditRequestContext) {
-        return deleteSkillForActor(namespace, slug, targetOwnerId, actorUserId, auditRequestContext);
+        return deleteByCoordinate(namespace, slug, targetOwnerId, false, principal, auditRequestContext);
     }
 
     @Transactional
     public DeleteResult deleteSkillById(Long skillId,
-                                        String actorUserId,
+                                        PlatformPrincipal principal,
                                         AuditRequestContext auditRequestContext) {
         Skill skill = skillRepository.findById(skillId)
                 .orElseThrow(() -> new DomainNotFoundException("error.skill.notFound", skillId));
         Namespace namespace = namespaceRepository.findById(skill.getNamespaceId())
                 .orElseThrow(() -> new DomainNotFoundException("error.namespace.notFound", skill.getNamespaceId()));
-        return deleteExistingSkill(skill, namespace.getSlug(), skill.getSlug(), actorUserId, auditRequestContext, false, null);
-    }
-
-    @Transactional
-    public DeleteResult deleteSkillByIdFromPortal(Long skillId,
-                                                  PlatformPrincipal principal,
-                                                  AuditRequestContext auditRequestContext) {
-        Skill skill = skillRepository.findById(skillId)
-                .orElseThrow(() -> new DomainNotFoundException("error.skill.notFound", skillId));
-        Namespace namespace = namespaceRepository.findById(skill.getNamespaceId())
-                .orElseThrow(() -> new DomainNotFoundException("error.namespace.notFound", skill.getNamespaceId()));
-        return deleteExistingSkill(
-                skill,
-                namespace.getSlug(),
-                skill.getSlug(),
-                principal.userId(),
-                auditRequestContext,
-                true,
-                principal
-        );
+        return deleteExistingSkill(skill, namespace.getSlug(), skill.getSlug(), principal, true, auditRequestContext);
     }
 
     @Transactional
@@ -87,46 +68,40 @@ public class SkillDeleteAppService {
                                               String targetOwnerId,
                                               PlatformPrincipal principal,
                                               AuditRequestContext auditRequestContext) {
-        String normalizedNamespace = normalizeNamespace(namespace);
-        List<Skill> candidates = skillRepository.findByNamespaceSlugAndSlug(normalizedNamespace, slug);
-        Optional<Skill> target = resolveSkill(candidates, targetOwnerId, principal != null ? principal.userId() : null);
-        return target
-                .map(skill -> deleteExistingSkill(skill, normalizedNamespace, slug, principal.userId(), auditRequestContext, true, principal))
-                .orElseGet(() -> new DeleteResult(null, normalizedNamespace, slug, false));
+        return deleteByCoordinate(namespace, slug, targetOwnerId, true, principal, auditRequestContext);
     }
 
-    private DeleteResult deleteSkillForActor(String namespace,
-                                             String slug,
-                                             String targetOwnerId,
-                                             String actorUserId,
-                                             AuditRequestContext auditRequestContext) {
+    private DeleteResult deleteByCoordinate(String namespace,
+                                            String slug,
+                                            String targetOwnerId,
+                                            boolean portal,
+                                            PlatformPrincipal principal,
+                                            AuditRequestContext auditRequestContext) {
         String normalizedNamespace = normalizeNamespace(namespace);
         List<Skill> candidates = skillRepository.findByNamespaceSlugAndSlug(normalizedNamespace, slug);
-        Optional<Skill> target = resolveSkill(candidates, targetOwnerId, null);
-        return target
-                .map(skill -> deleteExistingSkill(skill, normalizedNamespace, slug, actorUserId, auditRequestContext, false, null))
+        String fallbackOwnerId = portal && principal != null ? principal.userId() : null;
+        return resolveSkill(candidates, targetOwnerId, fallbackOwnerId)
+                .map(skill -> deleteExistingSkill(skill, normalizedNamespace, slug, principal, portal, auditRequestContext))
                 .orElseGet(() -> new DeleteResult(null, normalizedNamespace, slug, false));
     }
 
     private DeleteResult deleteExistingSkill(Skill skill,
                                              String namespace,
                                              String slug,
-                                             String actorUserId,
-                                             AuditRequestContext auditRequestContext,
-                                             boolean enforcePortalOwnership,
-                                             PlatformPrincipal principal) {
-        if (enforcePortalOwnership && !canDeleteFromPortal(skill, principal)) {
+                                             PlatformPrincipal principal,
+                                             boolean portal,
+                                             AuditRequestContext auditRequestContext) {
+        if (!canDelete(skill, principal)) {
             throw new DomainForbiddenException("error.forbidden");
         }
-        if (principal == null || !principal.platformRoles().contains("SKILL_ADMIN")) {
-            ownerAccess.assertCanWrite(skill, actorUserId,
-                    principal == null ? java.util.Set.of() : principal.platformRoles());
+        if (!portal || !principal.platformRoles().contains("SKILL_ADMIN")) {
+            ownerAccess.assertCanWrite(skill, principal.userId(), principal.platformRoles());
         }
         searchIndexService.remove(skill.getId());
         skillHardDeleteService.hardDeleteSkill(
                 skill,
                 namespace,
-                actorUserId,
+                principal.userId(),
                 auditRequestContext != null ? auditRequestContext.clientIp() : null,
                 auditRequestContext != null ? auditRequestContext.userAgent() : null
         );
@@ -150,14 +125,13 @@ public class SkillDeleteAppService {
         if (candidates.isEmpty()) {
             return Optional.empty();
         }
-        if (candidates.size() == 1) {
-            return Optional.of(candidates.get(0));
-        }
-        // Explicit owner specified — match exactly
         if (targetOwnerId != null && !targetOwnerId.isBlank()) {
             return candidates.stream()
                     .filter(s -> targetOwnerId.equals(s.getOwnerId()))
                     .findFirst();
+        }
+        if (candidates.size() == 1) {
+            return Optional.of(candidates.get(0));
         }
         if (fallbackOwnerId != null && !fallbackOwnerId.isBlank()) {
             return candidates.stream()
@@ -168,7 +142,7 @@ public class SkillDeleteAppService {
         return Optional.empty();
     }
 
-    private boolean canDeleteFromPortal(Skill skill, PlatformPrincipal principal) {
+    private boolean canDelete(Skill skill, PlatformPrincipal principal) {
         if (principal == null) {
             return false;
         }

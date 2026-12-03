@@ -8,10 +8,10 @@
 ## Validation
 - [x] Independent code review and requirement mapping
 - [x] Targeted server and UI behavior tests, typecheck/lint/build
-- [ ] Reviewed scenario matrix and real local image/auth/business/browser validation
-- [ ] Manual-preview handoff with verified boundaries
+- [x] Reviewed scenario matrix and real local image/auth/business/browser validation
+- [x] Manual-preview handoff with verified boundaries
 
-2026-12-03 補齊來源情境並通過 strict，另以真實 Chromium 重跑命名空間和統一審核。批次決定及人工驗收的界線見[驗收紀錄](./acceptance.md)。
+2026-12-03 補齊來源情境並通過 strict，另以真實 Chromium 重跑命名空間和統一審核。候選通過跨頁批次決定、返回狀態與跨空間資料隔離。人工驗收通過，隔離 Preview 已關閉。[驗收紀錄](./acceptance.md)
 
 ## Issue #1096 Web repository review follow-up
 - [x] Compact source capsules, selection confirmation and compatible filters

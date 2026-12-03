@@ -38,7 +38,7 @@ public class SkillDeleteController extends BaseApiController {
                                                             HttpServletRequest request) {
         SkillDeleteAppService.DeleteResult result = skillDeleteAppService.deleteSkillById(
                 skillId,
-                principal.userId(),
+                principal,
                 AuditRequestContext.from(request)
         );
         return ok("response.success.deleted", new SkillDeleteResponse(
@@ -60,7 +60,7 @@ public class SkillDeleteController extends BaseApiController {
                 namespace,
                 slug,
                 ownerId,
-                principal.userId(),
+                principal,
                 AuditRequestContext.from(request)
         );
         return ok("response.success.deleted", new SkillDeleteResponse(

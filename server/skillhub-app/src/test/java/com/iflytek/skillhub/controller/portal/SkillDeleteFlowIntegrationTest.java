@@ -21,6 +21,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -115,6 +117,63 @@ class SkillDeleteFlowIntegrationTest {
     }
 
     @Test
+    void cliDelete_rejectsNonOwnerAndKeepsPersistedSkillGraph() throws Exception {
+        PersistedSkillGraph graph = createSkillGraph("owner-1");
+
+        mockMvc.perform(delete("/api/cli/v1/skills/{namespace}/{slug}",
+                        graph.namespace().getSlug(), graph.skill().getSlug())
+                        .with(authentication(apiAuth("user-2", "USER")))
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        assertThat(skillRepository.findById(graph.skill().getId())).isPresent();
+        assertThat(skillVersionRepository.findBySkillId(graph.skill().getId())).hasSize(1);
+        assertThat(skillFileRepository.findByVersionId(graph.version().getId())).hasSize(1);
+        verify(searchIndexService, never()).remove(graph.skill().getId());
+        verify(objectStorageService, never()).deleteObjects(org.mockito.ArgumentMatchers.anyList());
+    }
+
+    @Test
+    void cliDelete_requiresTeamMembershipForSkillAdminOwner() throws Exception {
+        PersistedSkillGraph graph = createSkillGraph("skill-admin", false);
+
+        mockMvc.perform(delete("/api/cli/v1/skills/{namespace}/{slug}",
+                        graph.namespace().getSlug(), graph.skill().getSlug())
+                        .with(authentication(apiAuth("skill-admin", "SKILL_ADMIN")))
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        assertThat(skillRepository.findById(graph.skill().getId())).isPresent();
+        verify(searchIndexService, never()).remove(graph.skill().getId());
+
+        mockMvc.perform(delete("/api/web/skills/id/" + graph.skill().getId())
+                        .with(authentication(portalAuth("skill-admin", "SKILL_ADMIN")))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deleted").value(true));
+
+        assertThat(skillRepository.findById(graph.skill().getId())).isEmpty();
+    }
+
+    @Test
+    void coordinateDelete_preservesSoleMatchWhenExplicitOwnerDiffers() throws Exception {
+        PersistedSkillGraph graph = createSkillGraph("owner-1");
+
+        mockMvc.perform(delete("/api/v1/skills/{namespace}/{slug}", graph.namespace().getSlug(), graph.skill().getSlug())
+                        .param("ownerId", "previous-owner")
+                        .with(authentication(apiAuth("super-1", "SUPER_ADMIN")))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deleted").value(false));
+
+        assertThat(skillRepository.findById(graph.skill().getId())).isPresent();
+        assertThat(skillVersionRepository.findBySkillId(graph.skill().getId())).hasSize(1);
+        assertThat(skillFileRepository.findByVersionId(graph.version().getId())).hasSize(1);
+        verify(searchIndexService, never()).remove(graph.skill().getId());
+        verify(objectStorageService, never()).deleteObjects(org.mockito.ArgumentMatchers.anyList());
+    }
+
+    @Test
     void adminDeleteById_removesPersistedSkillGraphForSuperAdmin() throws Exception {
         PersistedSkillGraph graph = createSkillGraph("owner-1");
 
@@ -134,10 +193,36 @@ class SkillDeleteFlowIntegrationTest {
         verify(searchIndexService).remove(graph.skill().getId());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void adminDelete_preservesSuperAdminAuthorityAfterLeavingOwnedTeam(boolean byId) throws Exception {
+        PersistedSkillGraph graph = createSkillGraph("super-1", false);
+        String path = byId
+                ? "/api/v1/skills/id/" + graph.skill().getId()
+                : "/api/v1/skills/" + graph.namespace().getSlug() + "/" + graph.skill().getSlug();
+
+        mockMvc.perform(delete(path)
+                        .with(authentication(apiAuth("super-1", "SUPER_ADMIN")))
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deleted").value(true));
+
+        assertThat(skillRepository.findById(graph.skill().getId())).isEmpty();
+        assertThat(skillVersionRepository.findBySkillId(graph.skill().getId())).isEmpty();
+        assertThat(skillFileRepository.findByVersionId(graph.version().getId())).isEmpty();
+        verify(searchIndexService).remove(graph.skill().getId());
+    }
+
     private PersistedSkillGraph createSkillGraph(String ownerId) {
+        return createSkillGraph(ownerId, true);
+    }
+
+    private PersistedSkillGraph createSkillGraph(String ownerId, boolean ownerIsMember) {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         Namespace namespace = namespaceRepository.save(new Namespace("global-delete-" + suffix, "Global Delete " + suffix, "system"));
-        namespaceMemberRepository.save(new NamespaceMember(namespace.getId(), ownerId, NamespaceRole.MEMBER));
+        if (ownerIsMember) {
+            namespaceMemberRepository.save(new NamespaceMember(namespace.getId(), ownerId, NamespaceRole.MEMBER));
+        }
 
         Skill skill = new Skill(namespace.getId(), "demo-skill-" + suffix, ownerId, SkillVisibility.PUBLIC);
         skill.setCreatedBy(ownerId);

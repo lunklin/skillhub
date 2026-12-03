@@ -17,6 +17,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,6 +29,9 @@ import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
 class SkillDeleteAppServiceTest {
+
+    private static final PlatformPrincipal SUPER_ADMIN =
+            new PlatformPrincipal("super-1", "Super", "super@example.com", "", "session", Set.of("SUPER_ADMIN"));
 
     @Mock
     private SkillRepository skillRepository;
@@ -52,7 +56,7 @@ class SkillDeleteAppServiceTest {
         given(skillRepository.findByNamespaceSlugAndSlug("global", "demo-skill")).willReturn(List.of(skill));
 
         SkillDeleteAppService.DeleteResult result =
-                service.deleteSkill("global", "demo-skill", null, "super-1", new AuditRequestContext("127.0.0.1", "JUnit"));
+                service.deleteSkill("global", "demo-skill", null, SUPER_ADMIN, new AuditRequestContext("127.0.0.1", "JUnit"));
 
         assertThat(result.deleted()).isTrue();
         assertThat(result.skillId()).isEqualTo(11L);
@@ -67,7 +71,7 @@ class SkillDeleteAppServiceTest {
         given(skillRepository.findByNamespaceSlugAndSlug("global", "missing-skill")).willReturn(List.of());
 
         SkillDeleteAppService.DeleteResult result =
-                service.deleteSkill("global", "missing-skill", null, "super-1", new AuditRequestContext("127.0.0.1", "JUnit"));
+                service.deleteSkill("global", "missing-skill", null, SUPER_ADMIN, new AuditRequestContext("127.0.0.1", "JUnit"));
 
         assertThat(result.deleted()).isFalse();
         assertThat(result.skillId()).isNull();
@@ -183,7 +187,7 @@ class SkillDeleteAppServiceTest {
         given(namespaceRepository.findById(1L)).willReturn(java.util.Optional.of(namespace));
 
         SkillDeleteAppService.DeleteResult result =
-                service.deleteSkillById(11L, "super-1", new AuditRequestContext("127.0.0.1", "JUnit"));
+                service.deleteSkillById(11L, SUPER_ADMIN, new AuditRequestContext("127.0.0.1", "JUnit"));
 
         assertThat(result.deleted()).isTrue();
         assertThat(result.skillId()).isEqualTo(11L);
@@ -198,12 +202,12 @@ class SkillDeleteAppServiceTest {
     void deleteSkillById_rejectsMissingSkill() {
         given(skillRepository.findById(11L)).willReturn(java.util.Optional.empty());
 
-        assertThatThrownBy(() -> service.deleteSkillById(11L, "super-1", new AuditRequestContext("127.0.0.1", "JUnit")))
+        assertThatThrownBy(() -> service.deleteSkillById(11L, SUPER_ADMIN, new AuditRequestContext("127.0.0.1", "JUnit")))
                 .isInstanceOf(DomainNotFoundException.class);
     }
 
     @Test
-    void deleteSkillByIdFromPortal_allowsOwner() {
+    void deleteSkillById_allowsOwner() {
         Skill skill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(skill, "id", 11L);
         Namespace namespace = new Namespace("global", "Global", "system");
@@ -211,7 +215,7 @@ class SkillDeleteAppServiceTest {
         given(skillRepository.findById(11L)).willReturn(java.util.Optional.of(skill));
         given(namespaceRepository.findById(1L)).willReturn(java.util.Optional.of(namespace));
 
-        SkillDeleteAppService.DeleteResult result = service.deleteSkillByIdFromPortal(
+        SkillDeleteAppService.DeleteResult result = service.deleteSkillById(
                 11L,
                 new PlatformPrincipal("owner-1", "Owner", "owner@example.com", "", "session", java.util.Set.of("USER")),
                 new AuditRequestContext("127.0.0.1", "JUnit")
@@ -223,7 +227,7 @@ class SkillDeleteAppServiceTest {
     }
 
     @Test
-    void deleteSkillByIdFromPortal_rejectsNonOwnerWithoutSuperAdmin() {
+    void deleteSkillById_rejectsNonOwnerWithoutSuperAdmin() {
         Skill skill = new Skill(1L, "demo-skill", "owner-1", SkillVisibility.PUBLIC);
         setField(skill, "id", 11L);
         Namespace namespace = new Namespace("global", "Global", "system");
@@ -231,7 +235,7 @@ class SkillDeleteAppServiceTest {
         given(skillRepository.findById(11L)).willReturn(java.util.Optional.of(skill));
         given(namespaceRepository.findById(1L)).willReturn(java.util.Optional.of(namespace));
 
-        assertThatThrownBy(() -> service.deleteSkillByIdFromPortal(
+        assertThatThrownBy(() -> service.deleteSkillById(
                 11L,
                 new PlatformPrincipal("user-2", "User", "user@example.com", "", "session", java.util.Set.of("USER")),
                 new AuditRequestContext("127.0.0.1", "JUnit")
