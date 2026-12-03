@@ -37,6 +37,7 @@ vi.mock('@/shared/lib/api-error', () => ({
 import {
   WEB_API_PREFIX,
   buildApiUrl,
+  fetchJson,
   fetchText,
   getAppBaseUrl,
   getDirectAuthRuntimeConfig,
@@ -134,6 +135,23 @@ describe('fetchText', () => {
         headers: expect.any(Headers),
       }),
     )
+  })
+})
+
+describe('fetchJson', () => {
+  it('preserves the error code alongside the localized message', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      code: 400,
+      msg: 'Version is not published',
+      data: null,
+      errorCode: 'error.skill.version.notPublished',
+    }), { status: 400 })))
+
+    await expect(fetchJson('/api/web/skills/global/demo/versions/1.0.0')).rejects.toMatchObject({
+      status: 400,
+      serverMessage: 'Version is not published',
+      serverMessageKey: 'error.skill.version.notPublished',
+    })
   })
 })
 

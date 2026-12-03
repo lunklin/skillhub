@@ -70,6 +70,12 @@ describe('install-command', () => {
     )
   })
 
+  it('pins the selected version in the ClawHub command', () => {
+    expect(buildInstallCommand('team-alpha', 'my-skill', 'https://skill.xfyun.cn', '1.2.3-beta+build.1')).toBe(
+      'npx clawhub install team-alpha--my-skill --version 1.2.3-beta+build.1 --registry https://skill.xfyun.cn',
+    )
+  })
+
   it('builds a one-line SkillHub npx command for the global namespace', () => {
     expect(buildSkillhubCoordinate('global', 'my-skill')).toBe('@global/my-skill')
     expect(buildSkillhubInstallCommand('global', 'my-skill', 'https://skill.xfyun.cn', '1.2.3')).toBe(
@@ -94,6 +100,9 @@ describe('install-command', () => {
       'https://skill.xfyun.cn',
       '1.0.0&echo INJECTED',
     )).toBe('')
+    expect(buildInstallCommand('global', 'my-skill', 'https://skill.xfyun.cn', '1.0.0 invalid')).toBe('')
+    expect(buildInstallCommand('global', 'my-skill', 'https://skill.xfyun.cn', 'release-a')).toBe('')
+    expect(buildSkillhubInstallCommand('global', 'my-skill', 'https://skill.xfyun.cn', 'release-a')).toContain('--version release-a')
   })
 
   it('uses the runtime app base url when available', () => {

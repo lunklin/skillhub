@@ -1,12 +1,14 @@
 package com.iflytek.skillhub.compat;
 
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
+import com.iflytek.skillhub.auth.policy.RouteSecurityPolicyRegistry;
 import com.iflytek.skillhub.compat.dto.ClawHubDeleteResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubPublishResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubResolveResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubSearchResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubSkillListResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubSkillResponse;
+import com.iflytek.skillhub.compat.dto.ClawHubSkillVersionResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubStarResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubUnstarResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubWhoamiResponse;
@@ -110,6 +112,16 @@ public class ClawHubCompatController {
                                          @RequestAttribute(value = "userId", required = false) String userId,
                                          @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
         return clawHubCompatAppService.getSkill(canonicalSlug, userId, userNsRoles);
+    }
+
+    @RateLimit(category = "skills", authenticated = 60, anonymous = 20)
+    @GetMapping(RouteSecurityPolicyRegistry.CLAWHUB_SKILL_VERSION_PATH)
+    public ClawHubSkillVersionResponse getSkillVersion(
+            @PathVariable String canonicalSlug,
+            @PathVariable String version,
+            @RequestAttribute(value = "userId", required = false) String userId,
+            @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
+        return clawHubCompatAppService.getSkillVersion(canonicalSlug, version, userId, userNsRoles);
     }
 
     @RateLimit(category = "skills", authenticated = 60, anonymous = 20)

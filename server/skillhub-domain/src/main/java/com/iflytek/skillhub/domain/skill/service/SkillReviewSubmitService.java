@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.domain.skill.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 
 import com.iflytek.skillhub.domain.event.BusinessEventSnapshot;
@@ -13,6 +14,7 @@ import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.skill.*;
+import com.iflytek.skillhub.domain.skill.metadata.PublishedSkillPresentation;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +48,7 @@ public class SkillReviewSubmitService {
     private final NamespaceMemberRepository namespaceMemberRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
+    private final ObjectMapper objectMapper;
     private SkillVisibilityService visibilityService;
 
     private ManagedSkillSubmission managedSubmission;
@@ -66,7 +69,8 @@ public class SkillReviewSubmitService {
             ReviewTaskRepository reviewTaskRepository,
             NamespaceMemberRepository namespaceMemberRepository,
             ApplicationEventPublisher eventPublisher,
-            Clock clock) {
+            Clock clock,
+            ObjectMapper objectMapper) {
         this.ownerAccess = ownerAccess;
         this.skillRepository = skillRepository;
         this.skillVersionRepository = skillVersionRepository;
@@ -74,6 +78,7 @@ public class SkillReviewSubmitService {
         this.namespaceMemberRepository = namespaceMemberRepository;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -205,6 +210,8 @@ public class SkillReviewSubmitService {
         if (!version.getSkillId().equals(skillId)) {
             throw new DomainBadRequestException("error.skill.version.mismatch");
         }
+
+        PublishedSkillPresentation.apply(skill, version, objectMapper);
 
         // Update version to PUBLISHED
         version.setStatus(SkillVersionStatus.PUBLISHED);

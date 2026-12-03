@@ -445,7 +445,7 @@ export interface SkillVersion {
   complianceSnapshot?: ComplianceSnapshot
 }
 
-export interface SkillVersionDetail {
+export interface SkillVersionDetail extends Pick<components['schemas']['SkillVersionDetailResponse'], 'downloadAvailable'> {
   id: number
   version: string
   status: string

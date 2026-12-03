@@ -173,7 +173,8 @@ public class SkillQueryService {
             Long totalSize,
             java.time.Instant publishedAt,
             String parsedMetadataJson,
-            String manifestJson
+            String manifestJson,
+            Boolean downloadAvailable
     ) {}
 
     public record SkillVersionCompareDTO(
@@ -411,6 +412,11 @@ public class SkillQueryService {
     }
 
     private SkillVersionDetailDTO toVersionDetail(SkillVersion skillVersion) {
+        // Published availability comes from persisted readiness. Preview downloads
+        // use the authorized version list's storage checks independently of detail.
+        Boolean downloadAvailable = skillVersion.getStatus() == SkillVersionStatus.PUBLISHED
+                ? isDownloadAvailable(skillVersion)
+                : null;
         return new SkillVersionDetailDTO(
                 skillVersion.getId(),
                 skillVersion.getVersion(),
@@ -420,8 +426,30 @@ public class SkillQueryService {
                 skillVersion.getTotalSize(),
                 skillVersion.getPublishedAt(),
                 skillVersion.getParsedMetadataJson(),
-                skillVersion.getManifestJson()
+                skillVersion.getManifestJson(),
+                downloadAvailable
         );
+    }
+
+    public record InstallableVersionSnapshot(String displayName, SkillVersion version, List<SkillFile> files) {}
+
+    /** Reads exact installation metadata using the same scope and readiness checks as resolution. */
+    public InstallableVersionSnapshot getInstallableVersionSnapshot(
+            String namespaceSlug, String skillSlug, String version,
+            String currentUserId, Map<Long, NamespaceRole> userNsRoles) {
+        Namespace namespace = findNamespace(namespaceSlug);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
+        if (skill.getStatus() != SkillStatus.ACTIVE) {
+            throw new DomainBadRequestException("error.skill.status.notActive");
+        }
+        SkillVersion target = findVersion(skill, version);
+        assertInstallableVersion(target, version);
+        String displayName = skillLifecycleProjectionService.toProjection(target).displayName();
+        if (displayName == null || displayName.isBlank()) {
+            displayName = skill.getSlug();
+        }
+        return new InstallableVersionSnapshot(displayName, target, skillFileRepository.findByVersionId(target.getId()));
     }
 
     public SkillVersionCompareDTO compareVersions(

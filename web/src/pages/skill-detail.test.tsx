@@ -94,15 +94,13 @@ vi.mock('@/shared/lib/toast', () => ({
   toast: { success: toastMocks.success, error: toastMocks.error },
 }))
 
-vi.mock('@/api/client', () => ({
+vi.mock('@/api/client', async () => ({
   adminApi: {
     hideSkill: vi.fn(),
     unhideSkill: vi.fn(),
     yankVersion: vi.fn(),
   },
-  ApiError: class ApiError extends Error {
-    serverMessageKey?: string
-  },
+  ApiError: (await import('@/shared/lib/api-error')).ApiError,
   buildApiUrl: (value: string) => value,
   WEB_API_PREFIX: '/api/web',
 }))
@@ -1114,12 +1112,27 @@ describe('SkillDetailPage', () => {
     expect(screen.queryByRole('tab')).toBeNull()
   })
 
-  it('can read an older version absent from the first page of versions', () => {
+  it.each(['error.skill.version.notFound', 'error.skill.version.notPublished'])(
+    'offers a return to latest for %s',
+    (code) => {
+      searchMock.value.version = '0.1.0'
+      useSkillVersionDetailMock.mockReturnValue({ error: new ApiError('Localized version error', 400, 'Localized version error', code) })
+      render(<SkillDetailPage />)
+      expect(screen.getByRole('alert').textContent).toContain('skillDetail.versionUnavailable')
+      expect(screen.queryByRole('button', { name: 'skillDetail.instructionsRetry' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'skillDetail.returnLatestPublished' }))
+      expect(navigateMock).toHaveBeenCalledWith(expect.objectContaining({ search: { returnTo: '/dashboard/skills', version: '1.0.0' } }))
+    },
+  )
+
+  it.each([true, false])('uses exact download availability (%s) outside the first page of versions', (available) => {
     searchMock.value.version = '0.1.0'
-    useSkillVersionDetailMock.mockReturnValue({ data: { id: 1, version: '0.1.0', status: 'PUBLISHED', parsedMetadataJson: JSON.stringify({ overviewOverride: '# Old readable introduction' }) } })
+    useSkillVersionDetailMock.mockReturnValue({ data: { id: 1, version: '0.1.0', status: 'PUBLISHED', downloadAvailable: available, parsedMetadataJson: JSON.stringify({ overviewOverride: '# Old readable introduction' }) } })
     render(<SkillDetailPage />)
     expect(screen.getByText('markdown:# Old readable introduction')).toBeTruthy()
     expect(screen.queryByText('skillDetail.versionUnavailable')).toBeNull()
+    expect(screen.getByRole('button', { name: 'skillDetail.download' }).hasAttribute('disabled')).toBe(!available)
+    expect(Boolean(screen.queryByText('skillDetail.install'))).toBe(available)
   })
 
   it('distinguishes transient version errors from unavailable versions and offers retry', () => {

@@ -25,7 +25,7 @@ import com.iflytek.skillhub.domain.skill.SkillRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
-import com.iflytek.skillhub.domain.skill.metadata.SkillMetadata;
+import com.iflytek.skillhub.domain.skill.metadata.PublishedSkillPresentation;
 import com.iflytek.skillhub.domain.skill.service.SkillGovernanceService;
 import jakarta.persistence.EntityManager;
 import org.springframework.context.ApplicationEventPublisher;
@@ -326,7 +326,7 @@ public class ReviewService {
         if (skillVersion.getRequestedVisibility() != null) {
             skill.setVisibility(skillVersion.getRequestedVisibility());
         }
-        applyPublishedMetadata(skill, skillVersion);
+        PublishedSkillPresentation.apply(skill, skillVersion, objectMapper);
         skill.setUpdatedBy(reviewerId);
         skillRepository.save(skill);
 
@@ -377,7 +377,7 @@ public class ReviewService {
         skillVersionRepository.save(skillVersion);
 
         skill.setLatestVersionId(skillVersion.getId());
-        applyPublishedMetadata(skill, skillVersion);
+        PublishedSkillPresentation.apply(skill, skillVersion, objectMapper);
         skillRepository.save(skill);
 
         BusinessEventSnapshot snapshot = BusinessEventSnapshot.capture(skill, null, "system", "review");
@@ -552,21 +552,6 @@ public class ReviewService {
                                  Map<Long, NamespaceRole> userNamespaceRoles,
                                  Set<String> platformRoles) {
         return permissionChecker.canViewReview(task, userId, namespaceType, userNamespaceRoles, platformRoles);
-    }
-
-    private void applyPublishedMetadata(Skill skill, SkillVersion skillVersion) {
-        String metadataJson = skillVersion.getParsedMetadataJson();
-        if (metadataJson == null || metadataJson.isBlank()) {
-            return;
-        }
-
-        try {
-            SkillMetadata metadata = objectMapper.readValue(metadataJson, SkillMetadata.class);
-            skill.setDisplayName(metadata.displayName());
-            skill.setSummary(metadata.shortDescription());
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to deserialize skill metadata", e);
-        }
     }
 
     private void assertNamespaceActive(Namespace namespace) {

@@ -218,7 +218,8 @@ class SkillControllerTest {
                         128L,
                         Instant.parse("2026-03-12T12:00:00Z"),
                         parsedMetadata,
-                        "[{\"path\":\"SKILL.md\"}]"
+                        "[{\"path\":\"SKILL.md\"}]",
+                        true
                 ));
 
         mockMvc.perform(get("/api/v1/skills/team/demo/versions/1.0.0"))
@@ -226,6 +227,7 @@ class SkillControllerTest {
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.version").value("1.0.0"))
                 .andExpect(jsonPath("$.data.parsedMetadataJson").value(parsedMetadata))
+                .andExpect(jsonPath("$.data.downloadAvailable").value(true))
                 .andExpect(jsonPath("$.data.complianceSnapshot.items[0].controlId").value("T1059"))
                 .andExpect(jsonPath("$.data.manifestJson").value("[{\"path\":\"SKILL.md\"}]"))
                 .andExpect(jsonPath("$.data.githubSource").value(org.hamcrest.Matchers.nullValue()))
@@ -239,7 +241,7 @@ class SkillControllerTest {
                 eq((String) null), eq(Map.<Long, NamespaceRole>of())))
                 .thenReturn(new SkillQueryService.SkillVersionDetailDTO(
                         11L, "0.0.0-gabc", "PUBLISHED", null, 1, 10L,
-                        Instant.parse("2026-11-01T00:00:00Z"), "{}", "[]"));
+                        Instant.parse("2026-11-01T00:00:00Z"), "{}", "[]", true));
         when(githubSkillSourceQueryRepository.findPublishedSyncedVersion(11L))
                 .thenReturn(Optional.of(new GithubSkillSourceResponse(
                         "obra", "superpowers", "skills/brainstorming", "2ce8aa15".repeat(5), 1,
@@ -275,7 +277,8 @@ class SkillControllerTest {
                         128L,
                         Instant.parse("2026-03-12T12:00:00Z"),
                         "{\"name\":\"demo\"}",
-                        "[{\"path\":\"SKILL.md\"}]"
+                        "[{\"path\":\"SKILL.md\"}]",
+                        false
                 ));
 
         TimeZone original = TimeZone.getDefault();

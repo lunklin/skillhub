@@ -186,7 +186,7 @@ ClawHub CLI 通过兼容层使用 canonical slug：
 ```
 clawhub install my-skill             → @global/my-skill 的最新版本
 clawhub install team-name--my-skill  → @team-name/my-skill 的最新版本
-clawhub install my-skill@1.2.0       → @global/my-skill 的精确版本
+clawhub install my-skill --version 1.2.0 → @global/my-skill 的精确版本
 ```
 
 ## 8.8 坐标映射与 ClawHub CLI 兼容

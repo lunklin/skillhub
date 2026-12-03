@@ -263,6 +263,7 @@ public class SkillController extends BaseApiController {
                 detail.publishedAt(),
                 detail.parsedMetadataJson(),
                 detail.manifestJson(),
+                detail.downloadAvailable(),
                 complianceSnapshotProjectionService.fromParsedMetadataJson(detail.parsedMetadataJson()),
                 githubSkillSourceQueryRepository.findPublishedSyncedVersion(detail.id()).orElse(null)
         );

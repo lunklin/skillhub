@@ -1923,6 +1923,7 @@
     "installMethodClawhub": "ClawHub CLI",
     "installMethodSkillhub": "SkillHub CLI",
     "installCommandUnsafeVersion": "이 버전은 여러 운영체제에서 안전하게 사용할 수 있는 명령어로 표현할 수 없습니다. 게시자에게 수정을 요청하세요.",
+    "clawhubUnsupportedVersion": "이 버전 형식은 SkillHub CLI로 설치하세요.",
     "download": "다운로드",
     "labelsSectionTitle": "라벨",
     "labelsSectionDescription": "사용자가 이 스킬을 필터링하고 찾을 수 있도록 추천 라벨을 추가하거나 제거하세요.",

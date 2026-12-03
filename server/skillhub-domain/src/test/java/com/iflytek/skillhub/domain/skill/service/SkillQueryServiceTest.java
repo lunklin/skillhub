@@ -727,6 +727,24 @@ class SkillQueryServiceTest {
 
         assertEquals("{\"name\":\"test-skill\"}", result.parsedMetadataJson());
         assertEquals("[{\"path\":\"SKILL.md\"}]", result.manifestJson());
+        assertFalse(result.downloadAvailable());
+        assertThrows(DomainBadRequestException.class,
+                () -> service.getInstallableVersionSnapshot(namespaceSlug, skillSlug, version, "user-100", userNsRoles));
+
+        skillVersion.setDownloadReady(true);
+        skill.setLatestVersionId(99L);
+        skill.setDisplayName("Later title");
+        skillVersion.setParsedMetadataJson("""
+                {"name":"test-skill","displayNameOverride":"Selected title","legacyField":true}
+                """);
+        assertTrue(service.getVersionDetail(namespaceSlug, skillSlug, version, null, Map.of()).downloadAvailable());
+        var exact = service.getInstallableVersionSnapshot(namespaceSlug, skillSlug, version, null, Map.of());
+        assertEquals(10L, exact.version().getId());
+        assertEquals("Selected title", exact.displayName());
+        skillVersion.setParsedMetadataJson(null);
+        assertEquals(skillSlug,
+                service.getInstallableVersionSnapshot(namespaceSlug, skillSlug, version, null, Map.of()).displayName());
+        verifyNoInteractions(objectStorageService);
     }
 
     @Test
@@ -1541,6 +1559,8 @@ class SkillQueryServiceTest {
 
         assertEquals("PENDING_REVIEW", result.status());
         assertEquals("{\"name\":\"test-skill\"}", result.parsedMetadataJson());
+        assertNull(result.downloadAvailable());
+        verifyNoInteractions(objectStorageService);
     }
 
     @Test

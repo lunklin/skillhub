@@ -227,9 +227,15 @@ function CoordinateSkillDetailPage() {
     : selectedVersion === publishedVersion?.version ? publishedVersion
       : selectedVersion === headlineVersion?.version ? headlineVersion : null
   const { data: selectedVersionDetail, error: versionDetailError, isLoading: versionDetailLoading, refetch: retryVersionDetail } = useSkillVersionDetail(qns, qslug, selectedVersion, skillReady)
-  const unavailableVersion = Boolean(requestedVersion && versionDetailError instanceof ApiError && [403, 404].includes(versionDetailError.status))
+  const unavailableVersion = Boolean(requestedVersion && versionDetailError instanceof ApiError && (
+    [403, 404].includes(versionDetailError.status)
+    || (versionDetailError.status === 400 && (
+      versionDetailError.serverMessageKey === 'error.skill.version.notFound'
+      || versionDetailError.serverMessageKey === 'error.skill.version.notPublished'
+    ))
+  ))
   const selectedVersionEntry = versions?.find((version) => version.version === selectedVersion)
-    ?? (selectedVersionDetail ? { ...selectedVersionDetail, downloadAvailable: false, syncRevision: undefined } : undefined)
+    ?? (selectedVersionDetail ? { ...selectedVersionDetail, syncRevision: undefined } : undefined)
   const historicalMetadata = getVersionPresentation(selectedVersionDetail?.parsedMetadataJson)
   const selectedDisplayName = selectedMetadata?.displayName ?? historicalMetadata.displayName ?? skill?.displayName
   const selectedSummary = selectedMetadata?.summary ?? historicalMetadata.summary ?? skill?.summary
@@ -294,8 +300,8 @@ function CoordinateSkillDetailPage() {
   const securityAuditVersion = ownerPreviewVersion?.status === 'SCAN_FAILED'
     ? ownerPreviewVersion
     : selectedVersionEntry
-  const isVersionDownloadable = selectedVersionEntry?.downloadAvailable ?? false
-  const isVersionInstallable = selectedVersionEntry?.status === 'PUBLISHED' && isVersionDownloadable
+  const isVersionDownloadable = selectedVersionDetail?.downloadAvailable ?? selectedVersionEntry?.downloadAvailable ?? false
+  const isVersionInstallable = (selectedVersionDetail?.status ?? selectedVersionEntry?.status) === 'PUBLISHED' && isVersionDownloadable
   const suiteMemberships = skill?.memberOfSuites?.items ?? skill?.entryForSuites ?? []
   const suiteMembershipTotal = skill?.memberOfSuites?.total ?? suiteMemberships.length
 
