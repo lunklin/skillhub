@@ -35,4 +35,4 @@
 
 2026-12-03 已補驗歷史版推廣更新、索引切換、待審讀取權限、固定版套件及撤下回退。PR #30 的單欄繼承修正與 Session／PAT 驗收另有原交付紀錄，隨 `07d5f6ca` 部署至 Mac mini。[最終驗收矩陣](./acceptance.md) · [既有驗收](../archive/2026-12-03-unify-review-workbench/acceptance.md) · [正式部署與結案](../archive/2026-12-03-clarify-skill-ownership-transfer/deployment.md)
 
-This checklist covers the full presentation change. Native OS IME, physical drag-and-drop, system file-dialog cancellation and real Safari remain separate manual checks. Browser-generated drag events and fault-injected responses must be reported separately from real OS and backend behavior. Record preview provenance, test commands and findings in the validation report.
+2026-12-03，使用者回報人工驗收通過。PR #38 合併版 `6682b0e7` 已部署至 Mac mini，正式讀取及健康抽驗通過後關閉 Preview。第 4 項正式結案。[人工簽核](https://github.com/lunklin/skillhub/pull/38) · [部署紀錄](./deployment.md)
