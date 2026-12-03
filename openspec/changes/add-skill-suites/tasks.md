@@ -50,7 +50,7 @@
 - [x] 6.3 Build exact-SHA local Server/Web images and run authenticated Compose smoke tests for ordinary Skill and Suite flows.
 - [x] 6.4 Execute the Server/Web OpenSpec scenario matrix, including normal flow, same-slug compatibility, lifecycle independence, degraded members, authorization, review-history retention, transactional rollback, rolling review migration, and non-cascading deletion.
 - [x] 6.5 Execute the deferred CLI scenario matrix, including atomic failure/recovery, upgrade, removal, legacy inventory, and old/new Server/CLI combinations.
-- [ ] 6.6 Complete independent review of the final delivery, manual Web retest instructions, privacy/readiness checks, and the Chinese merge-readiness report before requesting merge authorization.
+- [x] 6.6 Complete independent review of the final delivery, manual Web retest instructions, privacy/readiness checks, and the Chinese merge-readiness report before requesting merge authorization.
 
 ## 2026-12-03 相容性補驗
 
@@ -87,3 +87,11 @@
 既有下載計數沿用原服務，OpenAPI 由運行中的候選重新產生。6.6 的整體獨立覆核與正式交付仍以最終候選的證據為準。
 
 第 2 輪獨立覆核確認 SUITE-01、SUITE-02、SUITE-04 通過，並提出 SUITE-03 的差異呈現缺口。補正後 33 項 CLI 定向測試通過，實際 CLI 對隔離服務的安裝與差異回報通過。
+
+## 2026-12-03 最終獨立覆核
+
+第 6 輪覆核 `pass`。獨立覆核者 Codex（gpt-6.2-sol）在隔離工作樹覆核候選 `8bd477b1c29813be16a446826cde78701ff7b539`，起迄提交一致且工作樹乾淨。基準為 `d985001e8baa87b769009358f6f5604690a0674d`。
+
+SUITE-01 至 SUITE-07 全數通過。固定版本下載、共享安裝、CLI 快照差異、讀者可安裝性、固定版瀏覽、歸檔脫敏及字串版本返回均已核對。覆核者定向重跑 72 項 Web 測試。隔離 Chromium 確認 Suite 版本 `1` 與 `2.0.0` 並存時，從公開詳情、成員及歷史版本返回均保留原先版本，管理頁也保留原頁籤。
+
+人工 Web 複驗、隱私與回退限制詳見 [驗收紀錄](./acceptance.md)。本次部署不需新增遷移，可回退應用與 CLI。兩個應用版本並行共用資料庫、CLI 強制終止後的恢復仍未實跑。
