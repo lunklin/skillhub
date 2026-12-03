@@ -17,6 +17,9 @@ import org.springframework.util.AntPathMatcher;
 @Component
 public class RouteSecurityPolicyRegistry {
     public static final String GOVERNANCE_EVENT_INGEST_PATH = "/api/v1/governance/runs/events";
+    // Numeric versions keep this path distinct from native /skills/{ns}/{slug}/versions.
+    public static final String CLAWHUB_SKILL_VERSION_PATH =
+            "/skills/{canonicalSlug}/versions/{version:[vV]?[0-9][A-Za-z0-9._+\\-]*}";
 
     public static boolean isGovernanceEventIngest(String method, String path) {
         return "POST".equals(method) && GOVERNANCE_EVENT_INGEST_PATH.equals(path);
@@ -77,6 +80,7 @@ public class RouteSecurityPolicyRegistry {
             RouteAuthorizationPolicy.permitAll(HttpMethod.GET, "/api/v1/skills/*/*"),
             RouteAuthorizationPolicy.permitAll(HttpMethod.GET, "/api/v1/skills/*/*/avatar"),
             RouteAuthorizationPolicy.permitAll(HttpMethod.GET, "/api/v1/skills/*/*/versions"),
+            RouteAuthorizationPolicy.permitAll(HttpMethod.GET, "/api/v1" + CLAWHUB_SKILL_VERSION_PATH),
             RouteAuthorizationPolicy.permitAll(HttpMethod.GET, "/api/v1/skills/*/*/versions/*"),
             RouteAuthorizationPolicy.permitAll(HttpMethod.GET, "/api/v1/skills/*/*/download"),
             RouteAuthorizationPolicy.permitAll(HttpMethod.GET, "/api/v1/skills/*/*/versions/*/download"),

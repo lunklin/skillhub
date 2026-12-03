@@ -1994,6 +1994,7 @@
     "installMethodClawhub": "ClawHub CLI",
     "installMethodSkillhub": "SkillHub CLI",
     "installCommandUnsafeVersion": "Номер этой версии нельзя безопасно использовать в кроссплатформенной команде. Попросите автора исправить его.",
+    "clawhubUnsupportedVersion": "Для установки версии в этом формате используйте SkillHub CLI.",
     "download": "Скачать",
     "labelsSectionTitle": "Метки",
     "labelsSectionDescription": "Прикрепите или удалите рекомендуемые метки, которые помогают пользователям фильтровать и находить этот скилл.",

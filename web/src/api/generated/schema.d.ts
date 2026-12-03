@@ -7005,6 +7005,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/skills/{canonicalSlug}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSkillVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/site-recommendations": {
         parameters: {
             query?: never;
@@ -12871,6 +12887,10 @@ export interface components {
             createdAt?: number;
             changelog?: string;
             license?: string;
+        };
+        ClawHubSkillVersionResponse: {
+            version?: components["schemas"]["VersionInfo"];
+            skill?: components["schemas"]["SkillInfo"];
         };
         ApiResponseRecommendationPublicResponse: {
             /** Format: int32 */
@@ -26869,6 +26889,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ClawHubDeleteResponse"];
+                };
+            };
+        };
+    };
+    getSkillVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                canonicalSlug: string;
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ClawHubSkillVersionResponse"];
                 };
             };
         };

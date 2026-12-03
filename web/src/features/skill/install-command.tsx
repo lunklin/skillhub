@@ -39,9 +39,13 @@ export function getBaseUrl(): string {
   )
 }
 
-export function buildInstallCommand(namespace: string, slug: string, baseUrl: string): string {
+export function buildInstallCommand(namespace: string, slug: string, baseUrl: string, version?: string): string {
+  if (version && (!isPortableSkillVersion(version) || !/^[vV]?[0-9]/.test(version))) {
+    return ''
+  }
   const installTarget = buildInstallTarget(namespace, slug)
-  return `npx clawhub install ${installTarget} --registry ${baseUrl}`
+  const versionArg = version ? ` --version ${version}` : ''
+  return `npx clawhub install ${installTarget}${versionArg} --registry ${baseUrl}`
 }
 
 export function buildSkillhubInstallCommand(
@@ -104,7 +108,10 @@ function CommandBlock({ command, analyticsId }: CommandBlockProps) {
 export function InstallCommand({ namespace, slug, version, analyticsId, skillhubAnalyticsId, clawhubAnalyticsId }: InstallCommandProps) {
   const { t } = useTranslation()
   const baseUrl = useMemo(() => getBaseUrl(), [])
-  const clawhubCommand = useMemo(() => buildInstallCommand(namespace, slug, baseUrl), [baseUrl, namespace, slug])
+  const clawhubCommand = useMemo(
+    () => buildInstallCommand(namespace, slug, baseUrl, version),
+    [baseUrl, namespace, slug, version],
+  )
   const skillhubCommand = useMemo(
     () => buildSkillhubInstallCommand(namespace, slug, baseUrl, version),
     [baseUrl, namespace, slug, version],
@@ -126,7 +133,9 @@ export function InstallCommand({ namespace, slug, version, analyticsId, skillhub
           : <p role="alert" className="text-sm text-destructive">{t('skillDetail.installCommandUnsafeVersion')}</p>}
       </TabsContent>
       <TabsContent value="clawhub">
-        <CommandBlock analyticsId={analyticsId} command={clawhubCommand} />
+        {clawhubCommand
+          ? <CommandBlock analyticsId={analyticsId} command={clawhubCommand} />
+          : <p role="alert" className="text-sm text-destructive">{t('skillDetail.clawhubUnsupportedVersion')}</p>}
       </TabsContent>
     </Tabs>
   )

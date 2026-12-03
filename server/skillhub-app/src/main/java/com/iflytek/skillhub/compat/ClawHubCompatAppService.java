@@ -7,6 +7,7 @@ import com.iflytek.skillhub.compat.dto.ClawHubResolveResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubSearchResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubSkillListResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubSkillResponse;
+import com.iflytek.skillhub.compat.dto.ClawHubSkillVersionResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubStarResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubUnstarResponse;
 import com.iflytek.skillhub.compat.dto.ClawHubWhoamiResponse;
@@ -294,6 +295,25 @@ public class ClawHubCompatAppService {
                 null,
                 new ClawHubSkillResponse.ModerationInfo(false, false, "clean", new String[0], null, null, null)
         );
+    }
+
+    public ClawHubSkillVersionResponse getSkillVersion(String canonicalSlug, String version,
+                                                       String userId, Map<Long, NamespaceRole> userNsRoles) {
+        SkillCoordinate coord = mapper.fromCanonical(canonicalSlug);
+        var snapshot = skillQueryService.getInstallableVersionSnapshot(
+                coord.namespace(), coord.slug(), version, userId, normalizeRoles(userNsRoles));
+        SkillVersion selected = snapshot.version();
+        var files = snapshot.files().stream()
+                .map(file -> new ClawHubSkillVersionResponse.FileInfo(
+                        file.getFilePath(), file.getFileSize(), file.getSha256(), file.getContentType()))
+                .toList();
+        long createdAt = selected.getCreatedAt() != null ? selected.getCreatedAt().toEpochMilli() : 0;
+        String changelog = selected.getChangelog() != null ? selected.getChangelog() : "";
+        String displayName = snapshot.skill().getDisplayName();
+        return new ClawHubSkillVersionResponse(
+                new ClawHubSkillVersionResponse.VersionInfo(selected.getVersion(), createdAt, changelog, files),
+                new ClawHubSkillVersionResponse.SkillInfo(
+                        canonicalSlug, StringUtils.hasText(displayName) ? displayName : coord.slug()));
     }
 
     public ClawHubDeleteResponse deleteSkill() {

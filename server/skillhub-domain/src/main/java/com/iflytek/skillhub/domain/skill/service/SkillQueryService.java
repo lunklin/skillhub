@@ -174,7 +174,7 @@ public class SkillQueryService {
             java.time.Instant publishedAt,
             String parsedMetadataJson,
             String manifestJson,
-            boolean downloadAvailable
+            Boolean downloadAvailable
     ) {}
 
     public record SkillVersionCompareDTO(
@@ -400,7 +400,7 @@ public class SkillQueryService {
         SkillVersion skillVersion = findVersion(skill, version);
         assertPreviewAccessible(skill, skillVersion, version, currentUserId, userNsRoles);
 
-        return toVersionDetail(skillVersion, currentUserId);
+        return toVersionDetail(skillVersion);
     }
 
     public SkillVersionDetailDTO getPinnedVersionDetail(
@@ -408,10 +408,15 @@ public class SkillQueryService {
             String currentUserId, Map<Long, NamespaceRole> userNsRoles, Set<String> platformRoles) {
         var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId,
                 currentUserId, userNsRoles, platformRoles);
-        return toVersionDetail(target.version(), currentUserId);
+        return toVersionDetail(target.version());
     }
 
-    private SkillVersionDetailDTO toVersionDetail(SkillVersion skillVersion, String currentUserId) {
+    private SkillVersionDetailDTO toVersionDetail(SkillVersion skillVersion) {
+        // Published availability comes from persisted readiness. Preview downloads
+        // use the authorized version list's storage checks independently of detail.
+        Boolean downloadAvailable = skillVersion.getStatus() == SkillVersionStatus.PUBLISHED
+                ? isDownloadAvailable(skillVersion)
+                : null;
         return new SkillVersionDetailDTO(
                 skillVersion.getId(),
                 skillVersion.getVersion(),
@@ -422,8 +427,25 @@ public class SkillQueryService {
                 skillVersion.getPublishedAt(),
                 skillVersion.getParsedMetadataJson(),
                 skillVersion.getManifestJson(),
-                isDownloadAvailable(skillVersion, currentUserId)
+                downloadAvailable
         );
+    }
+
+    public record InstallableVersionSnapshot(Skill skill, SkillVersion version, List<SkillFile> files) {}
+
+    /** Reads exact installation metadata using the same scope and readiness checks as resolution. */
+    public InstallableVersionSnapshot getInstallableVersionSnapshot(
+            String namespaceSlug, String skillSlug, String version,
+            String currentUserId, Map<Long, NamespaceRole> userNsRoles) {
+        Namespace namespace = findNamespace(namespaceSlug);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
+        if (skill.getStatus() != SkillStatus.ACTIVE) {
+            throw new DomainBadRequestException("error.skill.status.notActive");
+        }
+        SkillVersion target = findVersion(skill, version);
+        assertInstallableVersion(target, version);
+        return new InstallableVersionSnapshot(skill, target, skillFileRepository.findByVersionId(target.getId()));
     }
 
     public SkillVersionCompareDTO compareVersions(

@@ -22,6 +22,14 @@ class RouteSecurityPolicyRegistryTest {
     private final RouteSecurityPolicyRegistry registry = new RouteSecurityPolicyRegistry();
 
     @Test
+    void clawHubVersionReadDoesNotChangeNativeVisibilityAuthorization() {
+        assertEquals(RouteSecurityPolicyRegistry.AccessLevel.PERMIT_ALL,
+                registry.accessLevel("GET", "/api/v1/skills/team--demo/versions/1.0.0"));
+        assertEquals(RouteSecurityPolicyRegistry.AccessLevel.AUTHENTICATED,
+                registry.accessLevel("GET", "/api/v1/skills/team/versions/visibility"));
+    }
+
+    @Test
     void repositoryInstallPlansArePublicReadsButBearerTokensRequireReadCapability() {
         for (String prefix : List.of("/api/web", "/api/cli/v1")) {
             String route = prefix + "/github-repositories/42/install-plan";
