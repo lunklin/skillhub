@@ -19,6 +19,6 @@ Out of scope: curated recommendations (#1035), arbitrary HTML/CSS/scripts, full 
 
 ## Status
 
-Human preview retained the original default homepage as the visual baseline. The implementation is being revised to configure its eight existing regions instead of introducing alternative homepage modes. Not yet accepted or released.
+The base settings were merged in #1079. V17 added the read-only homepage draft dialog and the curated visibility gate. The fork's Cheery homepage is the current default and its settings expose eight module switches.
 
-The latest human feedback rejects the detailed text-slot editor. The management page now exposes three concise groups; the stored schema remains compatible and unexposed values are preserved.
+The management page provides site information, homepage introduction and module visibility. It preserves supported settings outside the form, including stored source-link overrides.

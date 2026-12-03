@@ -6,7 +6,7 @@ import type { SitePresentationSettings } from '@/api/site-presentation'
 import { presentationAssetUrl } from '@/api/site-presentation'
 import { LandingPage } from '@/pages/landing'
 import { SitePresentationPreviewContext, presentationText } from '@/shared/hooks/use-site-presentation'
-import { SiteHeaderBrand } from '@/shared/components/site-header-brand'
+import { CHEERY_SITE_NAME, SiteHeaderBrand } from '@/shared/components/site-header-brand'
 import { companyDocumentationUrl, presentationItemVisible } from '@/shared/lib/presentation-content'
 import { withBasePath } from '@/shared/lib/base-path'
 
@@ -35,7 +35,7 @@ function PreviewPage({ settings }: { settings: SitePresentationSettings }) {
     }
   }
   return <div data-homepage-preview lang={i18n.resolvedLanguage} className="overflow-hidden rounded-lg border bg-background text-foreground">
-    <div className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground"><span aria-hidden className="flex gap-1"><i className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /><i className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /><i className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /></span><img alt="" className="ml-2 h-3.5 w-3.5 object-contain" src={presentationAssetUrl(settings.faviconUrl) ?? withBasePath('/favicon.svg')} /><span>{settings.siteName || 'SkillHub'} · {t('nav.landing')}</span></div>
+    <div className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground"><span aria-hidden className="flex gap-1"><i className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /><i className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /><i className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" /></span><img alt="" className="ml-2 h-3.5 w-3.5 object-contain" src={presentationAssetUrl(settings.faviconUrl) ?? withBasePath('/favicon.svg')} /><span>{settings.siteName?.trim() || CHEERY_SITE_NAME} · {t('nav.landing')}</span></div>
     <div aria-label={t('sitePresentation.previewReadOnly')} onClickCapture={preventNavigation} onAuxClickCapture={preventNavigation} onKeyDownCapture={preventActivation} onSubmitCapture={event => event.preventDefault()} className="[&_.scroll-fade-up]:!translate-y-0 [&_.scroll-fade-up]:!opacity-100 [&_.animate-fade-up]:animate-none [&_.animate-pulse]:animate-none">
       <header className="flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-8"><div className="flex min-w-0 items-center gap-2 font-semibold"><SiteHeaderBrand settings={settings} compact /></div><div className="flex gap-4 text-xs text-muted-foreground"><span>{t('nav.landing')}</span><span>{t('nav.marketplace')}</span></div></header>
       <LandingPage />

@@ -124,9 +124,9 @@ The homepage keeps its existing layout. The settings page provides three groups;
 
 | Settings | Purpose |
 | --- | --- |
-| Site information | Site name, logo, favicon, documentation link and source repository link |
+| Site information | Site name, logo, favicon, and documentation link |
 | Homepage introduction | Content language, homepage title and introduction |
-| Homepage content | Show or hide the hero, platform picks, capabilities, access methods, popular skills, latest skills, enterprise, closing call to action and footer |
+| Homepage content | Show or hide the hero, platform picks, capabilities, access methods, popular skills, latest skills, enterprise and footer |
 
 Card text, button labels and layout retain their existing values rather than exposing individual editors. Homepage switches do not affect the independent `/skills` marketplace or user permissions. Hidden popular/latest sections do not request their homepage lists. The platform-picks switch only controls its homepage region; hiding it does not delete or unpublish curated skills or topics, and showing it restores the same content. Older saved settings without this switch default to visible.
 
@@ -140,7 +140,7 @@ Site and homepage settings use two views: identity and homepage content. Open th
 
 **Reset these settings** resets only the options exposed on this page, and takes effect after Save. Other historical customizations are preserved. Failed saves retain input, and navigation warns about unsaved edits. On a version conflict, reload the latest settings before reapplying your changes.
 
-Documentation and repository links accept HTTP/HTTPS or a single-slash root-relative path, resolved under the deployment prefix. Presentation settings do not change CLI commands, package names, API addresses or personal theme/language preferences.
+The documentation link accepts HTTP/HTTPS or a single-slash root-relative path, resolved under the deployment prefix. Presentation settings do not change CLI commands, package names, API addresses or personal theme/language preferences.
 
 ### Upgrades, backups and troubleshooting
 
