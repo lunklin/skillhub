@@ -6,6 +6,7 @@ import { buildApiUrl, fetchJson, fetchText, WEB_API_PREFIX } from '@/api/client'
 import type { SkillFile, SkillVersionDetail } from '@/api/types'
 import { APP_SHELL_PAGE_CLASS_NAME } from '@/app/page-shell-style'
 import { useAuth } from '@/features/auth/use-auth'
+import { isSafeAuthReturnTo } from '@/shared/lib/auth-route'
 import { buttonVariants } from '@/shared/ui/button'
 import { FilePreviewDialog } from './file-preview-dialog'
 import { FileTree } from './file-tree'
@@ -24,6 +25,10 @@ export function PinnedSkillVersionView({ namespace, slug, version, skillVersionI
   const { t } = useTranslation()
   const { user, isLoading: sessionLoading } = useAuth()
   const [node, setNode] = useState<FileTreeNode | null>(null)
+  const backTo = isSafeAuthReturnTo(returnTo)
+    && (returnTo.startsWith('/suite/') || returnTo.startsWith('/dashboard/suites/'))
+    ? returnTo
+    : '/search'
   const cleanNamespace = namespace.startsWith('@') ? namespace.slice(1) : namespace
   const base = `${WEB_API_PREFIX}/skills/${encodeURIComponent(cleanNamespace)}/${encodeURIComponent(slug)}/versions/${encodeURIComponent(version ?? '')}`
   const pin = `skillVersionId=${skillVersionId}`
@@ -67,7 +72,7 @@ export function PinnedSkillVersionView({ namespace, slug, version, skillVersionI
 
   return (
     <div className={`${APP_SHELL_PAGE_CLASS_NAME} space-y-5`}>
-      <Link className={buttonVariants({ variant: 'ghost' })} to={returnTo?.startsWith('/suite/') ? returnTo : '/search'}>
+      <Link className={buttonVariants({ variant: 'ghost' })} to={backTo}>
         {t('skillDetail.back')}
       </Link>
       <header className="space-y-2">
