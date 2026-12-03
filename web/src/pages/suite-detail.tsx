@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { MarkdownRenderer } from '@/features/skill/markdown-renderer'
 import { getBaseUrl, isPortableSkillVersion } from '@/features/skill/install-command'
 import { SuiteMemberTable } from '@/features/suite/suite-member-table'
+import { buildSuiteReturnTo } from '@/features/suite/suite-navigation'
 import { SuiteVersionLedger } from '@/features/suite/suite-version-ledger'
 import { withoutDuplicateSuiteTitle } from '@/features/suite/suite-overview'
 import { suiteStatusLabel, suiteVisibilityLabel } from '@/features/suite/suite-labels'
@@ -35,8 +36,7 @@ export function SuiteDetailPage() {
     return <div className={APP_SHELL_PAGE_CLASS_NAME}><p className="text-destructive">{t('suite.notFound')}</p></div>
   }
 
-  const suitePath = `/suite/${encodeURIComponent(namespace)}/${encodeURIComponent(slug)}`
-  const returnTo = `${suitePath}?version=${encodeURIComponent(suite.version)}`
+  const returnTo = buildSuiteReturnTo(namespace, slug, suite.version)
   const entryMember = suite.members.find(member => member.entry)
   const command = suite.available && isPortableSkillVersion(suite.version)
     ? `skillhub suite install @${suite.namespace}/${suite.slug} --version ${suite.version} --registry ${registryUrl}`
@@ -223,7 +223,11 @@ export function SuiteDetailPage() {
               versions={versions}
               currentSuite={suite}
               returnTo={returnTo}
-              onSelectVersion={(version) => navigate({ to: suitePath, search: { version } })}
+              onSelectVersion={(version) => navigate({
+                to: '/suite/$namespace/$slug',
+                params: { namespace, slug },
+                search: { version },
+              })}
             />
           ) : <p className="text-sm text-muted-foreground">{t('suite.noVersions')}</p>}
         </TabsContent>

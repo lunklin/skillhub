@@ -23,7 +23,8 @@ vi.mock('@/shared/lib/toast', () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }))
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async importOriginal => ({
+  ...await importOriginal<typeof import('@tanstack/react-router')>(),
   useNavigate: () => mocks.navigate,
   useParams: () => ({ namespace: 'global', slug: 'care-workflow' }),
   useSearch: () => ({ version: '1.0.0' }),
