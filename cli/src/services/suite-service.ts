@@ -51,6 +51,7 @@ export interface SuiteCheckResult {
   current: boolean
   installedVersionAvailable: boolean
   blockingReasons: string[]
+  memberChanges: SuiteUpgradePlan['changes']
   members: Array<{
     namespace: string
     slug: string
@@ -83,6 +84,7 @@ export interface SuiteUpgradePlan {
     action: 'add' | 'remove' | 'change'
     fromVersion?: string
     toVersion?: string
+    fingerprintChanged?: boolean
   }>
 }
 
@@ -351,6 +353,11 @@ export async function checkSuite(options: {
   } catch (error) {
     if (!(error instanceof CliError) || error.details.status !== 404) throw error
   }
+  const installedChanges = compareSuiteMembers(suite, installedRemote)
+  const latestChanges = latestRemote ? compareSuiteMembers(suite, latestRemote) : []
+  const memberChanges = installedChanges.length && latestRemote?.version === suite.version
+    ? installedChanges
+    : latestRemote ? latestChanges : installedChanges
   const members: SuiteCheckResult['members'] = []
   for (const member of suite.members) {
     for (const installDir of member.installDirs) {
@@ -374,8 +381,12 @@ export async function checkSuite(options: {
     ...(latestRemote ? { remoteVersion: latestRemote.version } : {}),
     current: latestRemote?.version === suite.version
       && installedRemote.available
+      && latestRemote.available
+      && installedChanges.length === 0
+      && latestChanges.length === 0
       && members.every(member => member.status === 'ok'),
     installedVersionAvailable: installedRemote.available,
+    memberChanges,
     blockingReasons: installedRemote.members
       .flatMap(member => member.blockingReason ? [member.blockingReason] : []),
     members
@@ -517,6 +528,13 @@ export async function planSuiteUpgrade(options: {
     })
   }
 
+  return {
+    current, remote, targets: installedSuiteTargets(inventory, current),
+    changes: compareSuiteMembers(current, remote)
+  }
+}
+
+function compareSuiteMembers(current: InventorySuite, remote: SuiteDetail): SuiteUpgradePlan['changes'] {
   const currentMembers = new Map(current.members.map(member => [`${member.namespace}\u0000${member.slug}`, member]))
   const remoteMembers = new Map(remote.members.map(member => [`${member.namespace}\u0000${member.slug}`, member]))
   const changes: SuiteUpgradePlan['changes'] = []
@@ -529,7 +547,8 @@ export async function planSuiteUpgrade(options: {
         coordinate: `@${member.namespace}/${member.slug}`,
         action: 'change',
         fromVersion: existing.version,
-        toVersion: member.version
+        toVersion: member.version,
+        ...(existing.fingerprint !== member.fingerprint ? { fingerprintChanged: true } : {})
       })
     }
   }
@@ -538,7 +557,7 @@ export async function planSuiteUpgrade(options: {
       changes.push({ coordinate: `@${member.namespace}/${member.slug}`, action: 'remove', fromVersion: member.version })
     }
   }
-  return { current, remote, targets: installedSuiteTargets(inventory, current), changes }
+  return changes
 }
 
 export async function upgradeSuite(options: {
@@ -663,16 +682,20 @@ async function preflightExistingTargets(
           next: 'pass --force only if replacing these local changes is intended'
         })
       }
-      if (owner && ownerTarget && ownerTarget!.version !== member.version && targetInstalledBy(owner, ownerTarget).some(source =>
+      if (!owner || !ownerTarget
+        || (ownerTarget.version === member.version && ownerTarget.fingerprint === member.fingerprint)) {
+        continue
+      }
+      if (targetInstalledBy(owner, ownerTarget).some(source =>
         source.startsWith('suite:') && !source.startsWith(currentSuitePrefix))) {
-        throw new CliError(`shared Suite member @${member.namespace}/${member.slug} cannot change version in place`, EXIT.validation, {
+        throw new CliError(`shared Suite member @${member.namespace}/${member.slug} cannot change version or fingerprint in place`, EXIT.validation, {
           path: installDir,
           next: 'install the Suite into another target or upgrade the sharing Suite first'
         })
       }
-      if (owner && ownerTarget!.version !== member.version && !allowVersionReplacement) {
-        throw new CliError(`different Skill version already installed at ${installDir}`, EXIT.validation, {
-          currentVersion: ownerTarget!.version,
+      if (!allowVersionReplacement) {
+        throw new CliError(`different Skill version or fingerprint already installed at ${installDir}`, EXIT.validation, {
+          currentVersion: ownerTarget.version,
           requestedVersion: member.version,
           next: 'pass --force only if replacing this same Skill is intended'
         })

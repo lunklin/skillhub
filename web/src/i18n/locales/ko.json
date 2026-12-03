@@ -3854,7 +3854,8 @@
       "SKILL_HIDDEN": "스킬 숨김",
       "SKILL_ARCHIVED": "스킬을 보관했습니다",
       "VERSION_UNAVAILABLE": "버전 사용 불가",
-      "VISIBILITY_INCOMPATIBLE": "공개 범위 호환 불가"
+      "VISIBILITY_INCOMPATIBLE": "공개 범위 호환 불가",
+      "VIEWER_RESTRICTED": "현재 계정에서 접근할 수 없음"
     }
   },
   "skillAvatar": {

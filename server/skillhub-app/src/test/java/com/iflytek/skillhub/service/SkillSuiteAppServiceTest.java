@@ -138,6 +138,9 @@ class SkillSuiteAppServiceTest {
                 .containsExactly("first", "second");
         assertThat(result.members()).extracting(member -> member.entry())
                 .containsExactly(true, false);
+        assertThat(result.members()).extracting(member -> member.downloadUrl())
+                .containsExactly("/api/v1/skills/global/first/versions/1.0.0/download?skillVersionId=101",
+                        "/api/v1/skills/global/second/versions/2.0.0/download?skillVersionId=102");
         verify(installMetricsService).recordIssuedPlan(7L);
         verify(auditLogService, times(3)).record(
                 any(), any(), any(), any(), any(), any(), any(), any());

@@ -285,6 +285,12 @@ CLI SHALL 在修改目标目录前完成全部成员和全部 Agent 目标的解
 - **AND** 保留本地文件和现有 inventory
 - **AND** 只有用户显式传入 `--force` 时才允许覆盖本地修改
 
+#### Scenario: An installed Member is shared with another Suite
+- **WHEN** 安装或升级请求与另一套已安装 Suite 共用同一个本机 Member 目录
+- **AND** 目标版本或 fingerprint 与该目录登记的版本或 fingerprint 不一致
+- **THEN** CLI 拒绝原地替换，`--force` 也不能覆盖这类共享冲突
+- **AND** 原文件与 Suite 来源记录保持完整
+
 ### Requirement: Suite installation SHALL preserve Agent Skills compatibility
 
 CLI SHALL 将每个 Member 作为普通 Skill 安装到 Agent 已支持的 Skill 根目录。CLI SHALL NOT 为 Suite 创建同名 `SKILL.md` 或要求 Agent 理解 Suite 协议。
@@ -345,7 +351,7 @@ CLI SHALL 提供 Suite 状态检查和升级计划。升级 SHALL 解析目标 S
 - **THEN** `skillhub suite check` 报告最新且完整
 
 #### Scenario: Check a degraded local Suite
-- **WHEN** Member 缺失、本地修改、版本不符或远端已不可用
+- **WHEN** Member 缺失、本地修改、版本不符、远端快照成员或 fingerprint 变化，或远端已不可用
 - **THEN** `skillhub suite check` 按 Member 报告差异和阻塞原因
 
 #### Scenario: Upgrade to a new SuiteVersion
@@ -421,6 +427,7 @@ and delete a Suite when no review is pending. These actions SHALL NOT modify Mem
 - **AND** Web shows every ordered Member as a Skill card with its exact pinned version, Entry Skill marker, and current availability
 - **AND** an available Member exposes live display metadata and links to Skill detail only when the current viewer can read that Skill
 - **AND** a viewer-restricted or deleted Member remains a non-navigable snapshot without exposing live display metadata
+- **AND** a Member the current viewer cannot access makes the Suite unavailable to that viewer
 - **AND** Web does not display edit, version creation, governance, or deletion controls
 - **AND** Server authorization remains the enforcement boundary
 
@@ -500,7 +507,8 @@ REJECTED SuiteVersion MAY 由有权限的管理者退回 DRAFT、修改并重新
 
 #### Scenario: Download an exact Member from the issued plan
 - **WHEN** CLI 使用安装计划中的下载地址请求某个精确 Member SkillVersion
-- **THEN** 现有 Skill 下载接口按原有口径记录一次该 Member 的下载
+- **THEN** 既有 Skill 下载接口根据版本 ID 取档，校验坐标和版本，并重新检查当前权限及发布状态
+- **AND** 成功下载按原有口径记录一次该 Member 的下载
 - **AND** 同一 Member 不因此前签发安装计划而重复计数
 
 #### Scenario: Suite plan preflight fails

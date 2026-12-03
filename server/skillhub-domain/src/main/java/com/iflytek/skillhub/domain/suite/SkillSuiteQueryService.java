@@ -103,11 +103,16 @@ public class SkillSuiteQueryService {
                 memberRepository.findBySuiteVersionIdOrderByPosition(version.getId());
         List<SkillSuiteMemberState> states = stateResolver.resolveForViewer(
                 snapshots, userId, namespaceRoles, platformRoles);
+        var eligibility = new SkillSuiteMemberEligibilityPolicy();
         List<MemberDetail> memberDetails = new ArrayList<>(snapshots.size());
         for (int index = 0; index < snapshots.size(); index++) {
-            SkillSuiteMemberAvailability availability = new SkillSuiteMemberEligibilityPolicy().evaluate(
-                    suite.getNamespaceId(), version.getVisibility(), states.get(index));
-            memberDetails.add(new MemberDetail(snapshots.get(index), states.get(index), availability));
+            SkillSuiteMemberState state = states.get(index);
+            SkillSuiteMemberAvailability availability = eligibility.evaluate(
+                    suite.getNamespaceId(), version.getVisibility(), state);
+            if (availability.available() && !state.viewerCanRead()) {
+                availability = SkillSuiteMemberAvailability.blocked(SkillSuiteMemberBlockingReason.VIEWER_RESTRICTED);
+            }
+            memberDetails.add(new MemberDetail(snapshots.get(index), state, availability));
         }
         boolean available = version.getStatus() == SkillSuiteVersionStatus.PUBLISHED
                 && suite.getStatus() == SkillSuiteStatus.ACTIVE

@@ -100,6 +100,7 @@ export async function suiteCommand(
       ...(!result.installedVersionAvailable
         ? [`Installed version unavailable: ${result.blockingReasons.join(', ') || 'unknown reason'}`]
         : []),
+      ...result.memberChanges.map(renderChange),
       ...result.members.map(member => `${member.status.padEnd(8)} @${member.namespace}/${member.slug}@${member.version} ${member.dir}`)
     ].join('\n')
   }
@@ -151,5 +152,6 @@ function renderChange(change: Awaited<ReturnType<typeof planSuiteUpgrade>>['chan
     : change.action === 'remove'
       ? ` ${change.fromVersion} -> removed`
       : ` ${change.fromVersion} -> ${change.toVersion}`
-  return `${change.action.padEnd(7)} ${change.coordinate}${versions}`
+  const fingerprint = change.fingerprintChanged ? ' (fingerprint changed)' : ''
+  return `${change.action.padEnd(7)} ${change.coordinate}${versions}${fingerprint}`
 }

@@ -475,12 +475,17 @@ public class SkillController extends BaseApiController {
             @PathVariable String namespace,
             @PathVariable String slug,
             @PathVariable String version,
+            @RequestParam(required = false) Long skillVersionId,
+            @AuthenticationPrincipal PlatformPrincipal principal,
             HttpServletRequest request,
             @RequestAttribute(value = "userId", required = false) String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
-        SkillDownloadService.DownloadResult result = skillDownloadService.downloadVersion(
-                namespace, slug, version, userId, userNsRoles != null ? userNsRoles : Map.of());
+        Map<Long, NamespaceRole> roles = userNsRoles != null ? userNsRoles : Map.of();
+        SkillDownloadService.DownloadResult result = skillVersionId == null
+                ? skillDownloadService.downloadVersion(namespace, slug, version, userId, roles)
+                : skillDownloadService.downloadPinnedVersion(namespace, slug, version, skillVersionId, userId, roles,
+                        principal != null ? principal.platformRoles() : Set.of());
 
         return buildDownloadResponse(request, result);
     }

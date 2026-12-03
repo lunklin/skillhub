@@ -23321,7 +23321,9 @@ export interface operations {
     };
     downloadVersion: {
         parameters: {
-            query?: never;
+            query?: {
+                skillVersionId?: number;
+            };
             header?: never;
             path: {
                 namespace: string;
@@ -23353,7 +23355,9 @@ export interface operations {
     };
     downloadVersion_1: {
         parameters: {
-            query?: never;
+            query?: {
+                skillVersionId?: number;
+            };
             header?: never;
             path: {
                 namespace: string;

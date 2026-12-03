@@ -7,6 +7,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.skill.*;
 import com.iflytek.skillhub.storage.ObjectMetadata;
 import com.iflytek.skillhub.storage.ObjectStorageService;
@@ -27,6 +28,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -73,6 +75,41 @@ class SkillDownloadServiceTest {
                 eventPublisher,
                 skillSlugResolutionService
         );
+    }
+
+    @Test
+    void pinnedDownloadKeepsVersionIdentityAndRechecksVisibilityBeforeCounting() throws Exception {
+        Namespace namespace = new Namespace("team", "Team", "namespace-owner");
+        setId(namespace, 1L);
+        Skill skill = new Skill(1L, "shared", "member-owner", SkillVisibility.PRIVATE);
+        setId(skill, 25L);
+        SkillVersion version = new SkillVersion(25L, "1.0.0", "member-owner");
+        setId(version, 42L);
+        version.setStatus(SkillVersionStatus.PUBLISHED);
+        version.setDownloadReady(true);
+        skill.setLatestVersionId(42L);
+
+        when(namespaceRepository.findBySlug("team")).thenReturn(Optional.of(namespace));
+        when(skillVersionRepository.findById(42L)).thenReturn(Optional.of(version));
+        when(skillRepository.findById(25L)).thenReturn(Optional.of(skill));
+        Map<Long, NamespaceRole> roles = Map.of(1L, NamespaceRole.MEMBER);
+        when(visibilityChecker.canAccess(skill, "viewer", roles, Set.of())).thenReturn(true, false);
+        String packageKey = "packages/25/42/bundle.zip";
+        when(objectStorageService.exists(packageKey)).thenReturn(true);
+        when(objectStorageService.getMetadata(packageKey)).thenReturn(new ObjectMetadata(3L, "application/zip", Instant.now()));
+        when(objectStorageService.getObject(packageKey)).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3}));
+
+        var result = service.downloadPinnedVersion("team", "shared", "1.0.0", 42L, "viewer", roles, Set.of());
+        try (InputStream stream = result.openContent()) {
+            assertArrayEquals(new byte[]{1, 2, 3}, stream.readAllBytes());
+        }
+        assertThrows(DomainNotFoundException.class, () ->
+                service.downloadPinnedVersion("team", "shared", "1.0.0", 42L, "viewer", roles, Set.of()));
+        assertThrows(DomainNotFoundException.class, () ->
+                service.downloadPinnedVersion("team", "different", "1.0.0", 42L, "viewer", roles, Set.of()));
+        verify(skillRepository, never()).findByNamespaceIdAndSlug(anyLong(), anyString());
+        verify(skillVersionStatsRepository).incrementDownloadCount(42L, 25L);
+        verify(eventPublisher).publishEvent(any(SkillDownloadedEvent.class));
     }
 
     @Test

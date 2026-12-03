@@ -3864,7 +3864,8 @@
       "SKILL_HIDDEN": "技能已隐藏",
       "SKILL_ARCHIVED": "技能已归档",
       "VERSION_UNAVAILABLE": "版本不可用",
-      "VISIBILITY_INCOMPATIBLE": "可见性不兼容"
+      "VISIBILITY_INCOMPATIBLE": "可见性不兼容",
+      "VIEWER_RESTRICTED": "当前账号无权访问"
     }
   },
   "skillAvatar": {
