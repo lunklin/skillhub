@@ -431,6 +431,16 @@ and delete a Suite when no review is pending. These actions SHALL NOT modify Mem
 - **AND** Web does not display edit, version creation, governance, or deletion controls
 - **AND** Server authorization remains the enforcement boundary
 
+#### Scenario: Viewer opens a fixed Member or Entry Skill version
+- **WHEN** an authorized viewer follows a fixed Member or Entry Skill link
+- **THEN** the read-only Skill view uses the pinned version ID for version details, file listing, file contents, and package download
+- **AND** the server matches the version ID against the requested coordinate and rechecks the current reader and publication state for every request
+
+#### Scenario: An external Member namespace is archived
+- **WHEN** a public Suite references a Member in a different namespace that has been archived
+- **THEN** readers without membership in that namespace see its historical coordinate and an unavailable state without its live display name, summary, or Skill link
+- **AND** the Member is unavailable for a new install plan
+
 ### Requirement: Suite operations SHALL be authorized and audited
 
 Suite 创建、编辑、提交、审核、发布、下架、隐藏、恢复、归档和删除 SHALL 使用现有 Namespace 与平台角色原则，并 SHALL 产生包含 Suite 类型、Suite ID、SuiteVersion ID、操作者和变更摘要的审计记录。

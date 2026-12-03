@@ -8,7 +8,6 @@ import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
-import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.skill.*;
 import com.iflytek.skillhub.storage.ObjectStorageService;
 import com.iflytek.skillhub.storage.ObjectMetadata;
@@ -47,6 +46,7 @@ public class SkillDownloadService {
     private final SkillTagRepository skillTagRepository;
     private final ObjectStorageService objectStorageService;
     private final VisibilityChecker visibilityChecker;
+    private final PinnedSkillVersionResolver pinnedVersions;
     private final ApplicationEventPublisher eventPublisher;
     private final SkillSlugResolutionService skillSlugResolutionService;
 
@@ -69,6 +69,8 @@ public class SkillDownloadService {
         this.skillTagRepository = skillTagRepository;
         this.objectStorageService = objectStorageService;
         this.visibilityChecker = visibilityChecker;
+        this.pinnedVersions = new PinnedSkillVersionResolver(
+                namespaceRepository, skillRepository, skillVersionRepository, visibilityChecker);
         this.eventPublisher = eventPublisher;
         this.skillSlugResolutionService = skillSlugResolutionService;
     }
@@ -139,21 +141,9 @@ public class SkillDownloadService {
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
-        Namespace namespace = findNamespace(namespaceSlug);
-        SkillVersion version = skillVersionRepository.findById(skillVersionId)
-                .filter(candidate -> versionStr.equals(candidate.getVersion()))
-                .orElseThrow(() -> new DomainNotFoundException("error.skill.version.notFound", versionStr));
-        Skill skill = skillRepository.findById(version.getSkillId())
-                .filter(candidate -> namespace.getId().equals(candidate.getNamespaceId()))
-                .filter(candidate -> skillSlug.equals(candidate.getSlug()))
-                .filter(candidate -> visibilityChecker.canAccess(candidate, currentUserId, userNsRoles, platformRoles))
-                .orElseThrow(() -> new DomainNotFoundException("error.skill.version.notFound", versionStr));
-
-        if (namespace.getStatus() != NamespaceStatus.ACTIVE || skill.isHidden()
-                || !SkillInstallability.isInstallableVersion(version)) {
-            throw new DomainBadRequestException("error.skill.version.notDownloadable", versionStr);
-        }
-        return downloadVersion(skill, version, currentUserId, userNsRoles);
+        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, versionStr, skillVersionId,
+                currentUserId, userNsRoles, platformRoles);
+        return downloadVersion(target.skill(), target.version(), currentUserId, userNsRoles);
     }
 
     /**

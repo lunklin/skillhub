@@ -185,7 +185,7 @@ export function SuiteDetailPage() {
                     <Button data-analytics-id="skill.version.open" size="sm" variant="soft" className="mt-3" onClick={() => navigate({
                       to: '/space/$namespace/$slug',
                       params: { namespace: entryMember.namespace, slug: entryMember.slug },
-                      search: { returnTo, version: entryMember.version },
+                      search: { returnTo, version: entryMember.version, skillVersionId: entryMember.skillVersionId ?? undefined },
                     })}>
                       {t('suite.viewPinnedVersion')}
                     </Button>

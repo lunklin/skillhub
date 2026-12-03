@@ -23221,7 +23221,9 @@ export interface operations {
     };
     listFiles: {
         parameters: {
-            query?: never;
+            query?: {
+                skillVersionId?: number;
+            };
             header?: never;
             path: {
                 namespace: string;
@@ -23245,7 +23247,9 @@ export interface operations {
     };
     listFiles_1: {
         parameters: {
-            query?: never;
+            query?: {
+                skillVersionId?: number;
+            };
             header?: never;
             path: {
                 namespace: string;
@@ -23271,6 +23275,7 @@ export interface operations {
         parameters: {
             query: {
                 path: string;
+                skillVersionId?: number;
             };
             header?: never;
             path: {
@@ -23297,6 +23302,7 @@ export interface operations {
         parameters: {
             query: {
                 path: string;
+                skillVersionId?: number;
             };
             header?: never;
             path: {
@@ -23389,7 +23395,9 @@ export interface operations {
     };
     getVersionDetail: {
         parameters: {
-            query?: never;
+            query?: {
+                skillVersionId?: number;
+            };
             header?: never;
             path: {
                 namespace: string;
@@ -23437,7 +23445,9 @@ export interface operations {
     };
     getVersionDetail_1: {
         parameters: {
-            query?: never;
+            query?: {
+                skillVersionId?: number;
+            };
             header?: never;
             path: {
                 namespace: string;

@@ -30,11 +30,11 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, params, search, ...props }: {
     children: ReactNode
     params: { namespace: string; slug: string }
-    search?: { returnTo?: string; version?: string }
+    search?: { returnTo?: string; version?: string; skillVersionId?: number }
     className?: string
   }) => (
     <a
-      href={`/space/${params.namespace}/${params.slug}?version=${encodeURIComponent(search?.version ?? '')}&returnTo=${encodeURIComponent(search?.returnTo ?? '')}`}
+      href={`/space/${params.namespace}/${params.slug}?version=${encodeURIComponent(search?.version ?? '')}&returnTo=${encodeURIComponent(search?.returnTo ?? '')}&skillVersionId=${search?.skillVersionId ?? ''}`}
       className={props.className}
     >
       {children}
@@ -160,7 +160,7 @@ describe('SuiteDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'suite.viewPinnedVersion' }))
     expect(mocks.navigate).toHaveBeenCalledWith(expect.objectContaining({
       to: '/space/$namespace/$slug',
-      search: expect.objectContaining({ version: '1.0.0' }),
+      search: expect.objectContaining({ version: '1.0.0', skillVersionId: 110 }),
     }))
   })
 
@@ -172,7 +172,11 @@ describe('SuiteDetailPage', () => {
 
     const pinnedLinks = screen.getAllByRole('link').filter(link => link.getAttribute('href')?.includes('medical-records'))
     expect(pinnedLinks.length).toBeGreaterThan(0)
-    expect(pinnedLinks.every(link => link.getAttribute('href')?.includes('version=1.0.0'))).toBe(true)
+    for (const link of pinnedLinks) {
+      const params = new URL(link.getAttribute('href')!, 'http://localhost').searchParams
+      expect(params.get('version')).toBe('1.0.0')
+      expect(params.get('skillVersionId')).toBe('110')
+    }
     expect(screen.getAllByText('@global/deleted-helper').every(label => label.closest('a') === null)).toBe(true)
     expect(screen.getByText('suite.blockingReasons.DELETED')).not.toBeNull()
   })

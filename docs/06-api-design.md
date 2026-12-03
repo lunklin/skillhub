@@ -138,6 +138,8 @@ Public API 的可见性规则：
 实现与边界测试：[SkillWebUrls](../server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillWebUrls.java)、
 [SkillWebUrlsTest](../server/skillhub-app/src/test/java/com/iflytek/skillhub/service/SkillWebUrlsTest.java)。
 
+Suite 的唯读固定版本页面通过可选查询参数 `skillVersionId` 读取详情、文件清单和单个文件。这三个 GET 和包下载均按 ID 选定版本，核对命名空间、slug 和版本号，并在每次请求时重新检查成员可见性与发布状态。Web 同名线路支持同一参数。省略参数时沿用普通 Skill 的坐标解析规则。
+
 `GET /api/v1/skills/{namespace}/{slug}/versions/{version}` 的 `data` 字段除版本基础信息外，还必须包含：
 
 - `parsedMetadataJson`：`SKILL.md` frontmatter 的完整 JSON 序列化结果
