@@ -60,7 +60,7 @@ vi.mock('@/shared/hooks/use-skill-queries', () => ({
   useSkillFile: (...args: unknown[]) => mocks.entryGuideCalls(...args),
 }))
 
-function suite(): SkillSuite {
+function suite(available = false): SkillSuite {
   return {
     id: 1,
     versionId: 10,
@@ -79,7 +79,7 @@ function suite(): SkillSuite {
     suiteStatus: 'ACTIVE',
     hidden: false,
     allowedActions: [],
-    available: false,
+    available,
     members: [
       {
         skillId: 11,
@@ -220,8 +220,15 @@ describe('SuiteDetailPage', () => {
     expect(screen.getAllByText('@global/medical-records').length).toBeGreaterThan(0)
   })
 
+  it('hides installation actions when the current reader cannot install the Suite', () => {
+    mocks.detail = { data: suite(), isLoading: false, error: null }
+    render(<SuiteDetailPage />)
+    expect(screen.queryByRole('button', { name: 'suite.installSuite' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'suite.copyInstallCommand' })).toBeNull()
+  })
+
   it('shows installation actions only for a shell-safe version', () => {
-    const safeSuite = suite()
+    const safeSuite = suite(true)
     mocks.detail = { data: safeSuite, isLoading: false, error: null }
     const { rerender } = render(<SuiteDetailPage />)
     expect(screen.getByRole('button', { name: 'suite.installSuite' })).not.toBeNull()
@@ -235,7 +242,7 @@ describe('SuiteDetailPage', () => {
   })
 
   it.each(['suite.installSuite', 'suite.copyInstallCommand'])('copies the exact install command over HTTP via %s', async (button) => {
-    mocks.detail = { data: suite(), isLoading: false, error: null }
+    mocks.detail = { data: suite(true), isLoading: false, error: null }
     vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: undefined } }))
     const execCommand = vi.fn(() => {
       const selected = document.querySelector('textarea')
@@ -257,7 +264,7 @@ describe('SuiteDetailPage', () => {
   })
 
   it('copies with the secure clipboard API when available', async () => {
-    mocks.detail = { data: suite(), isLoading: false, error: null }
+    mocks.detail = { data: suite(true), isLoading: false, error: null }
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { writeText } } }))
 
@@ -271,7 +278,7 @@ describe('SuiteDetailPage', () => {
   })
 
   it.each(['http', 'secure'])('shows a failure instead of success when the %s clipboard refuses copying', async (context) => {
-    mocks.detail = { data: suite(), isLoading: false, error: null }
+    mocks.detail = { data: suite(true), isLoading: false, error: null }
     vi.stubGlobal('navigator', Object.create(navigator, {
       clipboard: { value: context === 'http' ? undefined : { writeText: vi.fn().mockRejectedValue(new Error('Copy denied')) } },
     }))

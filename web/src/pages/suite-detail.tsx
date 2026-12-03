@@ -38,7 +38,7 @@ export function SuiteDetailPage() {
   const suitePath = `/suite/${encodeURIComponent(namespace)}/${encodeURIComponent(slug)}`
   const returnTo = `${suitePath}?version=${encodeURIComponent(suite.version)}`
   const entryMember = suite.members.find(member => member.entry)
-  const command = isPortableSkillVersion(suite.version)
+  const command = suite.available && isPortableSkillVersion(suite.version)
     ? `skillhub suite install @${suite.namespace}/${suite.slug} --version ${suite.version} --registry ${registryUrl}`
     : ''
 
