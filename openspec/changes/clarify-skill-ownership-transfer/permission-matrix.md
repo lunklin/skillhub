@@ -36,4 +36,4 @@ Session 走 `/api/web`。PAT 走 `/api/v1`，具 `skill:read`、`skill:submit`�
 - 用同一位所有者的 `skill:read` PAT 執行 `skillhub install <namespace>/<slug> --version 1.0.0 --dir <temp-dir>`，比對實際檔案，再嘗試安裝同空間另一所有者的固定版。
 - 使用候選的 PostgreSQL 定向測試補驗 Token scope、可見性、收藏、Suite、推廣與審核。既有 [審核工作台驗收](../unify-review-workbench/acceptance.md) 保留其他交付範圍與人工驗收項目。
 
-候選定向測試通過後端 552 項、Web 189 項、CLI 55 項。另通過三項 Chromium 和一項實際 CLI 安裝案例。完整跨瀏覽器與正式環境部署驗收留在發布階段。
+候選定向測試通過後端 552 項、Web 189 項、CLI 55 項。另通過三項 Chromium 和一項實際 CLI 安裝案例。PR #30 的驗收已隨 `07d5f6ca` 在 Mac mini 部署結案，完整跨瀏覽器驗收由各變更的人工驗收項目追蹤。[正式部署與結案](deployment.md)

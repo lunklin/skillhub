@@ -15,6 +15,8 @@
 
 本次候選通過九種 Session／PAT multipart。審核詳情讀回本次有效值、繼承來源與發布前的公開隔離。比對核准版的原始 ZIP 檔案，撤下後讀回原摘要及固定版。Chromium 另實跑「恢復包內概述」並核對後端保存的摘要覆寫及概述預設。
 
+2026-12-03（UTC+8）完成 PR #30 的單欄繼承及權限補驗交付。合併版 `07d5f6ca` 的 Server 與 Web 已在 Mac mini 部署並通過健康檢查。正式映像亦在隔離環境重驗上述九種提交及 Chromium 表單操作。[正式部署與結案](../clarify-skill-ownership-transfer/deployment.md)
+
 ## 重驗入口
 
 - `SkillVisibilityPostgresTest`、`SkillOwnerAccessPolicyTest`、`TokenCapabilityFlowIntegrationTest` 和 `JpaReviewQueueQueryRepositoryTest`。
