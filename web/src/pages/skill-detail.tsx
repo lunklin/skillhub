@@ -180,15 +180,19 @@ export function SkillDetailPage() {
   const qns = detailQueriesEnabled ? namespace : ''
   const qslug = detailQueriesEnabled ? slug : ''
   const { data: skill, isLoading: isLoadingSkill, isFetching: isFetchingSkill, error: skillError } = useSkillDetail(qns, qslug, detailQueriesEnabled)
+  const canManageLifecycle = Boolean(skill?.canManageLifecycle)
+  const canSubmitPromotion = Boolean(skill?.canSubmitPromotion || isPromotionAdmin)
+  const canRequestRevocation = canManageLifecycle || canSubmitPromotion
+  const canConfirmRevocation = revocationMode === 'direct' ? isPromotionAdmin : canRequestRevocation
   const skillReady = detailQueriesEnabled && Boolean(skill) && !isLoadingSkill && !isFetchingSkill && !skillError
   const { data: versions } = useSkillVersions(qns, qslug, skillReady)
   const { data: promotionState, isLoading: isLoadingPromotionState, error: promotionStateError } = usePromotionSourceState(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && namespace !== 'global' && canRequestRevocation,
   )
   const { data: revocationHistory, isLoading: isLoadingRevocationHistory, error: revocationHistoryError } = usePromotionRevocationHistory(
     skill?.id ?? 0,
-    skillReady && Boolean(user) && namespace !== 'global' && Boolean(skill?.canManageLifecycle || skill?.canSubmitPromotion || isPromotionAdmin),
+    skillReady && Boolean(user) && namespace !== 'global' && canRequestRevocation,
   )
   const pendingRevocation = revocationHistory?.find((request) => request.status === 'PENDING')
   const headlineVersion = skill ? getHeadlineVersion(skill) : null
@@ -263,7 +267,6 @@ export function SkillDetailPage() {
   const hasPublishedPendingReview = Boolean(publishedVersion && hasPendingOwnerPreview)
   const canInteract = skill?.canInteract ?? true
   const canReport = skill?.canReport ?? true
-  const canManageLifecycle = Boolean(skill?.canManageLifecycle)
   const canHardDeleteSkill = Boolean(skill && user && ((!skill.ownerReadOnly && skill.ownerId === user.userId) || hasRole('SUPER_ADMIN')))
   const canManageLabels = Boolean(skill && user && (skill.canManageLifecycle || hasRole('SUPER_ADMIN')))
   const canManageSecurityScan = Boolean(skill && user && (
@@ -299,6 +302,16 @@ export function SkillDetailPage() {
       setDeleteSkillInput('')
     }
   }, [canHardDeleteSkill])
+
+  useEffect(() => {
+    if (!canSubmitPromotion) {
+      setPromotionConfirmOpen(false)
+    }
+    if (!canConfirmRevocation) {
+      setRevocationMode(null)
+      setRevocationReason('')
+    }
+  }, [canSubmitPromotion, canConfirmRevocation])
 
   useEffect(() => {
     // Recompute collapse rules whenever rendered documentation height changes so the page can keep
@@ -813,7 +826,7 @@ export function SkillDetailPage() {
   }
 
   const handleSubmitPromotion = async () => {
-    if (!skill || !promotionVersion || !promotionState || promotionState.pendingPromotionId) {
+    if (!canSubmitPromotion || !skill || !promotionVersion || !promotionState || promotionState.pendingPromotionId) {
       return
     }
     try {
@@ -848,7 +861,7 @@ export function SkillDetailPage() {
   }
 
   const handleSubmitRevocation = async () => {
-    if (!skill || !promotionState?.targetSkillId || !revocationMode) {
+    if (!canConfirmRevocation || !skill || !promotionState?.targetSkillId || !revocationMode) {
       return
     }
     try {
@@ -1623,7 +1636,7 @@ export function SkillDetailPage() {
           </Card>
         )}
 
-        {namespace !== 'global' && (skill.canManageLifecycle || skill.canSubmitPromotion || isPromotionAdmin)
+        {namespace !== 'global' && canRequestRevocation
           && (publishedVersions.length > 0 || Boolean(promotionState?.targetSkillId) || Boolean(revocationHistory?.length)) && (
           <Card className="p-5 space-y-3">
             <div className="flex items-center gap-2">
@@ -1657,7 +1670,7 @@ export function SkillDetailPage() {
                 {promotionState.pendingPromotionId ? (
                   <p className="text-sm text-muted-foreground">{t('skillDetail.promotionPending')}</p>
                 ) : promotionVersion ? (
-                  <Button data-analytics-id={promotionState.requestKind === 'UPDATE' ? 'skill.promotion.update.request' : 'skill.promotion.create.request'} variant="outline" onClick={() => setPromotionConfirmOpen(true)} disabled={!(skill.canSubmitPromotion || isPromotionAdmin) || Boolean(pendingRevocation) || submitPromotionMutation.isPending || !promotionVersion}>
+                  <Button data-analytics-id={promotionState.requestKind === 'UPDATE' ? 'skill.promotion.update.request' : 'skill.promotion.create.request'} variant="outline" onClick={() => setPromotionConfirmOpen(true)} disabled={!canSubmitPromotion || Boolean(pendingRevocation) || submitPromotionMutation.isPending || !promotionVersion}>
                     {submitPromotionMutation.isPending ? t('skillDetail.processing') : t(promotionState.requestKind === 'UPDATE' ? 'skillDetail.submitGlobalUpdate' : 'skillDetail.promoteToGlobal')}
                   </Button>
                 ) : null}
@@ -1760,7 +1773,7 @@ export function SkillDetailPage() {
       </Dialog>
 
       <ConfirmDialog confirmAnalyticsId={promotionState?.requestKind === 'UPDATE' ? 'skill.promotion.update.confirm' : 'skill.promotion.create.confirm'} cancelAnalyticsId={promotionState?.requestKind === 'UPDATE' ? 'skill.promotion.update.cancel' : 'skill.promotion.create.cancel'}
-        open={promotionConfirmOpen}
+        open={canSubmitPromotion && promotionConfirmOpen}
         onOpenChange={setPromotionConfirmOpen}
         title={t(promotionState?.requestKind === 'UPDATE' ? 'skillDetail.globalUpdateConfirmTitle' : 'skillDetail.promotionConfirmTitle')}
         description={promotionState?.requestKind === 'UPDATE'
@@ -1777,7 +1790,7 @@ export function SkillDetailPage() {
         onConfirm={handleSubmitPromotion}
       />
 
-      <Dialog open={revocationMode !== null} onOpenChange={(open) => { if (!open) setRevocationMode(null) }}>
+      <Dialog open={canConfirmRevocation && revocationMode !== null} onOpenChange={(open) => { if (!open) setRevocationMode(null) }}>
         <DialogContent closeAnalyticsId={revocationMode === 'direct' ? 'skill.revocation.direct.cancel' : 'skill.revocation.request.cancel'} aria-label={t('skillDetail.revocationConfirmTitle')}>
           <DialogHeader>
             <DialogTitle>{t('skillDetail.revocationConfirmTitle')}</DialogTitle>

@@ -479,6 +479,38 @@ describe('SkillDetailPage', () => {
     await waitFor(() => expect(submitRevocationMock).toHaveBeenCalledWith({ sourceSkillId: 1, reason: 'No longer safe' }))
   })
 
+  it.each([
+    ['skillDetail.submitGlobalUpdate', 'skillDetail.globalUpdateConfirmTitle'],
+    ['skillDetail.requestRevocation', 'skillDetail.revocationConfirmTitle'],
+  ])('closes %s when the owner loses permission', (action, title) => {
+    routeParams.namespace = 'team-ai'
+    const writable = createSkill({ namespace: 'team-ai', canSubmitPromotion: true })
+    useSkillDetailMock.mockReturnValue({ data: writable, isLoading: false, isFetching: false, error: null })
+    usePromotionSourceStateMock.mockReturnValue({
+      data: { requestKind: 'UPDATE', targetSkillId: 42, targetCurrentVersion: '1.3.0', pendingPromotionId: null },
+      isLoading: false,
+      error: null,
+    })
+    const view = render(<SkillDetailPage />)
+    fireEvent.click(screen.getByRole('button', { name: action }))
+    expect(screen.getByRole('dialog', { name: title })).toBeTruthy()
+
+    useSkillDetailMock.mockReturnValue({
+      data: { ...writable, ownerReadOnly: true, canManageLifecycle: false, canSubmitPromotion: false },
+      isLoading: false,
+      isFetching: false,
+      error: null,
+    })
+    view.rerender(<SkillDetailPage />)
+    expect(screen.queryByRole('dialog', { name: title })).toBeNull()
+    expect(screen.queryByRole('button', { name: action })).toBeNull()
+
+    useSkillDetailMock.mockReturnValue({ data: writable, isLoading: false, isFetching: false, error: null })
+    view.rerender(<SkillDetailPage />)
+    expect(screen.getByRole('button', { name: action })).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: title })).toBeNull()
+  })
+
   it('blocks duplicate revocation and global update actions while revocation is pending', () => {
     routeParams.namespace = 'team-ai'
     useSkillDetailMock.mockReturnValue({

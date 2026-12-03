@@ -48,7 +48,7 @@ public class SkillDeleteAppService {
                                     String targetOwnerId,
                                     PlatformPrincipal principal,
                                     AuditRequestContext auditRequestContext) {
-        return deleteByCoordinate(namespace, slug, targetOwnerId, null, principal, auditRequestContext);
+        return deleteByCoordinate(namespace, slug, targetOwnerId, false, principal, auditRequestContext);
     }
 
     @Transactional
@@ -59,7 +59,7 @@ public class SkillDeleteAppService {
                 .orElseThrow(() -> new DomainNotFoundException("error.skill.notFound", skillId));
         Namespace namespace = namespaceRepository.findById(skill.getNamespaceId())
                 .orElseThrow(() -> new DomainNotFoundException("error.namespace.notFound", skill.getNamespaceId()));
-        return deleteExistingSkill(skill, namespace.getSlug(), skill.getSlug(), principal, auditRequestContext);
+        return deleteExistingSkill(skill, namespace.getSlug(), skill.getSlug(), principal, true, auditRequestContext);
     }
 
     @Transactional
@@ -68,19 +68,20 @@ public class SkillDeleteAppService {
                                               String targetOwnerId,
                                               PlatformPrincipal principal,
                                               AuditRequestContext auditRequestContext) {
-        return deleteByCoordinate(namespace, slug, targetOwnerId, principal != null ? principal.userId() : null, principal, auditRequestContext);
+        return deleteByCoordinate(namespace, slug, targetOwnerId, true, principal, auditRequestContext);
     }
 
     private DeleteResult deleteByCoordinate(String namespace,
                                             String slug,
                                             String targetOwnerId,
-                                            String fallbackOwnerId,
+                                            boolean portal,
                                             PlatformPrincipal principal,
                                             AuditRequestContext auditRequestContext) {
         String normalizedNamespace = normalizeNamespace(namespace);
         List<Skill> candidates = skillRepository.findByNamespaceSlugAndSlug(normalizedNamespace, slug);
+        String fallbackOwnerId = portal && principal != null ? principal.userId() : null;
         return resolveSkill(candidates, targetOwnerId, fallbackOwnerId)
-                .map(skill -> deleteExistingSkill(skill, normalizedNamespace, slug, principal, auditRequestContext))
+                .map(skill -> deleteExistingSkill(skill, normalizedNamespace, slug, principal, portal, auditRequestContext))
                 .orElseGet(() -> new DeleteResult(null, normalizedNamespace, slug, false));
     }
 
@@ -88,11 +89,12 @@ public class SkillDeleteAppService {
                                              String namespace,
                                              String slug,
                                              PlatformPrincipal principal,
+                                             boolean portal,
                                              AuditRequestContext auditRequestContext) {
         if (!canDelete(skill, principal)) {
             throw new DomainForbiddenException("error.forbidden");
         }
-        if (!principal.platformRoles().contains("SKILL_ADMIN")) {
+        if (!portal || !principal.platformRoles().contains("SKILL_ADMIN")) {
             ownerAccess.assertCanWrite(skill, principal.userId(), principal.platformRoles());
         }
         searchIndexService.remove(skill.getId());
@@ -123,14 +125,13 @@ public class SkillDeleteAppService {
         if (candidates.isEmpty()) {
             return Optional.empty();
         }
-        if (candidates.size() == 1) {
-            return Optional.of(candidates.get(0));
-        }
-        // Explicit owner specified — match exactly
         if (targetOwnerId != null && !targetOwnerId.isBlank()) {
             return candidates.stream()
                     .filter(s -> targetOwnerId.equals(s.getOwnerId()))
                     .findFirst();
+        }
+        if (candidates.size() == 1) {
+            return Optional.of(candidates.get(0));
         }
         if (fallbackOwnerId != null && !fallbackOwnerId.isBlank()) {
             return candidates.stream()
