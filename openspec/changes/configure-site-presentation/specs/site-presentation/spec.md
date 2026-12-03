@@ -5,7 +5,7 @@ The system SHALL store presentation overrides in the existing settings database 
 
 #### Scenario: Default installation
 - WHEN no administrator customized presentation
-- THEN existing SkillHub name, brand image, landing layout, sections and footer remain available.
+- THEN the fork's default Cheery SkillHub name, brand image, homepage sections and footer are used.
 
 #### Scenario: Upgrade a customized installation
 - GIVEN a saved custom name, region settings and image references
@@ -25,7 +25,7 @@ Only SUPER_ADMIN SHALL modify presentation or upload brand assets. Public reads 
 - THEN the write is denied and the stored presentation remains unchanged.
 
 ### Requirement: Apply safe brand and homepage options
-The UI SHALL apply instance display name, safe logo/favicon references, the existing default homepage, localized plain text and element/region visibility for its eight existing regions, and fixed safe navigation-link overrides. Catalog data SHALL use existing visibility checks.
+The UI SHALL apply the instance display name, safe logo/favicon references, localized plain text, module visibility and the documentation link to the fork's default homepage. The configurable modules are hero, curated, capabilities, quick start, popular, latest, enterprise and footer. Catalog data SHALL use existing visibility checks.
 
 #### Scenario: Hide popular skills
 - WHEN sections.popular.enabled is false
@@ -41,7 +41,8 @@ The UI SHALL expose only site information, homepage introduction and eight regio
 #### Scenario: Edit without publishing
 - WHEN an administrator changes the draft
 - THEN visitors continue seeing the last saved configuration until Save succeeds.
-- AND the page offers a homepage link after a successful save rather than a simulated preview.
+- AND the administrator can open the V17 read-only homepage preview using the current draft and public data. Closing the dialog retains the edits and restores focus. The preview leaves the public configuration, query cache and route unchanged.
+- AND the page offers a link to the public homepage after a successful save.
 
 #### Scenario: Save failure
 - WHEN the save request fails
@@ -50,7 +51,7 @@ The UI SHALL expose only site information, homepage introduction and eight regio
 #### Scenario: Preserve the default homepage
 - GIVEN no presentation overrides are configured
 - WHEN a visitor opens the root route
-- THEN the original landing-page layout, section order, styling and default content remain unchanged, without a homepage mode selector.
+- THEN the fork's default Cheery homepage supplies the layout, section order, styling and content, without a homepage mode selector.
 
 #### Scenario: Configure homepage introduction and section visibility
 - GIVEN an administrator edits the hero title or description and region visibility
@@ -83,4 +84,4 @@ The UI SHALL expose only site information, homepage introduction and eight regio
 - GIVEN stored card text, item switches or other supported link overrides
 - WHEN an administrator saves changes or resets this page's editable fields
 - THEN those unexposed values remain unchanged.
-- AND resetting this page restores only brand fields, both hero text slots across supported languages, eight region visibility flags and documentation/repository links.
+- AND resetting this page restores the brand fields, both hero text slots across supported languages, the eight visible region flags and the documentation link. Saved source links and other unexposed fields are preserved.

@@ -10,7 +10,7 @@ Reuse PostgreSQL system_setting / SystemSettingRepository and the site.presentat
 
 ## Region contract
 
-sections is a fixed map of eight regions, rendered in the existing order. Each region has enabled, texts and optional items. texts maps a supported slot to a locale map (en/zh/ko/ru). items maps a supported sub-element to a boolean; absent items are visible. A missing text override uses existing i18n defaults; locale fallback is current language, custom English, existing product text. Treat text as plain content, never HTML/CSS or executable templates. Render line breaks and unbroken long text without overflowing.
+The table below records the original compatibility slots for saved settings. The fork uses the current modules listed in `PRESENTATION_CONTENT`. V17 added the curated module and the Cheery homepage retired the closing call to action. Each region has enabled, texts and optional items. texts maps a supported slot to a locale map (en/zh/ko/ru). items maps a supported sub-element to a boolean; absent items are visible. A missing text override uses existing i18n defaults; locale fallback is current language, custom English, existing product text. Treat text as plain content, never HTML/CSS or executable templates. Render line breaks and unbroken long text without overflowing.
 
 | Region | Configurable presentation | Optional elements |
 | --- | --- | --- |
@@ -50,9 +50,9 @@ Keep GET /api/v1/site-presentation, SUPER_ADMIN GET/PUT /api/v1/admin/system-con
 
 ## Management UI
 
-Use the existing form components and tokens. Expose three groups only: site information (name, logo, favicon, documentation and repository links), homepage introduction (one content-language selector, hero title and description), and homepage content (eight region visibility switches). Do not render per-region text editors, item switches, extra link slots, a preview dialog or a homepage mode selector.
+Use existing form components and tokens. Site information exposes the name, logo, favicon and documentation link. Homepage content exposes the language, hero title and description, and eight visibility switches. The approved V17 design uses a read-only dialog for unsaved homepage edits. Its language instance and query cache are isolated. Closing it retains the edits and returns focus to the trigger.
 
-Retain the stored schema for compatibility, but every edit must preserve supported fields not exposed on this page. One reset action clears only the editable brand fields, hero title/description in all supported languages, eight enabled flags and the two exposed links. It must not clear other stored text, item switches or links. Reset changes the draft until Save. Retain failed/conflicting drafts and leave protection. After successful Save provide a normal homepage link; no simulated preview is needed. Personal theme and language remain independent.
+Retain the stored schema for compatibility, but every edit must preserve supported fields not exposed on this page. One reset action clears only the editable brand fields, hero title/description in all supported languages, eight enabled flags and the documentation link. It must not clear other stored text, item switches or links. Reset changes the draft until Save. Retain failed/conflicting drafts and leave protection. A successful save provides a link to the public homepage. Personal theme and language remain independent. [V17 design](../add-curated-homepage-recommendations/design.md) · [Cheery branding decisions](../../../docs/cheery-brand.md)
 
 ## Deployment and acceptance
 

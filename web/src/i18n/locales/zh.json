@@ -4447,7 +4447,7 @@
     "homeContentHelp": "控制现有模块显隐，保留默认首页结构与顺序；页脚开关影响全站。",
     "restorePage": "恢复本页默认",
     "restorePageTitle": "恢复本页默认设置？",
-    "restorePageHelp": "重置站点名称和图片、首页标题与说明（所有语言）、本页的显示开关以及文档和源码链接。其他已保存的文案、卡片设置和链接不会改变。保存后才生效。",
+    "restorePageHelp": "将站点名称和图片、所有语言的首页标题与说明、模块显示开关及文档链接恢复为默认值。保存后生效。",
     "saveBeforeViewing": "保存后可在首页查看效果。",
     "viewHomepage": "查看已保存的首页",
     "previewReadOnly": "只读草稿预览",

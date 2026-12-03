@@ -4450,7 +4450,7 @@
     "homeContentHelp": "Show or hide existing modules while keeping the original order. The footer setting applies site-wide.",
     "restorePage": "Restore page defaults",
     "restorePageTitle": "Restore this page’s defaults?",
-    "restorePageHelp": "Reset the site name and images, homepage heading and description in all languages, these visibility settings, and documentation and source links. Other saved text, card settings and links stay unchanged. Save to apply.",
+    "restorePageHelp": "Restore defaults for the site name and images, the homepage heading and description in all languages, the module visibility switches, and the documentation link. Save to apply.",
     "saveBeforeViewing": "Save your changes to view them on the homepage.",
     "viewHomepage": "View saved homepage",
     "previewReadOnly": "Read-only draft preview",
