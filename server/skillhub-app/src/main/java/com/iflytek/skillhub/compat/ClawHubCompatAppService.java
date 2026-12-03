@@ -309,11 +309,9 @@ public class ClawHubCompatAppService {
                 .toList();
         long createdAt = selected.getCreatedAt() != null ? selected.getCreatedAt().toEpochMilli() : 0;
         String changelog = selected.getChangelog() != null ? selected.getChangelog() : "";
-        String displayName = snapshot.skill().getDisplayName();
         return new ClawHubSkillVersionResponse(
                 new ClawHubSkillVersionResponse.VersionInfo(selected.getVersion(), createdAt, changelog, files),
-                new ClawHubSkillVersionResponse.SkillInfo(
-                        canonicalSlug, StringUtils.hasText(displayName) ? displayName : coord.slug()));
+                new ClawHubSkillVersionResponse.SkillInfo(canonicalSlug, snapshot.displayName()));
     }
 
     public ClawHubDeleteResponse deleteSkill() {

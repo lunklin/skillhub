@@ -431,7 +431,7 @@ public class SkillQueryService {
         );
     }
 
-    public record InstallableVersionSnapshot(Skill skill, SkillVersion version, List<SkillFile> files) {}
+    public record InstallableVersionSnapshot(String displayName, SkillVersion version, List<SkillFile> files) {}
 
     /** Reads exact installation metadata using the same scope and readiness checks as resolution. */
     public InstallableVersionSnapshot getInstallableVersionSnapshot(
@@ -445,7 +445,11 @@ public class SkillQueryService {
         }
         SkillVersion target = findVersion(skill, version);
         assertInstallableVersion(target, version);
-        return new InstallableVersionSnapshot(skill, target, skillFileRepository.findByVersionId(target.getId()));
+        String displayName = skillLifecycleProjectionService.toProjection(target).displayName();
+        if (displayName == null || displayName.isBlank()) {
+            displayName = skill.getSlug();
+        }
+        return new InstallableVersionSnapshot(displayName, target, skillFileRepository.findByVersionId(target.getId()));
     }
 
     public SkillVersionCompareDTO compareVersions(

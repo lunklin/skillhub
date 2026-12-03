@@ -178,7 +178,7 @@ public class SkillLifecycleProjectionService {
                 .thenComparing(SkillVersion::getId, Comparator.nullsLast(Comparator.naturalOrder()));
     }
 
-    private VersionProjection toProjection(SkillVersion version) {
+    VersionProjection toProjection(SkillVersion version) {
         if (version == null) {
             return null;
         }
@@ -187,7 +187,7 @@ public class SkillLifecycleProjectionService {
             try {
                 metadata = metadataReader.readValue(version.getParsedMetadataJson());
             } catch (java.io.IOException ignored) {
-                // Legacy versions can have no usable snapshot; keep the existing container fallback.
+                // A legacy version can have no usable snapshot. The caller supplies its fallback.
             }
         }
         return new VersionProjection(

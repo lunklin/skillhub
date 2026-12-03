@@ -733,9 +733,17 @@ class SkillQueryServiceTest {
 
         skillVersion.setDownloadReady(true);
         skill.setLatestVersionId(99L);
+        skill.setDisplayName("Later title");
+        skillVersion.setParsedMetadataJson("""
+                {"name":"test-skill","displayNameOverride":"Selected title","legacyField":true}
+                """);
         assertTrue(service.getVersionDetail(namespaceSlug, skillSlug, version, null, Map.of()).downloadAvailable());
-        assertEquals(10L,
-                service.getInstallableVersionSnapshot(namespaceSlug, skillSlug, version, null, Map.of()).version().getId());
+        var exact = service.getInstallableVersionSnapshot(namespaceSlug, skillSlug, version, null, Map.of());
+        assertEquals(10L, exact.version().getId());
+        assertEquals("Selected title", exact.displayName());
+        skillVersion.setParsedMetadataJson(null);
+        assertEquals(skillSlug,
+                service.getInstallableVersionSnapshot(namespaceSlug, skillSlug, version, null, Map.of()).displayName());
         verifyNoInteractions(objectStorageService);
     }
 
