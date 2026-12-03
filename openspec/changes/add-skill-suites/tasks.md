@@ -60,4 +60,4 @@
 - 舊 CLI 可在新 Server 安裝普通 Skill 的固定版。兩個方向均逐位元組比對落地的 `SKILL.md`。
 - 新 CLI 用具有 `skill:read` 的專用測試 PAT 從新 Server 安裝並檢查 Suite。原本沒有 Suite 欄位的 inventory 成功加入 Suite 來源。移除 Suite 後，原有直接安裝及其檔案仍保留。
 - CLI 定向回歸覆蓋 fingerprint 不符、部分提交回滾、跨 Agent 回滾、備份保留、升級與安全移除。這些用例驗證操作失敗後的恢復。程序強制終止後的恢復未實跑。
-- 真實 HTTP smoke 通過精確成員計畫、冪等收據，以及成員被隱藏、歸檔、撤下、刪除後的新安裝拒絕。工作區操作見 [Bundle 驗收紀錄](../add-suite-bundle-publishing/workspace-validation.md)。
+- 真實 HTTP smoke 通過精確成員計畫、冪等收據，以及成員被隱藏、歸檔、撤下、刪除後的新安裝拒絕。工作區操作見 [Bundle 驗收紀錄](../archive/2026-12-03-add-suite-bundle-publishing/workspace-validation.md)。
