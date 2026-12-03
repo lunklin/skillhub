@@ -29,7 +29,7 @@
 |---|---|---|
 | [原產品方向](../00-product-direction.md) | Registry-first、Skill 座標及 CLI 相容性；使用者 ID 為 string | 保留既有契約；新增治理為 Fork 擴充 |
 | [Skill Suite](../../openspec/changes/add-skill-suites/proposal.md) | 類型化資源、精確成員版本、入口及安裝 | 複用，不重造組合或安裝系統 |
-| [Suite Bundle](../../openspec/changes/add-suite-bundle-publishing/proposal.md) | 組合匯入、權限及發布流程 | 保持相容 |
+| [Suite Bundle](../../openspec/changes/archive/2026-12-03-add-suite-bundle-publishing/proposal.md) | 組合匯入、權限及發布流程 | 保持相容 |
 | [Runtime Integration](../skillhub/guide/runtime-integration.md) | Registry 版本解析與合規快照；Runtime 負責執行，既有接口不接收結果 | 新增獨立的受控事件接收模組 |
 | [前端統計](../skillhub/guide/frontend-analytics.md) | 網頁動作統計、預設關閉 | 不作為 Run 證據 |
 | [OTLP business logs](../../openspec/changes/archive/2026-12-02-add-otlp-business-event-logs/proposal.md) | 操作者控制的可遺失業務分析輸出 | 不作為可靠 Run 接收／稽核，不復用外發路徑 |
