@@ -19,6 +19,6 @@
 
 首次切換後，健康端點正常。入口雜湊檢查以建置時檔案比對已經 Nginx 啟動程序替換根路徑的檔案，觸發自動回退。回退後原服務健康。將比對基準改為已驗收 Preview 的實際執行檔，再次切換後，正式容器與 Tailnet 提供的檔案均通過雜湊比對。
 
-回退點為 `skillhub-local/web:managed-6682b0e712d7`，映像 ID `sha256:f8bc9559ceacf3e6c20f06e88a06040fd979bcc2b6f600fe9f5ed9f6c82f08e2`。使用收據內的原 Compose 清單只重建 Web，沿用現有 Server 與 V135 資料庫。這條回退路徑已於首次切換實跑。 [既有部署](../archive/2026-12-03-add-skill-presentation-fields/deployment.md)
+回退點為 `skillhub-local/web:managed-6682b0e712d7`，映像 ID `sha256:f8bc9559ceacf3e6c20f06e88a06040fd979bcc2b6f600fe9f5ed9f6c82f08e2`。使用收據內的原 Compose 清單只重建 Web，沿用現有 Server 與 V135 資料庫。這條回退路徑已於首次切換實跑。 [既有部署](../2026-12-03-add-skill-presentation-fields/deployment.md)
 
 人工驗收後已關閉隔離 Preview。五個驗收服務均已停止，原 loopback 入口已無回應，隔離資料與驗收證據已保留。正式部署讀回及第一次回退收據保存在主機私有營運目錄 `prod-main-a3ec0e41.hcv6GyKl`。
