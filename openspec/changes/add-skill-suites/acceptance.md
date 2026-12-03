@@ -2,6 +2,8 @@
 
 本次以 PR #33 合併後的 `d985001e` 為基準，驗證固定成員下載、共享安裝、安裝狀態與讀者可安裝性。各輪獨立覆核與結論見 [交付清單](./tasks.md)。
 
+**結案日期為 2026-12-03（UTC+8）。** OpenSpec 6.6 與 SUITE-01 至 SUITE-07 通過，PR #34 已合併，Mac mini 正式切換及健康檢查完成。[PR #34](https://github.com/lunklin/skillhub/pull/34) · [部署紀錄](./deployment.md)
+
 ## 人工 Web 複驗
 
 1. 在隔離環境建立包含固定成員及 Entry Skill 的已發布 Suite。以有權安裝者開啟詳情，確認成員、版本、順序及固定版連結，從成員表與 Entry Skill 分別開啟固定版，核對頁面版本 ID 與 `SKILL.md` 內容，再複製安裝指令。使用在同一座標另有待審版的讀者，比對實際落地的 `SKILL.md` 與已批准套件。
@@ -50,3 +52,9 @@
 
 - Java 410 項、CLI 33 項驗證及 OpenAPI 逐位元組比對可沿用。最終候選的 Web 型別檢查、變更範圍 lint、建置和 OpenSpec strict 通過。Web 全量首跑有兩個治理頁面用例等待逾時，定向重跑 72 項與同候選 Web 全量重跑 2,047 項均通過。
 - 第 6 輪獨立覆核判定 `pass`，覆核範圍內無待修缺口。覆核紀錄見 [OpenSpec 6.6](./tasks.md#2026-12-03-最終獨立覆核)。
+
+## 正式服務驗收
+
+PR #34 合併提交 `d494912c` 與驗證過的 PR 提交具有相同 Git tree。Mac mini 的 Tailnet 首頁、Suite 頁面、入口靜態資產、登入能力和 Registry 查詢均回 `200`，匿名身分端點按預期回 `401`。正式服務成功讀取已發布 Skill 的固定版本詳情、檔案清單及 `SKILL.md`。
+
+正式 Suite 搜尋回 `200` 且公開結果為零。具體 Suite 的詳情、角色差異、固定版 ZIP、CLI 安裝與返回歷史版本沿用上述隔離 Registry 及 Chromium 驗收。兩個應用版本並行共用資料庫，以及 CLI 強制終止後的恢復仍未實跑。[部署紀錄](./deployment.md)
