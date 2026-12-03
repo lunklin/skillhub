@@ -14,7 +14,7 @@
 | [搜索架构](../../../../docs/04-search-architecture.md)、[索引事件](../../../../server/skillhub-search/src/main/java/com/iflytek/skillhub/search/event/SearchIndexEventListener.java) | AFTER_COMMIT 异步重建，不保证发布与搜索原子可见。 |
 | [发现接口](../../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/ResourceDiscoveryController.java)、[响应](../../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/dto/ResourceSummaryResponse.java)、[Web 类型](../../../../web/src/api/types.ts) | 现有 `resourceType` 为 SKILL / SUITE，不以包分类替换。 |
 | [Skill 接口](../../../../server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/SkillController.java)、[CLI 客户端](../../../../cli/src/clients/skillhub-client.ts) | 详情、版本与 resolve 是不同视角；TypeScript 的类型断言不是所有旧消费者宽容解码的证明。 |
-| [Suite 规范](../../add-skill-suites/specs/skill-suites/spec.md)、[成员解析](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/SkillSuiteMemberStateResolver.java) | 成员锁定精确 SkillVersion，不因同名或 latest 变化重绑定。 |
+| [Suite 规范](../../../specs/skill-suites/spec.md)、[成员解析](../../../../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/SkillSuiteMemberStateResolver.java) | 成员锁定精确 SkillVersion，不因同名或 latest 变化重绑定。 |
 
 ## Goals / Non-Goals
 

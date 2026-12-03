@@ -5,7 +5,7 @@ OpenSpec remains the formal workflow for large SkillHub requirements.
 Authoritative source:
 
 - `openspec/`
-- Existing example: `openspec/changes/add-skill-suites/`
+- Completed example: `openspec/changes/archive/2026-12-03-add-skill-suites/`
 
 ## When to Use OpenSpec
 

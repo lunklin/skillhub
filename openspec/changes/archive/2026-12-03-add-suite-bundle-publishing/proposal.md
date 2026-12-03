@@ -67,8 +67,7 @@ Suite 时，维护者仍需逐个创建或上传 Skill，再手工把 Suite 固�
 
 ### Modified Capabilities
 
-无。现有 `add-skill-suites` 变更尚未归档为主 OpenSpec capability；这些增量 capability 依赖它，
-但不修改其精确引用和生命周期要求。
+无。这些增量 capability 依赖 [Skill Suite 主规范](../../../specs/skill-suites/spec.md)，沿用其精确引用和生命周期要求。
 
 ## Impact
 
