@@ -1,5 +1,7 @@
 # 技能簡介、概述與展示名稱驗收
 
+**2026-12-03（UTC+8）正式結案。** 第 4–5 項通過獨立覆核與使用者人工驗收，PR #38 的合併版已在 Mac mini 部署。正式服務抽驗通過後關閉隔離 Preview，並再次確認正式服務正常。[人工簽核與合併](https://github.com/lunklin/skillhub/pull/38) · [部署紀錄](./deployment.md)
+
 2026-12-03 在隔離 Preview 完成 [簡介與概述](./tasks.md)及[展示名稱](../refine-display-name-publishing/tasks.md)的技術驗收。凍結候選為 `5a0dceae910251281f3fd46943eabbc68a93598a`，驗收匯出的 3,215 個 Server、Web、CLI 追蹤檔與候選逐檔一致。Preview 搭配獨立 PostgreSQL 16、Redis、物件儲存及掃描器，帳號、命名空間及 ZIP 均使用合成資料。
 
 ## 驗收矩陣
@@ -23,7 +25,7 @@
 
 - 最終候選重跑 PF01–10、Java 332 項、Chromium 6 項及 OpenSpec strict 43 項全部通過。OpenAPI 由候選服務重生成，與提交檔逐位元組一致。Web 199 項定向測試、變更範圍 lint、型別與建置沿用同一 Web Git tree 的第 3 輪證據。
 - 公開和私人固定版均讀回其版本快照的名稱。舊快照缺值時顯示穩定 slug。ClawHub `0.27.0`、`0.12.1`、`0.9.0` 及 SkillHub CLI 均安裝 `1.0.0`，當時的公開最新版為 `1.2.0`。兩個落地檔案與固定版 ZIP 逐位元組相同。第 3 輪暫停隔離物件儲存，仍可讀取已授權的未發布版中繼資料。
-- 候選 JAR SHA-256 為 `59d50622978ee7e8c9efd98b8212b744adf91d4da49db5ddb7ead16d993e4629`，Web 入口 SHA-256 為 `9cf3b7573214673439b377263f711f07a1307f194c0591b06e2815a5139a65cb`。本機 Trellis 證據目錄 `.trellis/tasks/presentation-final-20261203` 保存 `r4-verification.md`、映像收據與原始執行紀錄。
+- 候選 JAR SHA-256 為 `59d50622978ee7e8c9efd98b8212b744adf91d4da49db5ddb7ead16d993e4629`，Web 建置產物 `index.html` 的 SHA-256 為 `9cf3b7573214673439b377263f711f07a1307f194c0591b06e2815a5139a65cb`。正式服務提供的入口 JavaScript 雜湊見[部署紀錄](./deployment.md)。
 - 首輪 HTTP 腳本調整未發布版本的預期狀態碼，重跑改用既有合成帳號以遵守註冊限流。Web 定向首跑遇到唯讀掛載點限制，改以相同 SHA 的 Git export 後通過。Chromium 首跑在掃描完成前讀取待審狀態，後續重跑按唯一技能座標定位，並以實際貼上驗證容器 HTTP 下的剪貼簿。既有服務規則及限流均維持。
 
 ## 獨立覆核
@@ -36,8 +38,8 @@
 
 第 4 輪判定為 `pass`，適用於 `5a0dceae910251281f3fd46943eabbc68a93598a`。獨立覆核者為 Codex `gpt-6.2-sol`（xhigh），工作樹 `t3/presentation-final-review-r4` 起迄皆為該 SHA 且乾淨。R1–R3、F1–F3 均已確認關閉，PF01–10 在凍結候選重跑通過。上游 PR #957 的合併已完成，本輪驗收由 fork 的 PR 追蹤。
 
-## Preview
+## 人工驗收與 Preview 關閉
 
-保留同一套 Preview 供人工驗收，僅在 Mac mini 的本機回環可用。[Browser Alpha 1.0.0](http://127.0.0.1:64556/space/global/presentation-browser-f39c99d2) 是撤下更新後的樣本，可核對原名稱、摘要、概述、原始指示及 ZIP。
+使用者於 2026-12-03 回報本輪人工驗收通過，整體簽核已登錄於 PR #38。原人工檢查範圍包含 Safari、原生輸入法、實體拖放及系統檔案選擇器取消。技術矩陣保留上述 Chromium 與隔離服務的實測範圍。[人工簽核](https://github.com/lunklin/skillhub/pull/38)
 
-待人工操作的項目包括 Safari、原生輸入法、實體拖放、系統檔案選擇器取消及本輪業務簽核。正式合併、部署與部署後檢查由後續交付紀錄追蹤。
+隔離 Preview 使用本機回環 `127.0.0.1:64556`，以 `Browser Alpha 1.0.0` 核對撤下更新後的展示與原套件。2026-12-03 23:00:00（UTC+8）完成關閉，容器與網路已移除，連接埠已停止監聽。關閉後正式服務回 `UP`，Tailnet 首頁回 HTTP 200。[關閉及健康讀回](./deployment.md#preview-關閉)
