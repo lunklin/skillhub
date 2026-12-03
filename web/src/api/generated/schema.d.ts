@@ -11146,6 +11146,7 @@ export interface components {
             publishedAt?: string;
             parsedMetadataJson?: string;
             manifestJson?: string;
+            downloadAvailable?: boolean;
             complianceSnapshot?: components["schemas"]["ComplianceSnapshotResponse"];
             githubSource?: components["schemas"]["GithubSkillSourceResponse"];
         };

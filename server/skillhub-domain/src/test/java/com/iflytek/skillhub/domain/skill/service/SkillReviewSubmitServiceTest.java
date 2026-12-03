@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.domain.skill.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.iflytek.skillhub.domain.event.SkillPublishedEvent;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.review.ReviewTask;
@@ -52,7 +53,8 @@ class SkillReviewSubmitServiceTest {
                 reviewTaskRepository,
                 null, // namespaceMemberRepository not used in these tests
                 eventPublisher,
-                Clock.systemUTC()
+                Clock.systemUTC(),
+                new ObjectMapper()
         );
     }
 
@@ -206,6 +208,29 @@ class SkillReviewSubmitServiceTest {
             assertEquals("user", event.snapshot().actorType());
             assertEquals("private_confirm", event.snapshot().source());
             assertNotNull(event.snapshot().occurredAt());
+        }
+
+        @Test
+        void confirmationPublishesTheSelectedSnapshotPresentation() {
+            Skill skill = createSkill(1L, "user-1", 10L, SkillVisibility.PRIVATE);
+            skill.setLatestVersionId(101L);
+            skill.setDisplayName("Later upload");
+            skill.setSummary("Later summary");
+            SkillVersion selected = createVersion(100L, 1L, SkillVersionStatus.UPLOADED);
+            selected.setParsedMetadataJson("""
+                    {"name":"test-skill","description":"Package description","version":"1.0.0",
+                    "displayNameOverride":"Selected upload","shortDescriptionOverride":"Selected summary"}
+                    """);
+            when(skillRepository.findById(1L)).thenReturn(Optional.of(skill));
+            when(skillVersionRepository.findById(100L)).thenReturn(Optional.of(selected));
+
+            service.confirmPublish(1L, 100L, "user-1", Map.of());
+
+            assertEquals(SkillVersionStatus.PUBLISHED, selected.getStatus());
+            assertEquals(100L, skill.getLatestVersionId());
+            assertEquals("Selected upload", skill.getDisplayName());
+            assertEquals("Selected summary", skill.getSummary());
+            verify(skillRepository).save(skill);
         }
 
         @Test

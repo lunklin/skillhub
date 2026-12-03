@@ -10,7 +10,7 @@
 
 - [ ] Complete one independent exact-diff Review and freeze code/base.
 - [x] Review focused test design and run source checks.
-- [ ] Refresh the existing preview and verify web publish, owner/public isolation, approval, rollback, promotion and package byte preservation.
+- [x] Verify web publish, owner/public isolation, approval, rollback, promotion and package byte preservation in the refreshed Preview.
 - [ ] Update PR #957 and the canonical validation report; retain preview for user acceptance.
 
-2026-12-03 在 fork 重跑 Web 展示名稱回歸、待審隔離、撤下回退與固定版本下載。上游 PR #957 已合併，fork 的補驗結果見[驗收紀錄](../archive/2026-12-03-unify-review-workbench/acceptance.md)。
+2026-12-03 在 fork 補驗 Web 發布、固定座標剪貼簿、待審隔離、審核、歷史版推廣、撤下及原始套件。上游 PR #957 已合併，本次結果及隔離 Preview 由 fork 追蹤。[共同驗收矩陣](../add-skill-presentation-fields/acceptance.md) · [既有驗收](../archive/2026-12-03-unify-review-workbench/acceptance.md)

@@ -727,6 +727,11 @@ class SkillQueryServiceTest {
 
         assertEquals("{\"name\":\"test-skill\"}", result.parsedMetadataJson());
         assertEquals("[{\"path\":\"SKILL.md\"}]", result.manifestJson());
+        assertFalse(result.downloadAvailable());
+
+        skillVersion.setDownloadReady(true);
+        skill.setLatestVersionId(99L);
+        assertTrue(service.getVersionDetail(namespaceSlug, skillSlug, version, null, Map.of()).downloadAvailable());
     }
 
     @Test

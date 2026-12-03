@@ -20,7 +20,7 @@ import com.iflytek.skillhub.domain.skill.SkillStatus;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.SkillVersionRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
-import com.iflytek.skillhub.domain.skill.metadata.SkillMetadata;
+import com.iflytek.skillhub.domain.skill.metadata.PublishedSkillPresentation;
 import com.iflytek.skillhub.storage.ObjectStorageService;
 import java.time.Clock;
 import java.time.Instant;
@@ -372,7 +372,7 @@ public class SkillGovernanceService {
             if (versionId.equals(skill.getLatestVersionId())) {
                 Optional<SkillVersion> fallback = findLatestPublishedVersion(skill.getId());
                 skill.setLatestVersionId(fallback.map(SkillVersion::getId).orElse(null));
-                fallback.ifPresent(published -> applyPublishedMetadata(skill, published));
+                fallback.ifPresent(published -> PublishedSkillPresentation.apply(skill, published, objectMapper));
                 skill.setUpdatedBy(actorUserId);
                 skillRepository.save(skill);
             }
@@ -394,20 +394,6 @@ public class SkillGovernanceService {
                         .comparing(SkillVersion::getPublishedAt, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
                         .thenComparing(SkillVersion::getCreatedAt, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
                         .thenComparing(SkillVersion::getId, java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
-    }
-
-    private void applyPublishedMetadata(Skill skill, SkillVersion version) {
-        String metadataJson = version.getParsedMetadataJson();
-        if (metadataJson == null || metadataJson.isBlank()) {
-            return;
-        }
-        try {
-            SkillMetadata metadata = objectMapper.readValue(metadataJson, SkillMetadata.class);
-            skill.setDisplayName(metadata.displayName());
-            skill.setSummary(metadata.shortDescription());
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to deserialize skill metadata", e);
-        }
     }
 
     private void assertCanManageLifecycle(Skill skill,

@@ -172,7 +172,7 @@ function unwrapOpenApiResponse<T>(data: unknown, error: unknown, response: Respo
       : null
   if (!response.ok || error || !envelope || envelope.code !== 0) {
     const message = envelope?.msg || `HTTP ${response.status}`
-    throw new ApiError(message, response.status, envelope?.msg, envelope?.msg)
+    throw new ApiError(message, response.status, envelope?.msg, envelope?.errorCode ?? envelope?.msg)
   }
   return envelope.data
 }
@@ -624,6 +624,7 @@ export function getSessionBootstrapRuntimeConfig(): SessionBootstrapRuntimeConfi
 type ApiEnvelope<T> = {
   code: number
   msg: string
+  errorCode?: string
   data: T
   timestamp: string
   requestId: string
@@ -691,7 +692,7 @@ export async function fetchJson<T>(input: RequestInfo | URL, init?: RequestWithT
   }
 
   if (!response.ok || json.code !== 0) {
-    throw new ApiError(json.msg || `HTTP ${response.status}`, response.status, json.msg, json.msg)
+    throw new ApiError(json.msg || `HTTP ${response.status}`, response.status, json.msg, json.errorCode ?? json.msg)
   }
 
   return json.data

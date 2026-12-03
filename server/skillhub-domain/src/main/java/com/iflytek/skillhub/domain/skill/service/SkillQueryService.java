@@ -173,7 +173,8 @@ public class SkillQueryService {
             Long totalSize,
             java.time.Instant publishedAt,
             String parsedMetadataJson,
-            String manifestJson
+            String manifestJson,
+            boolean downloadAvailable
     ) {}
 
     public record SkillVersionCompareDTO(
@@ -399,7 +400,7 @@ public class SkillQueryService {
         SkillVersion skillVersion = findVersion(skill, version);
         assertPreviewAccessible(skill, skillVersion, version, currentUserId, userNsRoles);
 
-        return toVersionDetail(skillVersion);
+        return toVersionDetail(skillVersion, currentUserId);
     }
 
     public SkillVersionDetailDTO getPinnedVersionDetail(
@@ -407,10 +408,10 @@ public class SkillQueryService {
             String currentUserId, Map<Long, NamespaceRole> userNsRoles, Set<String> platformRoles) {
         var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId,
                 currentUserId, userNsRoles, platformRoles);
-        return toVersionDetail(target.version());
+        return toVersionDetail(target.version(), currentUserId);
     }
 
-    private SkillVersionDetailDTO toVersionDetail(SkillVersion skillVersion) {
+    private SkillVersionDetailDTO toVersionDetail(SkillVersion skillVersion, String currentUserId) {
         return new SkillVersionDetailDTO(
                 skillVersion.getId(),
                 skillVersion.getVersion(),
@@ -420,7 +421,8 @@ public class SkillQueryService {
                 skillVersion.getTotalSize(),
                 skillVersion.getPublishedAt(),
                 skillVersion.getParsedMetadataJson(),
-                skillVersion.getManifestJson()
+                skillVersion.getManifestJson(),
+                isDownloadAvailable(skillVersion, currentUserId)
         );
     }
 

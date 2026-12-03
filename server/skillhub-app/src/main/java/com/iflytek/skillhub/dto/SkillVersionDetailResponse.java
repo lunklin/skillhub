@@ -12,6 +12,7 @@ public record SkillVersionDetailResponse(
         Instant publishedAt,
         String parsedMetadataJson,
         String manifestJson,
+        boolean downloadAvailable,
         ComplianceSnapshotResponse complianceSnapshot,
         // Present only for published GitHub-synced versions.
         GithubSkillSourceResponse githubSource
