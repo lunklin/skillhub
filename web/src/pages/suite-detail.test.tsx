@@ -23,18 +23,19 @@ vi.mock('@/shared/lib/toast', () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }))
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async importOriginal => ({
+  ...await importOriginal<typeof import('@tanstack/react-router')>(),
   useNavigate: () => mocks.navigate,
   useParams: () => ({ namespace: 'global', slug: 'care-workflow' }),
   useSearch: () => ({ version: '1.0.0' }),
   Link: ({ children, params, search, ...props }: {
     children: ReactNode
     params: { namespace: string; slug: string }
-    search?: { returnTo?: string; version?: string }
+    search?: { returnTo?: string; version?: string; skillVersionId?: number }
     className?: string
   }) => (
     <a
-      href={`/space/${params.namespace}/${params.slug}?version=${encodeURIComponent(search?.version ?? '')}&returnTo=${encodeURIComponent(search?.returnTo ?? '')}`}
+      href={`/space/${params.namespace}/${params.slug}?version=${encodeURIComponent(search?.version ?? '')}&returnTo=${encodeURIComponent(search?.returnTo ?? '')}&skillVersionId=${search?.skillVersionId ?? ''}`}
       className={props.className}
     >
       {children}
@@ -60,7 +61,7 @@ vi.mock('@/shared/hooks/use-skill-queries', () => ({
   useSkillFile: (...args: unknown[]) => mocks.entryGuideCalls(...args),
 }))
 
-function suite(): SkillSuite {
+function suite(available = false): SkillSuite {
   return {
     id: 1,
     versionId: 10,
@@ -79,7 +80,7 @@ function suite(): SkillSuite {
     suiteStatus: 'ACTIVE',
     hidden: false,
     allowedActions: [],
-    available: false,
+    available,
     members: [
       {
         skillId: 11,
@@ -160,7 +161,7 @@ describe('SuiteDetailPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'suite.viewPinnedVersion' }))
     expect(mocks.navigate).toHaveBeenCalledWith(expect.objectContaining({
       to: '/space/$namespace/$slug',
-      search: expect.objectContaining({ version: '1.0.0' }),
+      search: expect.objectContaining({ version: '1.0.0', skillVersionId: 110 }),
     }))
   })
 
@@ -172,7 +173,11 @@ describe('SuiteDetailPage', () => {
 
     const pinnedLinks = screen.getAllByRole('link').filter(link => link.getAttribute('href')?.includes('medical-records'))
     expect(pinnedLinks.length).toBeGreaterThan(0)
-    expect(pinnedLinks.every(link => link.getAttribute('href')?.includes('version=1.0.0'))).toBe(true)
+    for (const link of pinnedLinks) {
+      const params = new URL(link.getAttribute('href')!, 'http://localhost').searchParams
+      expect(params.get('version')).toBe('1.0.0')
+      expect(params.get('skillVersionId')).toBe('110')
+    }
     expect(screen.getAllByText('@global/deleted-helper').every(label => label.closest('a') === null)).toBe(true)
     expect(screen.getByText('suite.blockingReasons.DELETED')).not.toBeNull()
   })
@@ -220,8 +225,15 @@ describe('SuiteDetailPage', () => {
     expect(screen.getAllByText('@global/medical-records').length).toBeGreaterThan(0)
   })
 
+  it('hides installation actions when the current reader cannot install the Suite', () => {
+    mocks.detail = { data: suite(), isLoading: false, error: null }
+    render(<SuiteDetailPage />)
+    expect(screen.queryByRole('button', { name: 'suite.installSuite' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'suite.copyInstallCommand' })).toBeNull()
+  })
+
   it('shows installation actions only for a shell-safe version', () => {
-    const safeSuite = suite()
+    const safeSuite = suite(true)
     mocks.detail = { data: safeSuite, isLoading: false, error: null }
     const { rerender } = render(<SuiteDetailPage />)
     expect(screen.getByRole('button', { name: 'suite.installSuite' })).not.toBeNull()
@@ -235,7 +247,7 @@ describe('SuiteDetailPage', () => {
   })
 
   it.each(['suite.installSuite', 'suite.copyInstallCommand'])('copies the exact install command over HTTP via %s', async (button) => {
-    mocks.detail = { data: suite(), isLoading: false, error: null }
+    mocks.detail = { data: suite(true), isLoading: false, error: null }
     vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: undefined } }))
     const execCommand = vi.fn(() => {
       const selected = document.querySelector('textarea')
@@ -257,7 +269,7 @@ describe('SuiteDetailPage', () => {
   })
 
   it('copies with the secure clipboard API when available', async () => {
-    mocks.detail = { data: suite(), isLoading: false, error: null }
+    mocks.detail = { data: suite(true), isLoading: false, error: null }
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { writeText } } }))
 
@@ -271,7 +283,7 @@ describe('SuiteDetailPage', () => {
   })
 
   it.each(['http', 'secure'])('shows a failure instead of success when the %s clipboard refuses copying', async (context) => {
-    mocks.detail = { data: suite(), isLoading: false, error: null }
+    mocks.detail = { data: suite(true), isLoading: false, error: null }
     vi.stubGlobal('navigator', Object.create(navigator, {
       clipboard: { value: context === 'http' ? undefined : { writeText: vi.fn().mockRejectedValue(new Error('Copy denied')) } },
     }))

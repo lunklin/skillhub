@@ -318,7 +318,7 @@ public class SkillSuiteAppService {
                 members.add(new SkillSuiteInstallMemberResponse(
                         snapshot.getSkillId(), snapshot.getSkillVersionId(),
                         resolved.namespace(), resolved.slug(), resolved.version(), resolved.fingerprint(),
-                        resolved.downloadUrl(), snapshot.getPosition(), snapshot.isEntry()));
+                        resolved.downloadUrl() + "?skillVersionId=" + resolved.versionId(), snapshot.getPosition(), snapshot.isEntry()));
             }
         } catch (LocalizedDomainException exception) {
             // A Suite reader may no longer be allowed to inspect a restricted member. Do not expose

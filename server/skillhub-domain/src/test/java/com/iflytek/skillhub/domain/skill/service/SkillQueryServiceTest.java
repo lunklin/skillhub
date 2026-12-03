@@ -10,6 +10,7 @@ import com.iflytek.skillhub.domain.review.ReviewTaskRepository;
 import com.iflytek.skillhub.domain.review.ReviewTaskStatus;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.skill.*;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
@@ -82,6 +83,43 @@ class SkillQueryServiceTest {
                 skillLifecycleProjectionService,
                 userAccountRepository
         );
+    }
+
+    @Test
+    void pinnedBrowsingReadsTheExactVersionAndReauthorizesEachRequest() throws Exception {
+        Namespace namespace = new Namespace("team", "Team", "namespace-owner");
+        setId(namespace, 1L);
+        Skill skill = new Skill(1L, "shared", "member-owner", SkillVisibility.NAMESPACE_ONLY);
+        setId(skill, 25L);
+        skill.setLatestVersionId(42L);
+        SkillVersion version = new SkillVersion(25L, "1.0.0", "member-owner");
+        setId(version, 42L);
+        version.setStatus(SkillVersionStatus.PUBLISHED);
+        version.setDownloadReady(true);
+        SkillFile file = new SkillFile(42L, "SKILL.md", 3L, "text/markdown", "hash", "exact-key");
+
+        when(namespaceRepository.findBySlug("team")).thenReturn(Optional.of(namespace));
+        when(skillVersionRepository.findById(42L)).thenReturn(Optional.of(version));
+        when(skillRepository.findById(25L)).thenReturn(Optional.of(skill));
+        when(skillFileRepository.findByVersionId(42L)).thenReturn(List.of(file));
+        when(skillFileRepository.findByVersionIdAndFilePath(42L, "SKILL.md")).thenReturn(Optional.of(file));
+        when(objectStorageService.exists("exact-key")).thenReturn(true);
+        when(objectStorageService.getObject("exact-key")).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3}));
+
+        Map<Long, NamespaceRole> memberRoles = Map.of(1L, NamespaceRole.MEMBER);
+        assertEquals(42L, service.getPinnedVersionDetail("team", "shared", "1.0.0", 42L, "viewer", memberRoles, Set.of()).id());
+        assertEquals(List.of(file), service.listPinnedFiles("team", "shared", "1.0.0", 42L, "viewer", memberRoles, Set.of()));
+        try (InputStream stream = service.getPinnedFileContent("team", "shared", "1.0.0", 42L, "SKILL.md", "viewer", memberRoles, Set.of())) {
+            assertArrayEquals(new byte[]{1, 2, 3}, stream.readAllBytes());
+        }
+        assertThrows(DomainNotFoundException.class, () ->
+                service.getPinnedVersionDetail("team", "shared", "2.0.0", 42L, "viewer", memberRoles, Set.of()));
+        assertThrows(DomainNotFoundException.class, () ->
+                service.listPinnedFiles("team", "shared", "1.0.0", 42L, "viewer", Map.of(), Set.of()));
+        assertThrows(DomainNotFoundException.class, () ->
+                service.getPinnedFileContent("team", "shared", "1.0.0", 42L, "SKILL.md", "viewer", Map.of(), Set.of()));
+        verify(skillRepository, never()).findByNamespaceIdAndSlug(anyLong(), anyString());
+        verify(objectStorageService).getObject("exact-key");
     }
 
     @Test

@@ -3858,7 +3858,8 @@
       "SKILL_HIDDEN": "Навык скрыт",
       "SKILL_ARCHIVED": "Навык архивирован",
       "VERSION_UNAVAILABLE": "Версия недоступна",
-      "VISIBILITY_INCOMPATIBLE": "Несовместимая видимость"
+      "VISIBILITY_INCOMPATIBLE": "Несовместимая видимость",
+      "VIEWER_RESTRICTED": "Недоступно для вашей учётной записи"
     }
   },
   "routeError": {

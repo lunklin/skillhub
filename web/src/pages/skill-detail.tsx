@@ -10,6 +10,7 @@ import { SkillAvatar } from '@/features/skill/skill-avatar'
 import { SkillAvatarTakedown } from '@/features/skill/skill-avatar-takedown'
 import { resolvePackageRelativeLink } from '@/features/skill/package-relative-link'
 import { FileTree } from '@/features/skill/file-tree'
+import { PinnedSkillVersionView } from '@/features/skill/pinned-skill-version-view'
 import { FilePreviewDialog } from '@/features/skill/file-preview-dialog'
 import type { FileTreeNode } from '@/features/skill/file-tree-builder'
 import type { SkillFile } from '@/api/types'
@@ -132,6 +133,24 @@ function getPromotionConflictKey(error: ApiError): 'promotion.duplicate_pending'
 }
 
 export function SkillDetailPage() {
+  const { skillVersionId, version, returnTo } = useSearch({ from: '/space/$namespace/$slug' })
+  const { namespace, slug } = useParams({ from: '/space/$namespace/$slug' })
+  if (skillVersionId !== undefined) {
+    return (
+      <PinnedSkillVersionView
+        key={JSON.stringify([namespace, slug, version, skillVersionId])}
+        namespace={namespace}
+        slug={slug}
+        version={version}
+        skillVersionId={skillVersionId}
+        returnTo={returnTo}
+      />
+    )
+  }
+  return <CoordinateSkillDetailPage />
+}
+
+function CoordinateSkillDetailPage() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const location = useRouterState({ select: (s) => s.location })

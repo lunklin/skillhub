@@ -3867,7 +3867,8 @@
       "SKILL_HIDDEN": "Skill hidden",
       "SKILL_ARCHIVED": "Skill archived",
       "VERSION_UNAVAILABLE": "Version unavailable",
-      "VISIBILITY_INCOMPATIBLE": "Visibility incompatible"
+      "VISIBILITY_INCOMPATIBLE": "Visibility incompatible",
+      "VIEWER_RESTRICTED": "Unavailable to your account"
     }
   },
   "skillAvatar": {

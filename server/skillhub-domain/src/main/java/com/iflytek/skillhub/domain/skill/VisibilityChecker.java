@@ -1,6 +1,8 @@
 package com.iflytek.skillhub.domain.skill;
 
+import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
+import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 
 import java.util.Map;
 import java.util.Set;
@@ -10,6 +12,11 @@ import java.util.Set;
  * and namespace roles.
  */
 public class VisibilityChecker {
+
+    public static boolean canReadNamespace(Namespace namespace, String currentUserId, Map<Long, NamespaceRole> roles) {
+        return namespace.getStatus() != NamespaceStatus.ARCHIVED
+                || (currentUserId != null && roles != null && roles.containsKey(namespace.getId()));
+    }
 
     public boolean canAccess(Skill skill, String currentUserId, Map<Long, NamespaceRole> userNamespaceRoles) {
         return canAccess(skill, currentUserId, userNamespaceRoles, Set.of());

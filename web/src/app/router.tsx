@@ -391,9 +391,12 @@ const joinRoute = createRoute({
 const skillDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/space/$namespace/$slug',
-  validateSearch: (search: Record<string, unknown>): { returnTo?: string; version?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { returnTo?: string; version?: string; skillVersionId?: number } => ({
     returnTo: typeof search.returnTo === 'string' && search.returnTo.startsWith('/') ? search.returnTo : undefined,
     version: typeof search.version === 'string' && search.version ? search.version : undefined,
+    skillVersionId: typeof search.skillVersionId === 'number' && Number.isSafeInteger(search.skillVersionId) && search.skillVersionId > 0
+      ? search.skillVersionId
+      : search.skillVersionId === undefined ? undefined : 0,
   }),
   component: SkillDetailPage,
 })

@@ -9,6 +9,7 @@ export function clearSessionScopedQueries(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: ['labels'] })
   queryClient.removeQueries({ queryKey: ['skills', 'my'] })
   queryClient.removeQueries({ queryKey: ['skills', 'stars'] })
+  queryClient.removeQueries({ queryKey: ['skills', 'pinned-version'] })
   // Public Skill summaries also contain viewer-specific Suite visibility. Reset
   // mounted observers so they drop the previous identity's data and refetch.
   void queryClient.resetQueries({ queryKey: ['skills', 'search'] })

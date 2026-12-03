@@ -221,7 +221,7 @@ function ExpandedVersion({
                         <Link data-analytics-id="skill.detail.open"
                           to="/space/$namespace/$slug"
                           params={{ namespace: member.namespace, slug: member.slug }}
-                          search={{ returnTo, version: member.version }}
+                          search={{ returnTo, version: member.version, skillVersionId: member.skillVersionId ?? undefined }}
                           className="truncate font-mono text-blue-700 hover:text-blue-800 hover:underline dark:text-blue-300 dark:hover:text-blue-200"
                         >
                           @{member.namespace}/{member.slug}

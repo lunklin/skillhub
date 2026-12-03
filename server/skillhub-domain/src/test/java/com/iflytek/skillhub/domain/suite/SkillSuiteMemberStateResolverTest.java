@@ -3,6 +3,7 @@ package com.iflytek.skillhub.domain.suite;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
+import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
@@ -59,6 +60,42 @@ class SkillSuiteMemberStateResolverTest {
 
         assertThat(ordinaryMember.viewerCanRead()).isFalse();
         assertThat(skillOwner.viewerCanRead()).isTrue();
+    }
+
+    @Test
+    void archivedMemberNamespaceBlocksBrowsingForOutsidersButAllowsItsMembers() {
+        SkillRepository skillRepository = mock(SkillRepository.class);
+        SkillVersionRepository versionRepository = mock(SkillVersionRepository.class);
+        NamespaceRepository namespaceRepository = mock(NamespaceRepository.class);
+        var resolver = new SkillSuiteMemberStateResolver(
+                skillRepository, versionRepository, namespaceRepository, new VisibilityChecker());
+
+        Namespace memberNamespace = new Namespace("other", "Other team", "owner");
+        setId(memberNamespace, 2L);
+        Skill skill = new Skill(2L, "public-helper", "skill-owner", SkillVisibility.PUBLIC);
+        setId(skill, 30L);
+        skill.setLatestVersionId(40L);
+        SkillVersion version = new SkillVersion(30L, "1.0.0", "skill-owner");
+        setId(version, 40L);
+        version.setStatus(SkillVersionStatus.PUBLISHED);
+        version.setDownloadReady(true);
+        var member = new SkillSuiteVersionMember(20L,
+                new SkillSuiteMemberSelection(30L, 40L, "other", "public-helper", "1.0.0", "sha256:public"),
+                0, true);
+        when(versionRepository.findByIdIn(List.of(40L))).thenReturn(List.of(version));
+        when(skillRepository.findByIdIn(List.of(30L))).thenReturn(List.of(skill));
+        when(namespaceRepository.findByIdIn(List.of(2L))).thenReturn(List.of(memberNamespace));
+
+        assertThat(resolver.resolveForViewer(List.of(member), null, Map.of(), Set.of())
+                .getFirst().viewerCanRead()).isTrue();
+
+        memberNamespace.setStatus(NamespaceStatus.ARCHIVED);
+        assertThat(resolver.resolveForViewer(List.of(member), null, Map.of(), Set.of())
+                .getFirst().viewerCanRead()).isFalse();
+        assertThat(resolver.resolveForViewer(List.of(member), "suite-member", Map.of(1L, NamespaceRole.MEMBER), Set.of())
+                .getFirst().viewerCanRead()).isFalse();
+        assertThat(resolver.resolveForViewer(List.of(member), "other-member", Map.of(2L, NamespaceRole.MEMBER), Set.of())
+                .getFirst().viewerCanRead()).isTrue();
     }
 
     private void setId(Object target, Long id) {

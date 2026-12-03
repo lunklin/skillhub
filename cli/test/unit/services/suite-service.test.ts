@@ -1,3 +1,4 @@
+import type { AgentCandidate } from '../../../src/agents/types'
 import { createHash } from 'node:crypto'
 import { access, mkdir, mkdtemp, readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -677,6 +678,69 @@ describe('Suite local lifecycle', () => {
     expect(await readFile(join(rootDir, 'alpha', 'SKILL.md'), 'utf8')).toBe('# Alpha')
     const inventory = await new InventoryStore(home).read()
     expect(inventory.items[0]!.targets[0]!.installedBy).toEqual(['suite:@global/editor-pack@1.0.0'])
+  })
+
+  test('rejects a shared member with the same version and different fingerprint', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'skillhub-suite-home-'))
+    const rootDir = await mkdtemp(join(tmpdir(), 'skillhub-suite-root-'))
+    const { plan, downloads } = makePlan()
+    const targets = [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }] satisfies AgentCandidate[]
+    const common = { registry, namespace: 'global', targets, home }
+    await installSuite({ ...common, slug: plan.slug, force: false, client: clientFor(plan, downloads) })
+    const store = new InventoryStore(home)
+    const original = await store.read()
+    const changed = archive('# Different package')
+    const secondPlan = {
+      ...plan, slug: 'editor-pack',
+      members: [{ ...plan.members[0]!, skillVersionId: 90, fingerprint: changed.fingerprint }]
+    }
+    const changedDownloads = { ...downloads, '/downloads/alpha': changed.bytes }
+
+    for (const force of [false, true]) {
+      await expect(installSuite({
+        ...common, slug: secondPlan.slug, force, client: clientFor(secondPlan, changedDownloads)
+      })).rejects.toThrow('cannot change version or fingerprint')
+      expect(await readFile(join(rootDir, 'alpha', 'SKILL.md'), 'utf8')).toBe('# Alpha')
+      expect(await store.read()).toEqual(original)
+    }
+  })
+
+  test.each([false, true])('reports installed snapshot drift with a newer matching release: %s', async (newerMatches) => {
+    const home = await mkdtemp(join(tmpdir(), 'skillhub-suite-home-'))
+    const rootDir = await mkdtemp(join(tmpdir(), 'skillhub-suite-root-'))
+    const { plan, downloads } = makePlan()
+    const common = { registry, namespace: 'global', slug: plan.slug, home }
+    await installSuite({
+      ...common, targets: [{ agent: 'codex', rootDir, scope: 'project', source: 'explicit' }],
+      force: false, client: clientFor(plan, downloads)
+    })
+    const changed = {
+      ...plan,
+      members: [
+        { ...plan.members[0]!, fingerprint: 'sha256:different' },
+        { ...plan.members[1]!, slug: 'gamma' }
+      ]
+    }
+
+    const client = clientFor(changed, downloads)
+    if (newerMatches) {
+      const installedDetail = client.suiteDetail.bind(client)
+      const latest = clientFor({ ...plan, version: '2.0.0' }, downloads)
+      client.suiteDetail = (namespace, slug, version) => version
+        ? installedDetail(namespace, slug, version)
+        : latest.suiteDetail(namespace, slug)
+    }
+
+    const result = await checkSuite({ ...common, client })
+    expect(result.remoteVersion).toBe(newerMatches ? '2.0.0' : plan.version)
+    expect(result.current).toBe(false)
+    expect(result.members.map(member => member.status)).toEqual(['ok', 'ok'])
+    expect(result.installedMemberChanges).toEqual([
+      { coordinate: '@global/alpha', action: 'change', fromVersion: '1.0.0', toVersion: '1.0.0', fingerprintChanged: true },
+      { coordinate: '@global/gamma', action: 'add', toVersion: '2.0.0' },
+      { coordinate: '@global/beta', action: 'remove', fromVersion: '2.0.0' }
+    ])
+    expect(result.latestMemberChanges).toEqual(newerMatches ? [] : result.installedMemberChanges)
   })
 
   test('removing a Suite does not rewrite the same coordinate from another registry', async () => {

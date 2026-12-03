@@ -6,6 +6,7 @@ import { MarkdownRenderer } from '@/features/skill/markdown-renderer'
 import { SuiteLabelPanel } from '@/features/skill/skill-label-panel'
 import { SuiteManagementActions } from '@/features/suite/suite-management-actions'
 import { SuiteMemberTable } from '@/features/suite/suite-member-table'
+import { buildSuiteReturnTo } from '@/features/suite/suite-navigation'
 import { SuiteVersionLedger } from '@/features/suite/suite-version-ledger'
 import { suiteBundleProblemKind } from '@/features/suite/suite-bundle-problem'
 import { SuiteWorkspaceHeader } from '@/features/suite/suite-workspace-header'
@@ -58,7 +59,6 @@ export function SuiteManagementPage() {
     ? { sourceVersion: suite.version }
     : { version: suite.version }
   const canEdit = suite.allowedActions.includes('CREATE_VERSION') || suite.allowedActions.includes('EDIT')
-  const returnTo = `/dashboard/suites/${namespace}/${encodeURIComponent(slug)}?version=${encodeURIComponent(suite.version)}&tab=members`
   const entryReady = suite.members.some(member => member.entry && !member.blockingReason)
   const entryMember = suite.members.find(member => member.entry)
   const availableMembers = suite.members.filter(member => !member.blockingReason).length
@@ -275,7 +275,7 @@ export function SuiteManagementPage() {
         <TabsContent value="members">
           <SuiteMemberTable
             suite={suite}
-            returnTo={returnTo}
+            returnTo={buildSuiteReturnTo(namespace, slug, suite.version, 'members')}
             management
             onEdit={canEdit ? navigateToEditor : undefined}
           />
@@ -288,7 +288,7 @@ export function SuiteManagementPage() {
               slug={slug}
               versions={versions}
               currentSuite={suite}
-              returnTo={`/dashboard/suites/${namespace}/${encodeURIComponent(slug)}?version=${encodeURIComponent(suite.version)}&tab=versions`}
+              returnTo={buildSuiteReturnTo(namespace, slug, suite.version, 'versions')}
               management
               onSelectVersion={(version) => navigate({
                 to: `/dashboard/suites/${namespace}/${encodeURIComponent(slug)}`,

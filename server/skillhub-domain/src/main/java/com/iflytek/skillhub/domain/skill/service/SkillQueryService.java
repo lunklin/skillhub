@@ -62,6 +62,7 @@ public class SkillQueryService {
     private final SkillTagRepository skillTagRepository;
     private final ObjectStorageService objectStorageService;
     private final VisibilityChecker visibilityChecker;
+    private final PinnedSkillVersionResolver pinnedVersions;
     private final PromotionRequestRepository promotionRequestRepository;
     private final ReviewTaskRepository reviewTaskRepository;
     private final SkillSlugResolutionService skillSlugResolutionService;
@@ -90,6 +91,8 @@ public class SkillQueryService {
         this.skillTagRepository = skillTagRepository;
         this.objectStorageService = objectStorageService;
         this.visibilityChecker = visibilityChecker;
+        this.pinnedVersions = new PinnedSkillVersionResolver(
+                namespaceRepository, skillRepository, skillVersionRepository, visibilityChecker);
         this.promotionRequestRepository = promotionRequestRepository;
         this.reviewTaskRepository = reviewTaskRepository;
         this.skillSlugResolutionService = skillSlugResolutionService;
@@ -250,8 +253,7 @@ public class SkillQueryService {
         Namespace namespace = findNamespace(namespaceSlug);
         Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
 
-        if (namespace.getStatus() == com.iflytek.skillhub.domain.namespace.NamespaceStatus.ARCHIVED
-                && !isNamespaceMember(namespace.getId(), currentUserId, userNsRoles)) {
+        if (!VisibilityChecker.canReadNamespace(namespace, currentUserId, userNsRoles)) {
             throw new DomainForbiddenException("error.namespace.archived", namespaceSlug);
         }
 
@@ -397,6 +399,18 @@ public class SkillQueryService {
         SkillVersion skillVersion = findVersion(skill, version);
         assertPreviewAccessible(skill, skillVersion, version, currentUserId, userNsRoles);
 
+        return toVersionDetail(skillVersion);
+    }
+
+    public SkillVersionDetailDTO getPinnedVersionDetail(
+            String namespaceSlug, String skillSlug, String version, Long skillVersionId,
+            String currentUserId, Map<Long, NamespaceRole> userNsRoles, Set<String> platformRoles) {
+        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId,
+                currentUserId, userNsRoles, platformRoles);
+        return toVersionDetail(target.version());
+    }
+
+    private SkillVersionDetailDTO toVersionDetail(SkillVersion skillVersion) {
         return new SkillVersionDetailDTO(
                 skillVersion.getId(),
                 skillVersion.getVersion(),
@@ -490,6 +504,14 @@ public class SkillQueryService {
         return availableFiles(skillVersion.getId());
     }
 
+    public List<SkillFile> listPinnedFiles(
+            String namespaceSlug, String skillSlug, String version, Long skillVersionId,
+            String currentUserId, Map<Long, NamespaceRole> userNsRoles, Set<String> platformRoles) {
+        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId,
+                currentUserId, userNsRoles, platformRoles);
+        return availableFiles(target.version().getId());
+    }
+
     public List<SkillFile> listFilesByTag(
             String namespaceSlug,
             String skillSlug,
@@ -524,6 +546,14 @@ public class SkillQueryService {
         SkillFile file = findFile(skillVersion, filePath);
 
         return readFileContent(file);
+    }
+
+    public InputStream getPinnedFileContent(
+            String namespaceSlug, String skillSlug, String version, Long skillVersionId, String filePath,
+            String currentUserId, Map<Long, NamespaceRole> userNsRoles, Set<String> platformRoles) {
+        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId,
+                currentUserId, userNsRoles, platformRoles);
+        return readFileContent(findFile(target.version(), filePath));
     }
 
     public InputStream getFileContentByTag(
@@ -1010,7 +1040,7 @@ public class SkillQueryService {
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
-        if (namespace.getStatus() == NamespaceStatus.ARCHIVED && !isNamespaceMember(skill.getNamespaceId(), currentUserId, userNsRoles)) {
+        if (!VisibilityChecker.canReadNamespace(namespace, currentUserId, userNsRoles)) {
             throw new DomainForbiddenException("error.namespace.archived", namespace.getSlug());
         }
         if (skill.getStatus() != SkillStatus.ACTIVE && !canManageRestrictedSkill(skill, currentUserId, userNsRoles)) {
@@ -1060,10 +1090,6 @@ public class SkillQueryService {
 
     private boolean isOwner(Skill skill, String currentUserId) {
         return currentUserId != null && skill.getOwnerId().equals(currentUserId);
-    }
-
-    private boolean isNamespaceMember(Long namespaceId, String currentUserId, Map<Long, NamespaceRole> userNsRoles) {
-        return currentUserId != null && userNsRoles.containsKey(namespaceId);
     }
 
     private String resolveOwnerPreviewReviewComment(SkillLifecycleProjectionService.VersionProjection ownerPreviewVersion) {

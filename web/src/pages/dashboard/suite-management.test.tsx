@@ -11,7 +11,8 @@ const mocks = vi.hoisted(() => ({
   search: { version: '1.0.0', tab: undefined as 'members' | 'versions' | 'publishing' | undefined },
 }))
 
-vi.mock('@tanstack/react-router', () => ({
+vi.mock('@tanstack/react-router', async importOriginal => ({
+  ...await importOriginal<typeof import('@tanstack/react-router')>(),
   useNavigate: () => mocks.navigate,
   useParams: () => ({ namespace: 'global', slug: 'demo-yanked' }),
   useSearch: () => mocks.search,

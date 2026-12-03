@@ -117,6 +117,43 @@ class SkillSuiteQueryServiceTest {
     }
 
     @Test
+    void privateSuiteAvailabilityDependsOnTheCurrentReaderAccessToMembers() {
+        Namespace namespace = new Namespace("team", "Team", "owner");
+        SkillSuite suite = new SkillSuite(1L, "private-suite", "Private Suite", "suite-author");
+        SkillSuiteVersion version = new SkillSuiteVersion(10L, "2.0.0", SkillVisibility.PRIVATE, "admin");
+        SkillSuiteVersionMember member = new SkillSuiteVersionMember(
+                20L, new SkillSuiteMemberSelection(30L, 40L, "team", "writer", "1.0.0", "sha256:abc"), 0, true);
+        setId(namespace, 1L);
+        setId(suite, 10L);
+        setId(version, 20L);
+        version.setStatus(SkillSuiteVersionStatus.PUBLISHED);
+        suite.setLatestVersionId(20L);
+
+        when(namespaceRepository.findBySlug("team")).thenReturn(Optional.of(namespace));
+        when(suiteRepository.findByNamespaceIdAndSlug(1L, "private-suite")).thenReturn(Optional.of(suite));
+        when(versionRepository.findById(20L)).thenReturn(Optional.of(version));
+        when(memberRepository.findBySuiteVersionIdOrderByPosition(20L)).thenReturn(List.of(member));
+        when(stateResolver.resolveForViewer(List.of(member), "suite-author", Map.of(1L, NamespaceRole.MEMBER), Set.of()))
+                .thenReturn(List.of(new SkillSuiteMemberState(
+                        30L, 40L, 1L, "Private Writer", "Internal summary", NamespaceStatus.ACTIVE, SkillVisibility.PRIVATE,
+                        SkillStatus.ACTIVE, false, SkillVersionStatus.PUBLISHED, true, false, false)));
+        when(stateResolver.resolveForViewer(List.of(member), "admin", Map.of(1L, NamespaceRole.ADMIN), Set.of()))
+                .thenReturn(List.of(new SkillSuiteMemberState(
+                        30L, 40L, 1L, "Private Writer", "Internal summary", NamespaceStatus.ACTIVE, SkillVisibility.PRIVATE,
+                        SkillStatus.ACTIVE, false, SkillVersionStatus.PUBLISHED, true, false, true)));
+
+        var creatorDetail = service.getDetail("team", "private-suite", null, "suite-author",
+                Map.of(1L, NamespaceRole.MEMBER), Set.of());
+        assertThat(creatorDetail.available()).isFalse();
+        assertThat(creatorDetail.members()).singleElement().satisfies(item -> {
+            assertThat(item.state().viewerCanRead()).isFalse();
+            assertThat(item.availability().reason()).isEqualTo(SkillSuiteMemberBlockingReason.VIEWER_RESTRICTED);
+        });
+        assertThat(service.getDetail("team", "private-suite", null, "admin",
+                Map.of(1L, NamespaceRole.ADMIN), Set.of()).available()).isTrue();
+    }
+
+    @Test
     void unpublishedSuiteUsesTheSuiteCreatorInsteadOfTheVersionAuthor() {
         Namespace namespace = new Namespace("team", "Team", "owner");
         SkillSuite suite = new SkillSuite(1L, "draft-suite", "Draft Suite", "suite-author");

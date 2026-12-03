@@ -23,6 +23,7 @@ import java.time.Duration;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -45,6 +46,7 @@ public class SkillDownloadService {
     private final SkillTagRepository skillTagRepository;
     private final ObjectStorageService objectStorageService;
     private final VisibilityChecker visibilityChecker;
+    private final PinnedSkillVersionResolver pinnedVersions;
     private final ApplicationEventPublisher eventPublisher;
     private final SkillSlugResolutionService skillSlugResolutionService;
 
@@ -67,6 +69,8 @@ public class SkillDownloadService {
         this.skillTagRepository = skillTagRepository;
         this.objectStorageService = objectStorageService;
         this.visibilityChecker = visibilityChecker;
+        this.pinnedVersions = new PinnedSkillVersionResolver(
+                namespaceRepository, skillRepository, skillVersionRepository, visibilityChecker);
         this.eventPublisher = eventPublisher;
         this.skillSlugResolutionService = skillSlugResolutionService;
     }
@@ -126,6 +130,20 @@ public class SkillDownloadService {
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.version.notFound", versionStr));
 
         return downloadVersion(skill, version, currentUserId, userNsRoles);
+    }
+
+    /** Downloads the published version bound by an install plan without resolving by slug. */
+    public DownloadResult downloadPinnedVersion(
+            String namespaceSlug,
+            String skillSlug,
+            String versionStr,
+            Long skillVersionId,
+            String currentUserId,
+            Map<Long, NamespaceRole> userNsRoles,
+            Set<String> platformRoles) {
+        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, versionStr, skillVersionId,
+                currentUserId, userNsRoles, platformRoles);
+        return downloadVersion(target.skill(), target.version(), currentUserId, userNsRoles);
     }
 
     /**

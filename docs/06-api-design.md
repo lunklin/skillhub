@@ -103,7 +103,7 @@ Token 错误保留原信封并增加 `errorCode`、`errorArgs`：缺能力为
 | GET | `/api/v1/skills/{namespace}/{slug}/versions/{version}/files` | 文件清单 |
 | GET | `/api/v1/skills/{namespace}/{slug}/versions/{version}/file?path=...` | 读取单个文件（query param 避免路径中 / 的解析问题） |
 | GET | `/api/v1/skills/{namespace}/{slug}/download` | 按原始 latest 指针选择版本，再检查下载权限；公开分发须已发布，管理预览例外见[生命周期读模型](./14-skill-lifecycle.md#32-lifecycle-projection) |
-| GET | `/api/v1/skills/{namespace}/{slug}/versions/{version}/download` | 下载指定版本包 |
+| GET | `/api/v1/skills/{namespace}/{slug}/versions/{version}/download` | 下载指定版本包，Suite 安装计划可传入可选的 `skillVersionId` 固定已发布版本 |
 | GET | `/api/v1/skills/{namespace}/{slug}/resolve` | 解析技能版本（支持 query param: `version`、`tag`、`hash`） |
 | GET | `/api/v1/skills/{namespace}/{slug}/tags/{tagName}/download` | 按标签下载（解析标签指向的版本后下载） |
 | GET | `/api/v1/skills/{namespace}/{slug}/tags/{tagName}/files` | 按标签查看文件清单 |
@@ -137,6 +137,8 @@ Public API 的可见性规则：
 
 实现与边界测试：[SkillWebUrls](../server/skillhub-app/src/main/java/com/iflytek/skillhub/service/SkillWebUrls.java)、
 [SkillWebUrlsTest](../server/skillhub-app/src/test/java/com/iflytek/skillhub/service/SkillWebUrlsTest.java)。
+
+Suite 的唯读固定版本页面通过可选查询参数 `skillVersionId` 读取详情、文件清单和单个文件。这三个 GET 和包下载均按 ID 选定版本，核对命名空间、slug 和版本号，并在每次请求时重新检查成员可见性与发布状态。Web 同名线路支持同一参数。省略参数时沿用普通 Skill 的坐标解析规则。
 
 `GET /api/v1/skills/{namespace}/{slug}/versions/{version}` 的 `data` 字段除版本基础信息外，还必须包含：
 
