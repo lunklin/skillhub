@@ -34,7 +34,7 @@ Session 走 `/api/web`。PAT 走 `/api/v1`，具 `skill:read`、`skill:submit`�
 - 在隔離環境建立兩個 TEAM 空間。讓一般使用者在 A 發布團隊版和私有版，在 B 發布團隊版。保留 A 中另一所有者的內部技能、已拒絕版本和待審版本，再移除該一般使用者的 A 成員身分。
 - 使用同一使用者的 Session 與具上述 scope 的 PAT 重跑表列入口。取回固定版本 ZIP 並比對 `SKILL.md`，再核對發布指標、可見性、版本狀態與標籤。瀏覽器另在開啟可見性對話框後，由獨立管理員 Session 移除成員並提交一次變更。
 - 用同一位所有者的 `skill:read` PAT 執行 `skillhub install <namespace>/<slug> --version 1.0.0 --dir <temp-dir>`，比對實際檔案，再嘗試安裝同空間另一所有者的固定版。
-- 使用候選的 PostgreSQL 定向測試補驗 Token scope、可見性、收藏、Suite、推廣與審核。既有 [審核工作台驗收](../unify-review-workbench/acceptance.md) 保留其他交付範圍與人工驗收項目。
+- 使用候選的 PostgreSQL 定向測試補驗 Token scope、可見性、收藏、Suite、推廣與審核。既有 [審核工作台驗收](../2026-12-03-unify-review-workbench/acceptance.md) 保留其他交付範圍與人工驗收項目。
 
 候選定向測試通過後端 552 項、Web 189 項、CLI 55 項。另通過三項 Chromium 和一項實際 CLI 安裝案例。PR #30 的驗收已隨 `07d5f6ca` 在 Mac mini 部署結案，完整跨瀏覽器驗收由各變更的人工驗收項目追蹤。[正式部署與結案](deployment.md)
 
