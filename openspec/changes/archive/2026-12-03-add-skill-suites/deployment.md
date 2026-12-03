@@ -19,4 +19,4 @@
 | 資料庫與發布管制 | Flyway 使用 `classpath:db/managed-v132`，V135 的 136 筆遷移紀錄逐筆相同。既有發布設定、受管審核標記與 Tailnet 路由均保留。 |
 | 備份與回退 | 切換前 PostgreSQL 與套件卷備份通過可讀性及 SHA-256 驗證。回退點為 `07d5f6ca4edea524bf1c5a9f0ec7541b0e5f0cfc` 的 Server/Web 映像及原 Compose 設定。應用回退維持資料庫 V135。 |
 
-原始收據、映像讀回與備份保存在主機的私有營運紀錄。[受管發布與回退手冊](../../../docs/managed-skill-submission.md)
+原始收據、映像讀回與備份保存在主機的私有營運紀錄。[受管發布與回退手冊](../../../../docs/managed-skill-submission.md)
