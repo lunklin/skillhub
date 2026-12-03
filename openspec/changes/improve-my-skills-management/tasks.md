@@ -52,3 +52,7 @@
 | REQ-DASH-01、02 | 桌面及 390 px 驗證首頁、市場、開源技能、套件、詳情、控制台及個人設定的共用框架和可用寬度。 |
 
 本輪以已確認的設計尺寸及實際畫面驗收。使用者於 2026-12-04 確認此隔離 Preview 人工驗收通過。 [站點驗收環境](../configure-site-presentation/tasks.md#2026-12-04-驗收)
+
+## 2026-12-04 結案
+
+第 7 項驗收及正式部署完成。PR #42 合併版 `a3ec0e41` 已在 Mac mini 驗證「我的技能」頁面入口及服務健康，Preview 已關閉。 [共同驗收紀錄](../configure-site-presentation/acceptance.md) · [正式部署紀錄](../configure-site-presentation/deployment.md)
