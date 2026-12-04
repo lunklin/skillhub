@@ -1,5 +1,7 @@
 # Introduction
 
+See [registry resources and versions](./guide/registry-concepts.html) for the relationship between skills, versions, and Suites.
+
 SkillHub is a self-hosted registry for distributing and governing Agent skills. Authors submit packages containing `SKILL.md`; the registry stores versions and applies access control, scanning and review workflows. Consumers discover skills through the website and install files into a target Agent's skill directory through the CLI. This page explains responsibilities and object selection for consumers, authors and operators; it does not replace operational guides.
 
 ## Registry responsibilities and boundaries

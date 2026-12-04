@@ -133,3 +133,5 @@ skillhub upgrade @team/example-skill
 ```
 
 升级可能受本地修改、共享目录或来源保护限制，必须先读取计划；不要默认添加 `--force`。本页终点是单技能首次可用，后续卸载、版本管理及完整选项见[CLI 参考](./guide/cli.html)；作者发布和部署任务从[文档导航](./guide/index.html)进入。
+
+需要发布后交付他人使用时，按[从发布到安装](./guide/release-and-install.html)核对扫描、审核和安装结果。

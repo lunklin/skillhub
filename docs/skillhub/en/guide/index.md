@@ -9,6 +9,12 @@ Select the required task. [Quick Start](../quickstart.html) covers the first ins
 - [Quick start](../quickstart.html): find, install, and use a skill in the target Agent.
 - [FAQ](../faq.html): troubleshoot login, installation, and configuration.
 
+## Core concepts
+
+- [Registry resources and versions](./registry-concepts.html)
+- [Permissions and visibility](./access-and-visibility.html)
+- [Skill and review states](./resource-states.html)
+
 ## Use skills
 
 | Task | Read |
@@ -20,6 +26,8 @@ Select the required task. [Quick Start](../quickstart.html) covers the first ins
 
 ## Author skills
 
+- [Publish and install a version](./release-and-install.html)
+
 Prepare `SKILL.md` and its supporting files, then submit. An accepted submission still needs its scan, review, and final version state checked.
 
 - [Publish and update skills](./skill-publish.html): package structure, metadata, uploading, and version management.
@@ -27,6 +35,7 @@ Prepare `SKILL.md` and its supporting files, then submit. An accepted submission
 
 ## Team governance
 
+- [Team-only automatic publication](./team-auto-publication.html)
 - [Manage namespaces](./namespace.html): members, roles, and resource visibility.
 - [Review submissions](./review.html): handle Skill and Suite applications.
 - [Configure scanning](./scanner.html): connect the scanning service and interpret results.
@@ -36,9 +45,11 @@ Prepare `SKILL.md` and its supporting files, then submit. An accepted submission
 
 These guides apply to self-hosted registry operation. Select a deployment method before configuring optional integrations.
 
+- [Choose a deployment method](./deployment-options.html)
 - [Deploy with Docker](./deployment.html): installation, configuration, upgrades, and backups.
 - [Kubernetes deployment (Kustomize / Helm)](./kubernetes.html): choose either the manifest path or the separate Chart path.
 - [Frontend analytics](./frontend-analytics.html): optional configuration-based integration, consent, and failure checks; match the guide to the deployed version.
+- [Homepage picks and collections](./homepage-recommendations.html)
 - [Configure avatar machine moderation](./avatar-moderation-configuration.html): provider selection, private credentials, service updates, and actual-call acceptance for deployment operators.
 
 ## Develop and integrate

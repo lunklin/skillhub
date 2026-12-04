@@ -1,5 +1,7 @@
 # Manage Namespaces
 
+See [permissions and visibility](./access-and-visibility.html) for platform roles, namespace roles, and skill visibility.
+
 This page covers team namespace creation, membership maintenance and lifecycle governance for authorized operators. Skill ownership, platform roles and namespace roles are managed separately. Creating or managing a namespace does not grant a platform role. Lifecycle actions on this page do not apply to `GLOBAL` or other non-team types.
 
 ## Prerequisites and Responsibilities

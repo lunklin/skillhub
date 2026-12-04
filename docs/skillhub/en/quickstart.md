@@ -133,3 +133,5 @@ skillhub upgrade @team/example-skill
 ```
 
 Local changes, shared directories or source protections may block an upgrade, so the plan must be read first. Do not add `--force` by default. This page ends with first use of one skill. Removal, version management and full options are in the [CLI reference](./guide/cli.html); authoring and deployment tasks start from the [documentation navigator](./guide/index.html).
+
+When publishing for other users, follow [publish and install a version](./guide/release-and-install.html) to check scanning, review, and installation.

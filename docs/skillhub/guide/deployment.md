@@ -1,5 +1,7 @@
 # Docker Compose 部署与升级
 
+各部署路径及配置来源见[选择部署方式](./deployment-options.html)。
+
 使用已有 Registry 安装技能不需要部署服务。只有需要自托管 Registry 时才执行本页流程。源码开发使用 `make dev-all`；容器回归使用 `make staging`；正式单机交付使用 `compose.release.yml`。集群部署见 [Kubernetes](kubernetes.html)。
 
 ## 一键脚本部署

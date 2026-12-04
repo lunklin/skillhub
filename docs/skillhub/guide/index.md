@@ -9,6 +9,12 @@
 - [快速开始](../quickstart.html)：搜索、安装，在 Agent 中使用。
 - [常见问题](../faq.html)：排查登录、安装和配置问题。
 
+## 共用概念
+
+- [注册中心的资源与版本](./registry-concepts.html)
+- [权限与可见范围](./access-and-visibility.html)
+- [技能与审核状态](./resource-states.html)
+
 ## 使用技能
 
 | 操作目标 | 阅读 |
@@ -20,6 +26,8 @@
 
 ## 创作与发布
 
+- [从发布到安装](./release-and-install.html)
+
 先准备 `SKILL.md` 和所需文件，再提交发布。提交成功后仍需跟踪扫描、审核及最终版本状态。
 
 - [发布与更新技能](./skill-publish.html)：包结构、元数据、上传和版本管理。
@@ -27,6 +35,7 @@
 
 ## 团队与治理
 
+- [团队内自动发布](./team-auto-publication.html)
 - [管理命名空间](./namespace.html)：成员、角色和资源可见范围。
 - [审核技能与套装](./review.html)：处理技能与套装申请。
 - [安全扫描与报告](./scanner.html)：扫描服务接入及结果解读。
@@ -36,9 +45,11 @@
 
 仅在需要自己运行注册中心时阅读。先选择部署方式，再配置所需的可选能力。
 
+- [选择部署方式](./deployment-options.html)
 - [Docker 部署](./deployment.html)：安装、配置、升级和备份。
 - [Kubernetes 部署（Kustomize / Helm）](./kubernetes.html)：选择清单或独立 Chart 路径。
 - [前端动作统计](./frontend-analytics.html)：可选配置化接入、授权与故障验收，按部署版本选择配置。
+- [首页精选与专题](./homepage-recommendations.html)
 - [配置头像机器审核服务](./avatar-moderation-configuration.html)：部署方选择供应商、注入凭据、更新服务并验证实际调用。
 
 ## 开发与集成
