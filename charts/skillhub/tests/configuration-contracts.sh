@@ -655,16 +655,29 @@ PY_SECRET_RENDER
 # Notification policy is opt-in; credentials are supplied with existing extraEnv Secret refs.
 grep -Fq 'notification-email-enabled: "false"' "$TMP_DIR/default.yaml" \
   || fail "Notification email must stay off by default"
+
+# A pre-email release can have no notificationEmail block under --reuse-values.
+render legacy-notification-email "$CHART_DIR" --set notificationEmail=null \
+  --set-string publicBaseUrl=https://skills.example.com/portal \
+  --show-only templates/configmap.yaml >"$TMP_DIR/legacy-notification-email.yaml"
+for field in 'enabled: "false"' 'window: "60"' 'public-url: "https://skills.example.com/portal"' \
+  'from-address: ""' 'from-name: "SkillHub"'; do
+  grep -Fxq "  notification-email-$field" "$TMP_DIR/legacy-notification-email.yaml" \
+    || fail "Missing pre-email upgrade default: $field"
+done
+
 render notification-email "$CHART_DIR" \
   --set notificationEmail.enabled=true \
-  --set notificationEmail.digestWindowMinutes=60 \
+  --set notificationEmail.digestWindowMinutes=37 \
   --set notificationEmail.publicBaseUrl=https://skills.example.com/portal \
   --set notificationEmail.fromAddress=notifications@example.com \
+  --set-string 'notificationEmail.fromName=Registry Notifications' \
   >"$TMP_DIR/notification-email.yaml"
-grep -Fq 'notification-email-window: "60"' "$TMP_DIR/notification-email.yaml" \
-  || fail "Notification digest window must reach the config map"
-grep -Fq 'notification-email-public-url: "https://skills.example.com/portal"' "$TMP_DIR/notification-email.yaml" \
-  || fail "Notification links must use the configured public URL"
+for field in 'enabled: "true"' 'window: "37"' 'public-url: "https://skills.example.com/portal"' \
+  'from-address: "notifications@example.com"' 'from-name: "Registry Notifications"'; do
+  grep -Fxq "  notification-email-$field" "$TMP_DIR/notification-email.yaml" \
+    || fail "Missing configured notification email value: $field"
+done
 for key in ENABLED DIGEST_WINDOW_MINUTES PUBLIC_BASE_URL FROM_ADDRESS FROM_NAME; do
   grep -Fq "name: SKILLHUB_NOTIFICATION_EMAIL_$key" "$TMP_DIR/notification-email.yaml" \
     || fail "Missing notification email deployment environment: $key"

@@ -63,8 +63,9 @@ data:
   builtin-skills-enabled: {{ .Values.builtinSkills.enabled | quote }}
 
   # Notification email: policy seeds, plus deployment-owned sender identity.
-  notification-email-enabled: {{ .Values.notificationEmail.enabled | quote }}
-  notification-email-window: {{ .Values.notificationEmail.digestWindowMinutes | quote }}
-  notification-email-public-url: {{ .Values.notificationEmail.publicBaseUrl | default .Values.publicBaseUrl | quote }}
-  notification-email-from-address: {{ .Values.notificationEmail.fromAddress | quote }}
-  notification-email-from-name: {{ .Values.notificationEmail.fromName | quote }}
+  {{- $notificationEmail := .Values.notificationEmail | default dict }}
+  notification-email-enabled: {{ dig "enabled" false $notificationEmail | quote }}
+  notification-email-window: {{ dig "digestWindowMinutes" 60 $notificationEmail | quote }}
+  notification-email-public-url: {{ dig "publicBaseUrl" "" $notificationEmail | default .Values.publicBaseUrl | default "" | quote }}
+  notification-email-from-address: {{ dig "fromAddress" "" $notificationEmail | quote }}
+  notification-email-from-name: {{ dig "fromName" "SkillHub" $notificationEmail | quote }}
