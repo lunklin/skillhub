@@ -179,7 +179,7 @@ flowchart LR
 
 内部合同的逻辑顺序为 `claim → renew → package admission → upload authorization → package report → complete/fail`。`package report` 确认的是摄入记录已持久化；Java 后台处理与审核拥有独立状态。高水位时 Java 可下发仓库的“仅检查 HEAD”工作模式，Go 只回报当前 commit，不能上传包或推进“已完整处理”检查点。以下状态名是设计语义，不预设必须照字面增加数据库枚举：
 
-状态转换、检查点及异常恢复见 [state-model.md](state-model.md)。字段和 HTTP 错误语义以 [内部 OpenAPI 合同](../../../docs/api/github-sync-internal.openapi.yaml)为准；调用流程与联调边界见[接口说明](../../../docs/api/github-sync-internal.md)。此阶段合同是实现目标，尚无 Java/Go 端点。
+状态转换、检查点及异常恢复见 [state-model.md](state-model.md)。字段和 HTTP 错误语义以 [内部 OpenAPI 合同](../../../../docs/api/github-sync-internal.openapi.yaml)为准；调用流程与联调边界见[接口说明](../../../../docs/api/github-sync-internal.md)。此阶段合同是实现目标，尚无 Java/Go 端点。
 
 版本化内部 OpenAPI 合同单独维护，计划放在现有 `docs/api/` 下的 `github-sync-internal.openapi.yaml`，与该目录已存在的认证合同并列；它只描述机器接口，不混入面向 Web 的公开 OpenAPI 或自动生成的 Web SDK。该文件是 Java/Go 协议字段、错误语义和兼容窗口的唯一合同，OpenSpec 则保留业务行为与验收要求，二者不复制同一份规格。Java 实现和 Go 客户端都需有合同样例与兼容性检查。`claim` 返回任务快照及租约代际，空队列时返回无任务；`renew` 只延长当前代际；上传授权只允许当前任务、commit、Skill 路径对应的临时对象；`package report` 重放同一业务键应返回已有摄入结果，内容冲突或旧租约应拒绝；`complete/fail` 回报完整枚举范围、逐路径终态、额度与可重试时间。服务端拒绝未知协议主版本，兼容的字段增加不得改变已存在状态含义。跨服务错误至少区分认证失效、租约失效、对象或摘要不符、可重试采集失败、GitHub 限流、来源不可读和不可恢复的包规则失败；Go 据此决定重试、停止或回报，而不是把所有非 2xx 当成可重试。
 

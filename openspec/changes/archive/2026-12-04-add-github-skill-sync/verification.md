@@ -13,12 +13,12 @@ make lint-web
 make test-frontend
 make build-frontend
 (cd github-sync-go && go test -count=1 ./... && go vet ./...)
-openspec validate add-github-skill-sync --strict
+openspec validate --all --strict
 bash scripts/tests/validate-release-config-test.sh
 bash charts/skillhub/tests/configuration-contracts.sh
 ```
 
-后端定向测试必须包含 `-am`，不能使用本机旧模块产物替代依赖构建。Go 普通测试不访问 GitHub；显式公网用例和 Go–Java HTTP 互操作入口见 [Go README](../../../github-sync-go/README.md)。数据库、MinIO、并发及重启用例需要 Docker；条件跳过必须独立报告，不能计为通过。
+后端定向测试必须包含 `-am`，不能使用本机旧模块产物替代依赖构建。Go 普通测试不访问 GitHub；显式公网用例和 Go–Java HTTP 互操作入口见 [Go README](../../../../github-sync-go/README.md)。数据库、MinIO、并发及重启用例需要 Docker；条件跳过必须独立报告，不能计为通过。
 
 ## 集成验收范围
 
@@ -33,7 +33,7 @@ bash charts/skillhub/tests/configuration-contracts.sh
 | 浏览器与性能 | 三页签及抽屉、按需正文/差异和缓存、深浅主题与窄屏、大列表服务端分页、响应大小/延迟/数据库执行计划 |
 | 安全与升级 | API/日志/指标不泄漏凭证或正文；Java/Go 配套升级能力门；最终镜像与验收提交一致 |
 
-最终交付应使用隔离的 release Compose、MinIO 与 Scanner，记录实际提交、配置生效、迁移历史、业务断言及清理结果。配置和启动命令见 [管理员手册](../../../docs/github-sync-operations.md)。不要把编译、mock 响应、历史样本或条件跳过当作部署与公网采集通过。
+最终交付应使用隔离的 release Compose、MinIO 与 Scanner，记录实际提交、配置生效、迁移历史、业务断言及清理结果。配置和启动命令见 [管理员手册](../../../../docs/github-sync-operations.md)。不要把编译、mock 响应、历史样本或条件跳过当作部署与公网采集通过。
 
 ## 6.1 部署演练（2026-12-04）
 

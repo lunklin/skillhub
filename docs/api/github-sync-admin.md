@@ -1,6 +1,6 @@
 # GitHub 同步管理接口（实施中）
 
-本页记录已落地的管理接口；完整业务规则以 [OpenSpec](../../openspec/changes/add-github-skill-sync/README.md) 为准。普通用户会话、GitHub 凭证和 Go 服务密钥均不能代替平台 `SUPER_ADMIN` 权限。写入接口沿用 Web 会话的 CSRF 校验，并记录操作审计。
+本页记录已落地的管理接口；完整业务规则以 [OpenSpec](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/README.md) 为准。普通用户会话、GitHub 凭证和 Go 服务密钥均不能代替平台 `SUPER_ADMIN` 权限。写入接口沿用 Web 会话的 CSRF 校验，并记录操作审计。
 
 ## 系统级公开 GitHub 凭证
 
@@ -170,7 +170,7 @@ Go 服务独立于工作池，每 30 秒向内部 `/heartbeat` 发送一次受�
 
 ## 统一技能同步管理
 
-产品方案见[统一管理入口](../../openspec/changes/add-github-skill-sync/unified-admin.md)，状态与一致性约束见[实施合同](../../openspec/changes/add-github-skill-sync/unified-admin-contract.md)。下列接口固定管理平台 `@github`，需要 `SUPER_ADMIN` 会话；写请求沿用 CSRF，返回既有 `ApiResponse` 包装并设置 `Cache-Control: no-store`。TEAM 继续使用 namespace 来源接口。
+产品方案见[统一管理入口](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/unified-admin.md)，状态与一致性约束见[实施合同](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/unified-admin-contract.md)。下列接口固定管理平台 `@github`，需要 `SUPER_ADMIN` 会话；写请求沿用 CSRF，返回既有 `ApiResponse` 包装并设置 `Cache-Control: no-store`。TEAM 继续使用 namespace 来源接口。
 
 ### 仓库列表与详情
 

@@ -1,9 +1,9 @@
 # 官方 GitHub 深度探索接口增量（D2）
 
 > V119统一管理补充：平台全部任务现在还要求 `platform-pause/v1`。当前Go声明四项官方能力加平台暂停能力，缺少后者的旧实例不能领取 `@github` 任务，也不显示为兼容实例。TEAM规则不变。管理员入口合并至“技能同步 → 采集配置”，详见[统一管理接口](github-sync-admin.md#统一技能同步管理)。
-管理端机器可读合同见 [管理 OpenAPI](github-deep-discovery.openapi.yaml)，Java–Go见 [内部 OpenAPI](github-sync-internal.openapi.yaml)。本文固定当前协议；验证入口和限制见[验证说明](../../openspec/changes/add-github-skill-sync/verification.md)。
+管理端机器可读合同见 [管理 OpenAPI](github-deep-discovery.openapi.yaml)，Java–Go见 [内部 OpenAPI](github-sync-internal.openapi.yaml)。本文固定当前协议；验证入口和限制见[验证说明](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/verification.md)。
 
-正式行为以 [需求](../../openspec/changes/add-github-skill-sync/deep-discovery.md)、[设计](../../openspec/changes/add-github-skill-sync/deep-discovery-design.md) 为准。本文固定字段与交互合同，物理表、索引与迁移见同一 OpenSpec 下的[持久化设计](../../openspec/changes/add-github-skill-sync/deep-discovery-storage.md)。
+正式行为以 [需求](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/deep-discovery.md)、[设计](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/deep-discovery-design.md) 为准。本文固定字段与交互合同，物理表、索引与迁移见同一 OpenSpec 下的[持久化设计](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/deep-discovery-storage.md)。
 
 ## 1. 已核对的实现基线
 
@@ -15,7 +15,7 @@
 | `github-sync-go/internal/controlplane/client.go` | Go生产工作池声明四项官方能力，执行官方客户端与循环 | 启用前全部Java/Go升级；实例能力心跳已持久化并验证 |
 | `server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/GithubSyncWorkerHeartbeatController.java`、`repository/GithubSyncWorkerPresenceRepository.java` | 保留legacy全局联系时间，同时保存实例ID、协议与能力 | 官方在线判定使用实例能力和最近联系；心跳不证明业务正在推进 |
 
-Web SDK 已从当前 Java 运行时 `/v3/api-docs` 生成。管理页面使用生成类型；Go wire 类型与内部合同保持同步。受控集成验证不替代真实 GitHub 搜索效果对照，完整边界见[验证说明](../../openspec/changes/add-github-skill-sync/verification.md)。
+Web SDK 已从当前 Java 运行时 `/v3/api-docs` 生成。管理页面使用生成类型；Go wire 类型与内部合同保持同步。受控集成验证不替代真实 GitHub 搜索效果对照，完整边界见[验证说明](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/verification.md)。
 
 ## 2. 管理端路径与授权
 
@@ -82,7 +82,7 @@ current独立统计此刻曾有官方出处的@github仓库：pendingRepositoryC
 
 ## 6. 内部能力协商与固定快照
 
-保留 `/internal/github-sync/v1`、`protocolMajor=1`、原任务kind、原discovery.entryType、状态和错误枚举。以下兼容扩展已接线，验证范围见[验证说明](../../openspec/changes/add-github-skill-sync/verification.md)：
+保留 `/internal/github-sync/v1`、`protocolMajor=1`、原任务kind、原discovery.entryType、状态和错误枚举。以下兼容扩展已接线，验证范围见[验证说明](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/verification.md)：
 
 1. claim新增可选 `capabilities: string[]`（最多32项），缺省空表示只支持旧任务。官方发现任务要求 `official-discovery/v1`、`official-checkpoint/v1`、`official-pause/v1` 全部匹配；官方独占候选的REPOSITORY_SYNC任务仅要求新增控制能力 `official-pause/v1`（已有仓库采集协议能力仍适用）；不兼容时不领取该任务，仍可领取适配的旧任务或返回204。未知能力忽略，不能当通配支持。
 2. 官方发现仍是kind=DISCOVERY，但仅返回 `officialDiscovery`，不返回legacy discovery；response.requiredCapabilities明示完整能力集合。官方独占候选仓库任务同样携带requiredCapabilities并受领取过滤，以确保暂停合同生效。来源已登记或其他入口独立需要时保留对应既有执行资格。
@@ -127,7 +127,7 @@ Go无联系时Java保留任务、检查点和retryAt，优先显示等待采集�
 
 ## 9. 验收与后续扩展
 
-当前预算档位已使用持久预约节奏，具体规则见[预算设计](../../openspec/changes/add-github-skill-sync/deep-discovery-design.md#3-预算凭证与暂停)。未知额度主体不强行合并，统计缺失不补造历史；非空次级分片和代码搜索不属于默认策略。验收须观察能力门、配置并发、多渠道去重、检查点原子、关闭/排除竞态、独立入口继续运行、接管、统计归因以及列表规模，见[验证说明](../../openspec/changes/add-github-skill-sync/verification.md)。
+当前预算档位已使用持久预约节奏，具体规则见[预算设计](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/deep-discovery-design.md#3-预算凭证与暂停)。未知额度主体不强行合并，统计缺失不补造历史；非空次级分片和代码搜索不属于默认策略。验收须观察能力门、配置并发、多渠道去重、检查点原子、关闭/排除竞态、独立入口继续运行、接管、统计归因以及列表规模，见[验证说明](../../openspec/changes/archive/2026-12-04-add-github-skill-sync/verification.md)。
 
 ## 14. 有界顺序时间分片（V112）
 

@@ -12,8 +12,8 @@
 - [官方深度探索需求](deep-discovery.md)、[设计与验收矩阵](deep-discovery-design.md)、[持久化设计](deep-discovery-storage.md)
 - [Go 服务产品需求](go-service-prd.md)
 - [总体架构](design.md)与[状态／检查点设计](state-model.md)
-- [Java–Go 内部 OpenAPI](../../../docs/api/github-sync-internal.openapi.yaml)与[接口说明](../../../docs/api/github-sync-internal.md)
-- [官方探索管理 OpenAPI](../../../docs/api/github-deep-discovery.openapi.yaml)与[接口说明](../../../docs/api/github-deep-discovery.md)
+- [Java–Go 内部 OpenAPI](../../../../docs/api/github-sync-internal.openapi.yaml)与[接口说明](../../../../docs/api/github-sync-internal.md)
+- [官方探索管理 OpenAPI](../../../../docs/api/github-deep-discovery.openapi.yaml)与[接口说明](../../../../docs/api/github-deep-discovery.md)
 - [实施任务与剩余事项](tasks.md)
 - [验证说明](verification.md)
 
@@ -25,6 +25,6 @@ Java 持久配置、任务和恢复状态，Go 独立执行公开仓库发现与
 
 ## 启用边界
 
-官方探索默认关闭。全平台和 namespace 水位初始为空，管理员配置前 Java 拒绝新候选树检查与逐包准入；已登记来源仍可执行 HEAD 检查。Go 在线、GitHub 凭证／额度可用、预算和容量允许是不同条件，启用开关不等于任务已执行。配置与部署步骤见[运行手册](../../../docs/github-sync-operations.md)。
+官方探索默认关闭。全平台和 namespace 水位初始为空，管理员配置前 Java 拒绝新候选树检查与逐包准入；已登记来源仍可执行 HEAD 检查。Go 在线、GitHub 凭证／额度可用、预算和容量允许是不同条件，启用开关不等于任务已执行。配置与部署步骤见[运行手册](../../../../docs/github-sync-operations.md)。
 
 OpenSpec 保存正式需求、设计和验收标准；Trellis 仅保留本地执行记录，不作为第二套需求，也不提交本地任务与凭证。
