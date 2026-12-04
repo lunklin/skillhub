@@ -54,6 +54,8 @@ cp secret.yaml.example secret.yaml
 
 **Secret 配置项**：
 
+OAuth 登录按供应商配置。未启用的供应商省略其 ID 和 Secret 键。空字符串会覆盖应用默认值，导致认证初始化失败。 单机 Redis 应省略 `redis-sentinel-password`，避免应用启用 Sentinel 配置。
+
 | 键 | 说明 | 必填 |
 |---|---|---|
 | spring-datasource-url | PostgreSQL 连接 URL | 是 |
@@ -62,6 +64,7 @@ cp secret.yaml.example secret.yaml
 | redis-password | Redis 数据节点密码 | 否 |
 | redis-sentinel-password | Redis Sentinel 独立密码 | 否 |
 | bootstrap-admin-password | 管理员密码 | 是 |
+| skillhub-download-anon-cookie-secret | 匿名下载 Cookie 签名密钥，至少 32 字符的随机值 | 是 |
 | github-sync-service-token | 可选 Go 采集服务与 Java 之间的共享服务密钥，启用时至少 32 字符 | 仅启用采集时必填 |
 | github-sync-credential-keys | 系统级 GitHub Token 加密密钥环，格式 `v1=<32 字节随机密钥的 Base64>` | 后台配置 Token 时必填 |
 | github-sync-active-credential-key-version | 写入新密文时使用的密钥版本，例如 `v1` | 配置加密密钥环时必填 |

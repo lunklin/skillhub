@@ -47,6 +47,8 @@ kubectl create namespace skillhub
 
 ### 2. 配置 Secret
 
+OAuth 登录按供应商配置。未启用的供应商省略其 ID 和 Secret 键。空字符串会导致认证初始化失败。 单机 Redis 应省略 `redis-sentinel-password`，避免应用启用 Sentinel 配置。
+
 ```bash
 cd deploy/k8s
 
@@ -64,6 +66,7 @@ cp base/secret.yaml.example base/secret.yaml
 | spring-datasource-username | 数据库用户名 | 是 |
 | spring-datasource-password | 数据库密码 | 是 |
 | bootstrap-admin-password | 管理员密码 | 是 |
+| skillhub-download-anon-cookie-secret | 匿名下载 Cookie 签名密钥，至少 32 字符的随机值 | 是 |
 | oauth2-github-client-id | GitHub OAuth ID | 否 |
 | oauth2-github-client-secret | GitHub OAuth 密钥 | 否 |
 | skill-scanner-llm-api-key | LLM API 密钥 | 否 |

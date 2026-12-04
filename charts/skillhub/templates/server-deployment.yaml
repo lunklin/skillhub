@@ -97,7 +97,7 @@ spec:
             {{- end }}
             {{- end }}
             - name: SKILLHUB_GITHUB_SYNC_STAGING_CAPACITY_LIMIT_BYTES
-              value: {{ .Values.githubSync.stagingCapacityLimitBytes | quote }}
+              value: {{ .Values.githubSync.stagingCapacityLimitBytes | int64 | quote }}
             {{- if .Values.githubSync.enabled }}
             - name: SKILLHUB_GITHUB_SYNC_SERVICE_TOKENS
               valueFrom:

@@ -35,6 +35,24 @@ bash charts/skillhub/tests/configuration-contracts.sh
 
 最终交付应使用隔离的 release Compose、MinIO 与 Scanner，记录实际提交、配置生效、迁移历史、业务断言及清理结果。配置和启动命令见 [管理员手册](../../../docs/github-sync-operations.md)。不要把编译、mock 响应、历史样本或条件跳过当作部署与公网采集通过。
 
+## 6.1 部署演练（2026-12-04）
+
+基准为 `13fc0dcc`。Go 从该版本的 Dockerfile 构建，Java 复用 `6682b0e7` 镜像，Scanner 复用 `c6911c6f` 镜像。两者各自的源码目录与基准相同。使用隔离 Compose 项目和 kind 集群。测试仓库、账号、服务密钥和 GitHub 凭证均为临时演练数据。
+
+| 场景 | 实测结果 |
+| --- | --- |
+| 开发与发布入口 | 开发命令连接隔离 Java。staging 与两个 release 项目在默认配置下无 Go worker。启用 profile 后，各 worker 的就绪检查通过。两个 release 数据库从空库迁移至 V135 |
+| 密钥及出站代理 | Java 拒绝错误的服务身份。管理接口可保存 GitHub 凭证而不在读回中暴露 Token。真实 Go 和 Git 经受限代理读取合成 API 和 Git 仓库。代理只收到 GitHub 和 API 主机的请求。内部 Java 和 S3 上传成功，未使用代理例外列表 |
+| 容量与恢复 | 本地及 S3 各使用 96 MiB tmpfs。8 MiB 单仓库预算触发 `RETRY_WAIT / CAPACITY`，零收件。停止 Go、提高预算至 64 MiB 后，任务沿同一固定 commit 续跑。演练仅将隔离任务的下次重试时间提前 |
+| 收件与审核 | 本地走 `LOCAL_STREAM`，S3 兼容存储走 `S3_PRESIGNED_PUT`。两边各接受两个路径，Scanner 后续处理后均进入同步待审队列。目标命名空间零发布 |
+| 在途停机 | 本地模式在第二个合成 commit 的首包已持久收件后停止 Go。隔离库中仅提前该租约的到期时间。重启后使用新租约继续相同 commit，保留首包收件 ID，接受剩余路径 |
+| Kubernetes | kind 中以基础 Kustomize 启动应用，再单独安装 Go Deployment。Helm 先安装默认关闭的应用，再启用单副本 Go。两条路径均验证 96 MiB 内存卷、服务身份就绪和 GitHub 凭证密钥注入。移除可选 Deployment 或关闭 Helm 的开关后，Java 仍通过就绪检查 |
+| 镜像矩阵 | 按工作流构建 `linux/arm64` 和 `linux/amd64`。两种镜像均启动实际 worker 并通过连向 Java 的就绪检查。amd64 在 ARM 主机使用模拟执行 |
+
+演练修复了两个配置入口。Helm 的 YAML 文件可能将大整数渲染为科学记数法，Go 拒绝该格式。模板现以十进制整数输出，并用 values 文件回归。基础 K8s 现将匿名下载签名密钥从 Secret 传给 Java，示例省略未启用的 OAuth 与 Redis Sentinel 键。修复后复验 Helm 与 Kustomize 的实际就绪及凭证写入。
+
+Go 测试、发布配置校验器回归、Helm lint、Helm 配置契约和 OpenSpec strict 通过。演练使用 PostgreSQL、Redis、Scanner 及所选对象存储。GitHub 流量由隔离代理转到受控仓库，未验证公网速率、真实 Token 或生产容量。已清理隔离容器、数据卷和 kind 集群。应用镜像未发布。
+
 ## 验证边界
 
-ARM64 整镜像、持续公网召回、长期容量、所有旧二进制混跑及反向数据库降级需要各自独立验收；本地功能用例不能给出这些保证。搜索受 GitHub 索引、结果上限和额度限制，不承诺全站穷尽或生产 SLA。完整任务完成状态保留在 [tasks.md](tasks.md)，延期项保持未完成。
+持续公网召回、长期容量、所有旧二进制混跑及反向数据库降级需要各自独立验收；本地功能用例不能给出这些保证。搜索受 GitHub 索引、结果上限和额度限制，不承诺全站穷尽或生产 SLA。完整任务完成状态保留在 [tasks.md](tasks.md)，延期项保持未完成。
