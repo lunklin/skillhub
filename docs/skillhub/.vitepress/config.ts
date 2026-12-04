@@ -82,6 +82,7 @@ export default defineConfig({
               { text: '选择部署方式', link: '/guide/deployment-options' },
               { text: 'Docker 部署', link: '/guide/deployment' },
               { text: 'Kubernetes 部署', link: '/guide/kubernetes' },
+              { text: '部署排查', link: '/guide/troubleshooting' },
               { text: '前端动作统计', link: '/guide/frontend-analytics' },
               { text: '首页精选与专题', link: '/guide/homepage-recommendations' },
               { text: '配置头像机器审核服务', link: '/guide/avatar-moderation-configuration' },
@@ -92,6 +93,7 @@ export default defineConfig({
             collapsed: false,
             items: [
               { text: 'Runtime 集成参考', link: '/guide/runtime-integration' },
+              { text: '接口参考', link: '/guide/api-reference' },
               { text: '源码开发手册', link: 'https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md' },
             ],
           },
@@ -170,6 +172,7 @@ export default defineConfig({
               { text: 'Choose a deployment method', link: '/en/guide/deployment-options' },
               { text: 'Deploy with Docker', link: '/en/guide/deployment' },
               { text: 'Deploy on Kubernetes', link: '/en/guide/kubernetes' },
+              { text: 'Deployment troubleshooting', link: '/en/guide/troubleshooting' },
               { text: 'Frontend analytics', link: '/en/guide/frontend-analytics' },
               { text: 'Homepage picks and collections', link: '/en/guide/homepage-recommendations' },
               { text: 'Configure avatar machine moderation', link: '/en/guide/avatar-moderation-configuration' },
@@ -180,6 +183,7 @@ export default defineConfig({
             collapsed: false,
             items: [
               { text: 'Integrate a runtime', link: '/en/guide/runtime-integration' },
+              { text: 'API reference', link: '/en/guide/api-reference' },
             { text: 'Development handbook', link: 'https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md' },
             ],
           },

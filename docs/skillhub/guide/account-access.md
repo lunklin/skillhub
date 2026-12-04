@@ -73,3 +73,13 @@ skillhub logout --registry https://skillhub.example.com
 | 登录成功后又回到登录页 | 检查后续身份请求、Cookie、代理和会话配置，不通过清空数据库排障 |
 
 请求协助时提供实例版本、操作入口、错误信息和 `requestId`，不要附完整 Token、验证码、密码或 Cookie。
+
+## 初始化管理员和 OAuth 登录入口 {#bootstrap-and-sso}
+
+`BOOTSTRAP_ADMIN_PASSWORD` 仅在创建本地凭证时使用。已有账号应走修改或找回密码流程。部署方调整 OAuth 时，核对实际生效的配置和当前登录页。基础 Kubernetes 部署对未使用的供应商省略对应 Secret 键。配置更新后从实际地址请求 `GET /api/v1/auth/methods`，确认已停用的入口消失且所需登录方式仍可用。[接口参考](./api-reference.html#skill-reads) · [登录与会话排查](./troubleshooting.html#login-session)
+
+## 外部账号的平台角色 {#external-role-grants}
+
+实例按准入策略处理外部登录。首次创建的 `ACTIVE` 账号须有提供方验证过的邮箱，且匹配启用的首次角色授权规则，才会取得该规则指定的角色。规则只在创建账号时执行。相同邮箱的外部账号各自按身份绑定处理。已有账号由有权的平台管理员授权。授予 `SUPER_ADMIN` 或修改该角色账号的角色须由超级管理员执行。
+
+[首次授权服务](https://github.com/iflytek/skillhub/blob/main/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/settings/InitialExternalRoleGrantService.java) · [账号创建流程](https://github.com/iflytek/skillhub/blob/main/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/identity/IdentityBindingService.java)

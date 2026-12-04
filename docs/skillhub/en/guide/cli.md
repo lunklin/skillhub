@@ -1,5 +1,7 @@
 # CLI reference
 
+See the [API reference](./api-reference.html#skill-reads) for CLI identity, search, and installation endpoints.
+
 SkillHub CLI is the official command-line tool for SkillHub, designed for searching, installing, managing, and publishing Agent skill packages.
 
 ## Choose the object you are managing

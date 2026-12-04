@@ -1,5 +1,7 @@
 # CLI 使用参考
 
+CLI 服务端身份、搜索和安装端点见[接口参考](./api-reference.html#skill-reads)。
+
 SkillHub CLI 是 SkillHub 的第一方命令行工具，用于搜索、安装、管理和发布 Agent 技能包。
 
 ## 选择正确的管理对象

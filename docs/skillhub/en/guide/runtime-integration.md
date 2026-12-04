@@ -9,7 +9,7 @@ SkillHub and Agent Runtime own different facts:
 | SkillHub | Skill packages, versions, metadata, compliance declaration snapshots, downloads, and review records |
 | Agent Runtime | Actual skill execution, inputs and outputs, model calls, tool calls, and execution traces |
 
-SkillHub does not execute skills, so it does not record Runtime traces and does not decide whether a real execution was compliant. SkillHub provides version-level facts: what compliance declarations were included in an immutable skill version at publish time, and the stable digest of that normalized snapshot.
+The runtime executes skills and retains full execution evidence. The registry provides the published version’s compliance declaration and stable digest. Governance Run ingest is disabled by default. Once enabled for authorized sources, that separate workflow accepts restricted events. The runtime retains its inputs, outputs, and full traces.
 
 ## What Runtime Should Record
 
@@ -33,7 +33,7 @@ If Runtime uses an Astron-specific trace schema, it may map these fields into `x
 
 The first phase does not expose a standalone compliance API. Runtime can read the version ID and snapshot from the existing version detail endpoint:
 
-```bash
+```http
 GET /api/v1/skills/{namespace}/{slug}/versions/{version}
 ```
 
@@ -132,4 +132,4 @@ Downloads return either ZIP bytes or a `302` with an object-storage `Location`. 
 - Stop on missing, inaccessible or unavailable versions. Do not silently substitute another skill, registry or latest version.
 - Retain request IDs and redacted errors for investigation, not tokens, signed URLs or secrets from runtime inputs.
 
-Verify at least public resolution and download, anonymous rejection of restricted resources, explicit failure for unavailable versions, null snapshots, and credential-safe redirects. Execution traces remain in the runtime's own system; these endpoints do not accept execution results.
+Verify at least public resolution and download, anonymous rejection of restricted resources, explicit failure for unavailable versions, null snapshots, and credential-safe redirects. See the [API reference](./api-reference.html) for registry requests and errors. The [governance Run ingest specification](https://github.com/lunklin/skillhub/blob/main/openspec/specs/governance-run-ingest/spec.md) defines the separate authorized event workflow.

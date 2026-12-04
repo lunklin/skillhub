@@ -63,7 +63,11 @@ my-skill/
 
 版本比较在居中弹窗内进行，仅比较有权读取的已发布版本；不足两个版本时无法比较。比较与关闭弹窗不改变发布状态。详情入口用于查看内容，比较入口用于检查差异；两者都不能替代实际安装和调用验证。
 
+<a id="publish-errors"></a>
+
 ### 发布失败与处理方法
+
+收到 HTTP 400 时，先记录响应的 `errorCode`（存在时）和 `requestId`。名称冲突时从目标命名空间核对现有技能和管理权。对自己已有的技能按更新流程使用新版本；需要不同技能时使用独立坐标。文件校验失败时按报告检查 ZIP 根目录与 `SKILL.md`。如报 `malformed input`，先确认文件名或文本的解码问题，再用 UTF-8 文件名重新打包。中文展示名可保留。
 
 | 现象 | 下一步 |
 | --- | --- |
@@ -297,7 +301,13 @@ GET /api/v1/skills/{namespace}/{slug}/tags/{tagName}/download
 GET /api/v1/skills/{namespace}/{slug}/resolve?version=1.2.0
 ```
 
+<a id="package-limits"></a>
+
 ## 包与标识限制
 
-- 单个技能包不超过 100MB（可配置）；不要把大小限制与文件数量限制混同。
+- 应用默认最多 100 个文件、单文件 10 MiB、单包 100 MiB。分别核对 `skillhub.publish.max-file-count`、`max-single-file-size` 和 `max-package-size` 的实际值。代理、multipart 和 Scanner 上限仍独立生效。
 - 技能 slug 支持小写字母、数字、连字符和 Unicode 字符；发布前核对最终坐标。
+
+真实 API Key、Token 或密码由使用者在 Agent 运行环境配置。包内仅记录变量名或占位值。预检查按识别规则报告疑似凭据，作者仍须检查包内容。
+
+[应用默认值](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/resources/application.yml) · [接口参考](./api-reference.html#management-apis)

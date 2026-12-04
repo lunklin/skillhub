@@ -48,6 +48,7 @@ These guides apply to self-hosted registry operation. Select a deployment method
 - [Choose a deployment method](./deployment-options.html)
 - [Deploy with Docker](./deployment.html): installation, configuration, upgrades, and backups.
 - [Kubernetes deployment (Kustomize / Helm)](./kubernetes.html): choose either the manifest path or the separate Chart path.
+- [Deployment troubleshooting](./troubleshooting.html)
 - [Frontend analytics](./frontend-analytics.html): optional configuration-based integration, consent, and failure checks; match the guide to the deployed version.
 - [Homepage picks and collections](./homepage-recommendations.html)
 - [Configure avatar machine moderation](./avatar-moderation-configuration.html): provider selection, private credentials, service updates, and actual-call acceptance for deployment operators.
@@ -55,4 +56,5 @@ These guides apply to self-hosted registry operation. Select a deployment method
 ## Develop and integrate
 
 - [Integrate a runtime](./runtime-integration.html): registry API contracts for external runtimes.
+- [API reference](./api-reference.html)
 - [Development handbook (Chinese)](https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md): local development and repository checks.

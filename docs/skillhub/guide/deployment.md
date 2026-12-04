@@ -99,6 +99,14 @@ cp .env.release.example .env.release
 
 `.env.release` 包含敏感信息，不要提交或分享。已有数据库的密码不会因修改环境变量自动轮换。发布环境不要启用 `local` profile 的 Mock 登录。
 
+## PostgreSQL、Redis 与包存储 {#database-and-storage}
+
+发布 Compose、一键脚本及 Kustomize 内置 PostgreSQL 16。后端数据库验证覆盖 PostgreSQL 16 和 17。Helm 内置镜像单独以 digest 固定，按目标 Chart 核对版本与现有数据目录。接入外部数据库时在隔离副本验证迁移和读写。跨 PostgreSQL 大版本通过导出恢复或 `pg_upgrade` 迁移，先在副本验证。
+
+发布 Compose 内置 PostgreSQL 与 Redis，默认将两者的宿主机端口绑定到 `127.0.0.1`。包存储模板显式选择 `local`。缺少该变量时 release Compose 的回退值为 `s3`。配置 `SKILLHUB_STORAGE_PROVIDER` 后，备份实际使用的命名卷或 bucket，并与数据库备份保持在同一窗口。
+
+[发布 Compose](https://github.com/iflytek/skillhub/blob/main/compose.release.yml) · [Helm 依赖配置](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/values.yaml) · [数据库卷排查](./troubleshooting.html#postgres-volume)
+
 ## 启动与确认
 
 ```bash

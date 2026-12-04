@@ -59,6 +59,14 @@ Edit `.env.release` before starting:
 
 Do not commit or share `.env.release`. Changing an environment variable does not rotate the password of an existing database. Do not enable the `local` profile's mock authentication in a release deployment.
 
+## PostgreSQL, Redis, and package storage {#database-and-storage}
+
+Release Compose, the installation script, and bundled Kustomize use PostgreSQL 16. Backend database checks cover PostgreSQL 16 and 17. Helm pins its bundled image by digest. Check the chart version and existing data directory before selecting the database. With an external database, verify migrations and reads and writes on an isolated copy. Use dump and restore or `pg_upgrade` to move across PostgreSQL major versions. Verify the upgrade on a copy first.
+
+Release Compose includes PostgreSQL and Redis. Their host port bindings default to `127.0.0.1`. The release template explicitly selects `local` for package storage. Release Compose falls back to `s3` when the variable is unset. Set `SKILLHUB_STORAGE_PROVIDER`, then back up the actual named volume or bucket in the same window as the database.
+
+[Release Compose](https://github.com/iflytek/skillhub/blob/main/compose.release.yml) · [Helm dependencies](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/values.yaml) · [Database volume troubleshooting](./troubleshooting.html#postgres-volume)
+
 ## Start and verify
 
 ```bash

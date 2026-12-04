@@ -73,6 +73,12 @@ Use the Web editor to select published members and an entry, or import a [Suite 
 
 A version supports up to 100 distinct members and requires one member as entry. Nested Suites, version ranges and external-registry members are unsupported. The CLI manages installations; it does not provide `suite publish` or import authoring manifests.
 
+### Submission checks {#suite-submission-checks}
+
+Open the overview for a Suite version the account can manage. Check the summary, overview, entry skill, and pinned members. Public and namespace-only versions go through Suite review. Private versions use direct publication. If the action is missing, check the page, account permissions, and version state. If the action is disabled, resolve the blockers in the checklist and read the version state again.
+
+Each member Skill follows its own scanning and review process. Publication records the Suite snapshot. Users install the pinned member packages and use the entry skill. [Use the installed skills](#use-the-installed-skills) · [API reference](./api-reference.html#management-apis)
+
 ## Read local check results
 
 `skillhub suite check` reads inventory and remote Suite state; it is not fully offline. Member `ok` means directory content matches the pinned fingerprint, `missing` means the directory is absent, and `modified` means content changed. The whole Suite is `current` only when the remote latest version matches, the installed version remains installable, and every member is `ok`.
