@@ -48,6 +48,7 @@
 - [选择部署方式](./deployment-options.html)
 - [Docker 部署](./deployment.html)：安装、配置、升级和备份。
 - [Kubernetes 部署（Kustomize / Helm）](./kubernetes.html)：选择清单或独立 Chart 路径。
+- [部署排查](./troubleshooting.html)
 - [前端动作统计](./frontend-analytics.html)：可选配置化接入、授权与故障验收，按部署版本选择配置。
 - [首页精选与专题](./homepage-recommendations.html)
 - [配置头像机器审核服务](./avatar-moderation-configuration.html)：部署方选择供应商、注入凭据、更新服务并验证实际调用。
@@ -55,4 +56,5 @@
 ## 开发与集成
 
 - [Runtime 集成](./runtime-integration.html)：外部运行时使用注册中心的接口契约。
+- [接口参考](./api-reference.html)
 - [源码开发手册](https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md)：本地开发环境和仓库检查命令。

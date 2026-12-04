@@ -70,6 +70,14 @@ Options follow the [assembly code](https://github.com/iflytek/skillhub/blob/main
 
 With scanning disabled, ordinary new public (`PUBLIC`) and namespace-member-visible (`NAMESPACE_ONLY`) uploads return `error.security.scanner.required`. Private (`PRIVATE`) uploads remain possible but stop at `UPLOADED` and require separate publication confirmation. A published private Skill can reuse its latest version report for visibility expansion when `taskId` and `scannedAt` are present, `failureReason=null`, and `isSafe=true`; otherwise disabled scanning rejects the request. Sources: [publication prerequisites](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java), [visibility changes](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java), and [private publication confirmation](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java).
 
+## Scanner protocol, version, and upgrade {#scanner-runtime}
+
+The current image build pins `cisco-ai-skill-scanner==2.1.0`. SkillHub’s Scanner service wraps the Cisco scanner. In upload mode, Server sends the package to `POST /scan-upload`. Local mode requires both services to read a shared directory at the same path, with an allowed root configured in Scanner.
+
+For an upgrade to 2.1.0, deploy compatible Server instances first. Drain the old Server instances and their in-flight scans, then upgrade Scanner. Keep AI Defense disabled while versions are mixed. Verify `/health` after the switch, then submit one upload-mode scan and read its report.
+
+[Scanner build file](https://github.com/iflytek/skillhub/blob/main/scanner/Dockerfile) · [Rolling upgrade reference](https://github.com/iflytek/skillhub/blob/main/docs/security-scanning.md#rolling-upgrade-to-scanner-210)
+
 ## Diagnose Connectivity and Tasks
 
 Run Compose commands in the directory containing `.env.release` and `compose.release.yml`. Kustomize examples use manifest defaults; verify Helm names against the [Chart README (Chinese)](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/README.md) instead of mixing paths. Probes display only fixed allowed values. Unrecognized configuration is redacted; URLs with credentials or unsupported conservative shapes are skipped. Missing variables use application defaults; additional Spring overrides must be inspected in protected instance configuration.

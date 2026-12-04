@@ -9,7 +9,7 @@ SkillHub 和 Agent Runtime 的职责分开：
 | SkillHub | 技能包、版本、元数据、合规声明快照、下载与审核记录 |
 | Agent Runtime | 技能实际执行、输入输出、模型调用、工具调用、执行 trace |
 
-SkillHub 不执行技能，因此不记录 Runtime trace，也不判断一次真实执行是否合规。SkillHub 提供的是版本级事实：某个不可变技能版本在发布时包含了什么合规声明，以及该声明快照的稳定摘要。
+运行时负责执行技能与保存完整执行证据。注册中心提供发布版本的合规声明与稳定摘要。独立的治理 Run 接收默认关闭，获准接入后只接收受控事件。执行输入、输出与完整追踪仍由运行时管理。
 
 ## Runtime 应记录什么
 
@@ -33,7 +33,7 @@ Runtime 在执行技能时，如果需要把执行链路与 SkillHub 的合规�
 
 第一阶段不提供独立的 compliance API。Runtime 可以通过既有版本详情接口读取版本 ID 和快照：
 
-```bash
+```http
 GET /api/v1/skills/{namespace}/{slug}/versions/{version}
 ```
 
@@ -132,4 +132,4 @@ GET /api/v1/skills/global/example-skill/versions/1.2.0/download
 - 资源不存在、无权访问、版本不可安装时停止执行；不要自动回退到同名技能、其他 Registry 或最新版本。
 - 保存失败响应的 `requestId` 和脱敏错误用于排障，不记录 token、短期签名 URL 或技能运行输入中的秘密。
 
-集成验收至少覆盖：公开版本成功解析与下载、受限资源拒绝匿名访问、指定版本不可用时明确失败、无合规声明版本正常表示为空、下载重定向不泄露认证信息。执行 trace 保存在 Runtime 自己的系统；这些接口不接收执行结果。
+集成验收至少覆盖：公开版本成功解析与下载、受限资源拒绝匿名访问、指定版本不可用时明确失败、无合规声明版本正常表示为空、下载重定向不泄露认证信息。以上为注册中心读取与下载接口。治理 Run 的接入条件和数据范围见[受控 Run 接收规范](https://github.com/lunklin/skillhub/blob/main/openspec/specs/governance-run-ingest/spec.md)。请求参数及错误约定见[接口参考](./api-reference.html)。

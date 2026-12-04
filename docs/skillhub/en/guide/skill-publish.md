@@ -63,7 +63,11 @@ Desktop cards use three consistent rows for the title, description, and metadata
 
 Version comparison opens in a centered dialog and only compares accessible published versions; at least two are required. Comparing and closing do not change publication state. Details show content and comparison shows differences; neither replaces installation and execution checks.
 
+<a id="publish-errors"></a>
+
 ### Recovering from Submission Problems
+
+For HTTP 400, record the response’s `errorCode`, if present, and `requestId`. For a name conflict, check the existing skill and its management permissions in the target namespace. Follow the update workflow with a new version for the same skill. Use a separate coordinate for a different skill. For package validation failure, check the ZIP root and `SKILL.md` against the report. For `malformed input`, identify the filename or text decoding problem and rebuild using UTF-8 filenames. Display names can still use Chinese.
 
 | Symptom | Next step |
 | --- | --- |
@@ -292,7 +296,13 @@ GET /api/v1/skills/{namespace}/{slug}/tags/{tagName}/download
 GET /api/v1/skills/{namespace}/{slug}/resolve?version=1.2.0
 ```
 
+<a id="package-limits"></a>
+
 ## Package and identifier limits
 
-- A skill package is limited to 100MB (configurable); size and file-count limits are separate.
+- The application defaults are 100 files, 10 MiB per file, and 100 MiB per package. Check the effective `skillhub.publish.max-file-count`, `max-single-file-size`, and `max-package-size` settings. Proxy, multipart, and Scanner limits apply separately.
 - Skill slugs support lowercase letters, numbers, hyphens, and Unicode characters; inspect the final coordinate before publishing.
+
+Set real API keys, tokens, and passwords in the Agent’s runtime environment. List variable names or placeholders in the package. Preflight reports suspected credentials according to its detection rules. Inspect package contents before publication.
+
+[Application defaults](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/resources/application.yml) · [API reference](./api-reference.html#management-apis)

@@ -73,3 +73,13 @@ The separate `/api/v1/auth/local/change-password` endpoint requires the current 
 | Login returns to the login page | Inspect subsequent identity requests, cookies, proxy, and session configuration; do not clear the database |
 
 When requesting help, provide the instance version, entry point, public error, and `requestId`. Do not share full tokens, verification codes, passwords, or cookies.
+
+## Bootstrap administrator and OAuth entry points {#bootstrap-and-sso}
+
+`BOOTSTRAP_ADMIN_PASSWORD` applies when creating a local credential. Use password change or reset for an existing account. When changing OAuth settings, check the effective deployment configuration and the sign-in page. In the base Kubernetes deployment, omit the Secret keys for unused providers. After configuration takes effect, call `GET /api/v1/auth/methods` through the actual public URL. Confirm the unused method is gone and the required methods remain available. [API reference](./api-reference.html#skill-reads) · [Session troubleshooting](./troubleshooting.html#login-session)
+
+## Platform roles for external accounts {#external-role-grants}
+
+The instance applies its admission policy to external sign-in. A newly created `ACTIVE` account receives a rule’s platform role when its provider supplies a verified email address and an enabled initial grant rule matches. The rule runs at account creation. External accounts with the same email address retain their own identity bindings. An authorized platform administrator assigns roles to existing accounts. Granting `SUPER_ADMIN` or editing the roles of an existing super administrator requires a super administrator with the authority to perform that operation.
+
+[Initial grant service](https://github.com/iflytek/skillhub/blob/main/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/settings/InitialExternalRoleGrantService.java) · [Account creation](https://github.com/iflytek/skillhub/blob/main/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/identity/IdentityBindingService.java)

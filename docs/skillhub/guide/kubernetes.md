@@ -1,5 +1,7 @@
 # Kubernetes 部署：Kustomize 配置与验收
 
+上线后的故障定位见[部署排查](./troubleshooting.html)。命令示例按实际部署方式选择。
+
 若实例尚未选定部署方式，先查阅[部署选型](./deployment-options.html)。
 
 对象存储可选部署、凭证和迁移说明见[对象存储手册（GitHub）](https://github.com/iflytek/skillhub/blob/main/docs/object-storage.md)。

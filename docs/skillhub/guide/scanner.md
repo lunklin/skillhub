@@ -70,6 +70,14 @@
 
 扫描关闭时，普通公开（`PUBLIC`）和空间成员可见（`NAMESPACE_ONLY`）新上传返回 `error.security.scanner.required`。私有（`PRIVATE`）仍可上传，但停留在 `UPLOADED`，须另行确认发布。已发布私有技能扩大范围时，最新版本已有可复用报告（`taskId`、`scannedAt` 非空，`failureReason=null`、`isSafe=true`）可继续审核；否则扫描关闭时拒绝。依据[发布前置](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java)、[可见范围变更](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillVisibilityService.java)与[私有发布确认](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java)。
 
+## 扫描协议、版本与升级 {#scanner-runtime}
+
+当前镜像构建固定 `cisco-ai-skill-scanner==2.1.0`。SkillHub 的 Scanner 服务封装 Cisco 扫描器，Server 在上传模式通过 `POST /scan-upload` 发送包。目录模式要求双方在相同路径读取共享目录，并配置 Scanner 的允许根目录。
+
+升级到 2.1.0 时，先部署兼容的 Server，排空旧 Server 和在途扫描，再升级 Scanner。混合版本期间保持 AI Defense 关闭。切换后检查 `/health`，再提交一次上传模式扫描并读回报告。
+
+[Scanner 构建文件](https://github.com/iflytek/skillhub/blob/main/scanner/Dockerfile) · [滚动升级说明](https://github.com/iflytek/skillhub/blob/main/docs/security-scanning.md#rolling-upgrade-to-scanner-210)
+
 ## 诊断连接与任务
 
 Compose 命令在含 `.env.release`、`compose.release.yml` 的运行目录执行。Kustomize 使用清单默认名称；Helm 名称按 [Chart README](https://github.com/iflytek/skillhub/blob/main/charts/skillhub/README.md)核对，不得混用。探测仅输出固定允许值；异常配置脱敏，包含凭据或非保守 URL 形态时跳过。缺失变量取应用默认值，额外 Spring 覆盖须在受保护配置中核对。
