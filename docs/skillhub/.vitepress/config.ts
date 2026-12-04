@@ -31,11 +31,19 @@ export default defineConfig({
           {
             text: '开始使用',
             items: [
+              { text: '文档导航', link: '/guide/' },
               { text: '项目简介', link: '/introduction' },
               { text: '快速开始', link: '/quickstart' },
               { text: '账号与访问令牌', link: '/guide/account-access' },
-              { text: '文档导航', link: '/guide/' },
               { text: '常见问题', link: '/faq' },
+            ],
+          },
+          {
+            text: '共用概念',
+            items: [
+              { text: '注册中心的资源与版本', link: '/guide/registry-concepts' },
+              { text: '权限与可见范围', link: '/guide/access-and-visibility' },
+              { text: '技能与审核状态', link: '/guide/resource-states' },
             ],
           },
           {
@@ -51,6 +59,7 @@ export default defineConfig({
             text: '创作与发布',
             collapsed: false,
             items: [
+              { text: '从发布到安装', link: '/guide/release-and-install' },
               { text: '发布与更新技能', link: '/guide/skill-publish' },
               { text: 'Bundle 导入', link: '/guide/suite-bundle' },
             ],
@@ -70,6 +79,7 @@ export default defineConfig({
             text: '部署与运维',
             collapsed: false,
             items: [
+              { text: '选择部署方式', link: '/guide/deployment-options' },
               { text: 'Docker 部署', link: '/guide/deployment' },
               { text: 'Kubernetes 部署', link: '/guide/kubernetes' },
               { text: '前端动作统计', link: '/guide/frontend-analytics' },
@@ -109,11 +119,19 @@ export default defineConfig({
           {
             text: 'Start',
             items: [
+              { text: 'Documentation map', link: '/en/guide/' },
               { text: 'Introduction', link: '/en/introduction' },
               { text: 'Quick start', link: '/en/quickstart' },
               { text: 'Accounts and access tokens', link: '/en/guide/account-access' },
-              { text: 'Documentation map', link: '/en/guide/' },
               { text: 'FAQ', link: '/en/faq' },
+            ],
+          },
+          {
+            text: 'Core concepts',
+            items: [
+              { text: 'Registry resources and versions', link: '/en/guide/registry-concepts' },
+              { text: 'Permissions and visibility', link: '/en/guide/access-and-visibility' },
+              { text: 'Skill and review states', link: '/en/guide/resource-states' },
             ],
           },
           {
@@ -129,6 +147,7 @@ export default defineConfig({
             text: 'Author skills',
             collapsed: false,
             items: [
+              { text: 'Publish and install a version', link: '/en/guide/release-and-install' },
               { text: 'Publish and update skills', link: '/en/guide/skill-publish' },
               { text: 'Import a bundle', link: '/en/guide/suite-bundle' },
             ],
@@ -148,6 +167,7 @@ export default defineConfig({
             text: 'Deploy and operate',
             collapsed: false,
             items: [
+              { text: 'Choose a deployment method', link: '/en/guide/deployment-options' },
               { text: 'Deploy with Docker', link: '/en/guide/deployment' },
               { text: 'Deploy on Kubernetes', link: '/en/guide/kubernetes' },
               { text: 'Frontend analytics', link: '/en/guide/frontend-analytics' },

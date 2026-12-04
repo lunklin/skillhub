@@ -1,5 +1,7 @@
 # Docker Compose Deployment and Upgrades
 
+For deployment methods and their configuration sources, see [choose a deployment method](./deployment-options.html).
+
 You do not need to deploy a server to install skills from an existing registry. Use this guide when hosting your own registry. `make dev-all` runs source development; `make staging` is for container regression testing; `compose.release.yml` is the single-server release deployment. For clusters, see [Kubernetes](kubernetes.html).
 
 ## One-click script deployment

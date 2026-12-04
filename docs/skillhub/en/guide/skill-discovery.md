@@ -1,5 +1,7 @@
 # Find and install skills
 
+If access is restricted, check [permissions and visibility](./access-and-visibility.html).
+
 Find a skill in an existing registry, inspect an available version, then install it for your Agent. Search results, Web details, and local installation are separate stages: seeing a card does not mean the skill is installed.
 
 ## Before you start

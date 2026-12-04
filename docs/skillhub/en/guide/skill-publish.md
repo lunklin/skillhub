@@ -1,5 +1,7 @@
 # Publish and Update Skills
 
+See [publish and install a version](./release-and-install.html) for the handoff between the author, reviewer, and installer.
+
 ## Write the public introduction
 
 After selecting a package, inspect its parsed identifier and version. Structural parsing does not complete scanning, review, or publication. The empty dropzone accepts a ZIP by dropping, clicking, or pressing Enter or Space while focused. A distinct folder picker is available in supporting browsers. A selected package replaces the empty dropzone with a file row showing reading, parsed, or failed state. Cancelling or rejecting a replacement retains the preceding file. Recheck the identifier, version, and retained edits after replacement.
