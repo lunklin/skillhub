@@ -6,7 +6,17 @@ export default defineConfig({
   base: '/skillhub/',
   ignoreDeadLinks: [/^http:\/\/localhost/],
 
-  head: [],
+  transformHead({ pageData, title, description }) {
+    if (pageData.relativePath === '404.md') return
+    const locale = pageData.relativePath.startsWith('en/') ? 'en_US' : 'zh_CN'
+    const type = pageData.frontmatter.layout === 'home' ? 'website' : 'article'
+    return [
+      ['meta', { property: 'og:title', content: title }],
+      ['meta', { property: 'og:description', content: description }],
+      ['meta', { property: 'og:locale', content: locale }],
+      ['meta', { property: 'og:type', content: type }],
+    ]
+  },
   vite: {
     build: {
       target: 'es2020',
@@ -20,12 +30,15 @@ export default defineConfig({
       lang: 'zh-CN',
       description: '企业级自托管 Agent Skill 注册中心',
       themeConfig: {
+        langMenuLabel: '语言',
+        returnToTopLabel: '返回顶部',
+        sidebarMenuLabel: '文档目录',
         nav: [
           { text: '首页', link: '/' },
           { text: '快速开始', link: '/quickstart' },
           { text: '文档导航', link: '/guide/' },
           { text: '开源周报', link: 'https://iflytek.github.io/skillhub/weekly/' },
-          { text: 'FAQ', link: '/faq' },
+          { text: '常见问题', link: '/faq' },
         ],
         sidebar: [
           {
@@ -83,7 +96,14 @@ export default defineConfig({
               { text: 'Docker 部署', link: '/guide/deployment' },
               { text: 'Kubernetes 部署', link: '/guide/kubernetes' },
               { text: '部署排查', link: '/guide/troubleshooting' },
-              { text: '前端动作统计', link: '/guide/frontend-analytics' },
+              {
+                text: '前端动作统计',
+                link: '/guide/frontend-analytics',
+                items: [
+                  { text: '统计接入操作', link: '/guide/frontend-analytics-guide' },
+                  { text: '统计接口与隐私契约', link: '/guide/frontend-analytics-reference' },
+                ],
+              },
               { text: '首页精选与专题', link: '/guide/homepage-recommendations' },
               { text: '配置头像机器审核服务', link: '/guide/avatar-moderation-configuration' },
             ],
@@ -173,7 +193,14 @@ export default defineConfig({
               { text: 'Deploy with Docker', link: '/en/guide/deployment' },
               { text: 'Deploy on Kubernetes', link: '/en/guide/kubernetes' },
               { text: 'Deployment troubleshooting', link: '/en/guide/troubleshooting' },
-              { text: 'Frontend analytics', link: '/en/guide/frontend-analytics' },
+              {
+                text: 'Frontend analytics',
+                link: '/en/guide/frontend-analytics',
+                items: [
+                  { text: 'Analytics setup', link: '/en/guide/frontend-analytics-guide' },
+                  { text: 'Analytics API and privacy', link: '/en/guide/frontend-analytics-reference' },
+                ],
+              },
               { text: 'Homepage picks and collections', link: '/en/guide/homepage-recommendations' },
               { text: 'Configure avatar machine moderation', link: '/en/guide/avatar-moderation-configuration' },
             ],
@@ -184,7 +211,7 @@ export default defineConfig({
             items: [
               { text: 'Integrate a runtime', link: '/en/guide/runtime-integration' },
               { text: 'API reference', link: '/en/guide/api-reference' },
-            { text: 'Development handbook', link: 'https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md' },
+              { text: 'Development handbook', link: 'https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md' },
             ],
           },
         ],

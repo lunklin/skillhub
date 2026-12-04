@@ -1,3 +1,7 @@
+---
+description: "了解 SkillHub 的注册中心职责，选择单个技能、技能套装或导入 Bundle。"
+---
+
 # 项目简介
 
 资源、版本与套装的关系见[注册中心的资源与版本](./guide/registry-concepts.html)。

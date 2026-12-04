@@ -1,8 +1,12 @@
+---
+description: "Choose an Umami or DataFinder integration and verify opt-in configuration, consent, and collection results."
+---
+
 # Frontend analytics: deployment and setup
 
 SkillHub supports configuration-only integration with Umami and DataFinder. Collection is off by default. Enabled collection observes configured actions without making normal business operations wait for the statistics platform. No business JS edits or hand-written Nginx injection are required.
 
-Use a **Web image containing this feature**. Pin deployment-file source and image tags separately and match their versions: updating `runtime.sh` alone cannot add an adapter to an older image. See the [detailed operator guide](./frontend-analytics-guide.md) (Chinese) and the [interface and privacy contract](./frontend-analytics-reference.md) (English).
+Use a **Web image containing this feature**. Pin deployment-file source and image tags separately and match their versions: updating `runtime.sh` alone cannot add an adapter to an older image. See the [detailed operator guide](./frontend-analytics-guide.md) and the [interface and privacy contract](./frontend-analytics-reference.md).
 
 ## Choose a deployment path
 

@@ -1,3 +1,7 @@
+---
+description: "比较单机 Compose、Kustomize 和 Helm，按选定方式核对上线结果。"
+---
+
 # 选择部署方式
 
 已有注册中心的使用者可直接登录并[安装技能](../quickstart.html)。本页面向负责新实例、升级或恢复的部署方。

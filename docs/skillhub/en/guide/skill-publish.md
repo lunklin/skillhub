@@ -1,3 +1,7 @@
+---
+description: "Prepare a skill package and its presentation, submit it, track review, update versions, and diagnose failures."
+---
+
 # Publish and Update Skills
 
 See [publish and install a version](./release-and-install.html) for the handoff between the author, reviewer, and installer.

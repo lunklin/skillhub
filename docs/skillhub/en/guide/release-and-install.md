@@ -1,3 +1,7 @@
+---
+description: "Verify the same published version across author submission, review, and installation."
+---
+
 # Publish and install a version
 
 This workflow covers submission, review, and verification by the installer. Identify the registry, the target namespace, the required [visibility](./access-and-visibility.html), and the Agent for acceptance.

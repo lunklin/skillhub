@@ -1,3 +1,7 @@
+---
+description: "Configure the registry and CLI, find and install a skill, and verify discovery and execution in the target agent."
+---
+
 # Quickstart: install and use a skill
 
 This page starts from an existing accessible registry and covers installation, Agent discovery and a first-use check for one skill. It does not cover registry deployment or skill publication. The endpoint is an Agent reading the skill and completing a concrete task, rather than only a successful CLI installation message.

@@ -1,3 +1,7 @@
+---
+description: "排查健康检查、API 502、登录会话、配置与端口、数据库卷和开发启动。"
+---
+
 # 排查部署与服务故障
 
 本页适用于部署方和源码开发者。先记录实际实例地址、部署路径和版本。Docker 命令从该实例包含 `compose.release.yml` 的运行目录执行，并保留原项目名、环境文件和覆盖清单。Kubernetes 实例用该实例的 namespace 和资源名，参见 [Kustomize 运维指南](./kubernetes.html)。

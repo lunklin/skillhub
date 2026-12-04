@@ -1,3 +1,7 @@
+---
+description: "核查技能、套装及 GitHub 同步的提交证据、扫描报告与审核决定。"
+---
+
 # 审核技能与套装
 
 定位申请、版本或 Bundle 的状态时，先对照[技能与审核状态](./resource-states.html)。

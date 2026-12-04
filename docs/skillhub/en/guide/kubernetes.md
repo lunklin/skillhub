@@ -1,3 +1,7 @@
+---
+description: "Configure Kubernetes secrets, dependencies, and storage, and verify the Kustomize deployment."
+---
+
 # Kubernetes Deployment: Kustomize Configuration and Verification
 
 See [deployment troubleshooting](./troubleshooting.html) for failure diagnosis after startup. Use the commands for the actual deployment method.

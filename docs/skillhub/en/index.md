@@ -1,10 +1,13 @@
 ---
+description: "Documentation for a self-hosted agent skill registry, including installation, publication, team review, and deployment."
+title: SkillHub documentation
+titleTemplate: false
 layout: home
 
 hero:
   name: SkillHub
   text: Enterprise-Grade Agent Skill Registry
-  tagline: Manage your team's AI skill packages as easily as npm
+  tagline: Find, publish, and manage skills and versions for a team
   image:
     src: /diagrams/cover.png
     alt: SkillHub
@@ -22,11 +25,11 @@ hero:
 features:
   - icon: 🚀
     title: Skill Publishing & Version Management
-    details: Publish skill packages with one click, semantic versioning, tag system, and multi-version coexistence
+    details: Upload a skill package, publish a reviewed version, and use tags to locate releases
     link: /en/guide/skill-publish
   - icon: 🔍
     title: Skill Search & Discovery
-    details: Full-text search, smart filtering, permission-aware — quickly find the skill packages you need
+    details: Find accessible skills by keyword and namespace
     link: /en/guide/skill-discovery
   - icon: 👥
     title: Namespace & Team Management
@@ -34,17 +37,18 @@ features:
     link: /en/guide/namespace
   - icon: ✅
     title: Review & Governance
-    details: Skill and suite review workflows and reporting system to ensure skill package quality
+    details: Review skill and Suite submissions and handle reports
     link: /en/guide/review
   - icon: ⭐
     title: User Interaction & Social
-    details: Starring, ratings, notification system — build an active skill package community
+    details: Save and rate skills and receive notifications about reviews and other activity
     link: /en/guide/social
   - icon: 🛡️
     title: Security Scanning
-    details: Built-in Skill Scanner with multi-engine security analysis, automatic detection of malicious code and security risks
+    details: Review the selected version’s scan report and findings
     link: /en/guide/scanner
   - icon: 🏢
     title: Enterprise Self-Hosting
-    details: Fully self-hosted with complete data sovereignty, supports Docker Compose and K8s deployment
+    details: Choose Docker Compose, Kustomize, or Helm
+    link: /en/guide/deployment-options
 ---

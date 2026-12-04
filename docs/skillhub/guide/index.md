@@ -1,3 +1,7 @@
+---
+description: "按使用、创作、团队治理、部署和集成任务选择 SkillHub 指南。"
+---
+
 # 文档导航
 
 按要完成的任务选择入口。第一次使用，从[快速开始](../quickstart.html)安装一个技能；不需要先阅读部署或开发文档。
@@ -50,6 +54,8 @@
 - [Kubernetes 部署（Kustomize / Helm）](./kubernetes.html)：选择清单或独立 Chart 路径。
 - [部署排查](./troubleshooting.html)
 - [前端动作统计](./frontend-analytics.html)：可选配置化接入、授权与故障验收，按部署版本选择配置。
+  - [统计接入操作](./frontend-analytics-guide.html)
+  - [统计接口与隐私契约](./frontend-analytics-reference.html)
 - [首页精选与专题](./homepage-recommendations.html)
 - [配置头像机器审核服务](./avatar-moderation-configuration.html)：部署方选择供应商、注入凭据、更新服务并验证实际调用。
 

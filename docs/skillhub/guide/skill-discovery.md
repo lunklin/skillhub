@@ -1,3 +1,7 @@
+---
+description: "按坐标和权限搜索技能，选择安装版本、Agent 和安装位置。"
+---
+
 # 搜索与安装技能
 
 访问受限时，先核对[权限与可见范围](./access-and-visibility.html)。

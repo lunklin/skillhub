@@ -1,3 +1,7 @@
+---
+description: "Distinguish skills, published versions, pinned Suite members, and Bundle import declarations."
+---
+
 # Registry resources and versions
 
 The registry stores skill packages, versions, suites, and their distribution rules. An Agent reads skills from the installation directory and runs them in its own environment. Publication, scanning, and installation records each describe a separate action. Verify execution in the target Agent.

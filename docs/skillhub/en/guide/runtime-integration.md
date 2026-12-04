@@ -1,3 +1,7 @@
+---
+description: "Resolve and download an exact skill version, read its compliance snapshot, and link it to runtime records."
+---
+
 # Runtime Integration: Version Resolution, Downloads, and Compliance Snapshots
 
 ## Responsibility Boundary
