@@ -586,6 +586,7 @@ helm -n skillhub upgrade -i skillhub ./charts/skillhub \
 业务邮件默认关闭，按用户和摘要窗口聚合，不是每个技能一封。Chart 的 `notificationEmail`
 提供 `enabled`、`digestWindowMinutes`、`publicBaseUrl`、`fromAddress`、`fromName` 五个字段。
 前三项仅初始化缺失的数据库设置，之后由超级管理员在“系统配置”维护；发件人仍由部署管理。
+从尚无 `notificationEmail` 的旧 Chart 使用 `--reuse-values` 升级时，邮件配置仍以关闭和 60 分钟摘要窗口初始化。
 SMTP 连接与密码重置共用，通过 `server.extraEnv` 配置，用户名/密码使用
 `valueFrom.secretKeyRef`，不要写入普通 values 或 ConfigMap。用户还需要独立验邮并选择通知类别。
 

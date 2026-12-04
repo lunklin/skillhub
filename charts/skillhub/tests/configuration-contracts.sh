@@ -655,6 +655,17 @@ PY_SECRET_RENDER
 # Notification policy is opt-in; credentials are supplied with existing extraEnv Secret refs.
 grep -Fq 'notification-email-enabled: "false"' "$TMP_DIR/default.yaml" \
   || fail "Notification email must stay off by default"
+
+# A pre-email release can have no notificationEmail block under --reuse-values.
+render legacy-notification-email "$CHART_DIR" --set notificationEmail=null \
+  --set-string publicBaseUrl=https://skills.example.com/portal \
+  --show-only templates/configmap.yaml >"$TMP_DIR/legacy-notification-email.yaml"
+for field in 'enabled: "false"' 'window: "60"' 'public-url: "https://skills.example.com/portal"' \
+  'from-address: ""' 'from-name: "SkillHub"'; do
+  grep -Fxq "  notification-email-$field" "$TMP_DIR/legacy-notification-email.yaml" \
+    || fail "Missing pre-email upgrade default: $field"
+done
+
 render notification-email "$CHART_DIR" \
   --set notificationEmail.enabled=true \
   --set notificationEmail.digestWindowMinutes=60 \
