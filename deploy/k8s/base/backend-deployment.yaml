@@ -169,6 +169,11 @@ spec:
                 configMapKeyRef:
                   name: skillhub-config
                   key: skillhub-storage-provider
+            - name: SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: skillhub-secret
+                  key: skillhub-download-anon-cookie-secret
 
             # Scanner
             - name: SKILLHUB_SECURITY_SCANNER_ENABLED

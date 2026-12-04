@@ -49,23 +49,23 @@ spec:
             - name: SKILLHUB_GITHUB_SYNC_TEMP_ROOT
               value: /var/lib/skillhub-github-sync
             - name: SKILLHUB_GITHUB_SYNC_DISCOVERY_WORKERS
-              value: {{ .Values.githubSync.discoveryWorkers | quote }}
+              value: {{ .Values.githubSync.discoveryWorkers | int64 | quote }}
             - name: SKILLHUB_GITHUB_SYNC_REPOSITORY_WORKERS
-              value: {{ .Values.githubSync.repositoryWorkers | quote }}
+              value: {{ .Values.githubSync.repositoryWorkers | int64 | quote }}
             - name: SKILLHUB_GITHUB_SYNC_POLL_INTERVAL
               value: {{ .Values.githubSync.pollInterval | quote }}
             - name: SKILLHUB_GITHUB_SYNC_MAX_PAGES_PER_LEASE
-              value: {{ .Values.githubSync.maxPagesPerLease | quote }}
+              value: {{ .Values.githubSync.maxPagesPerLease | int64 | quote }}
             - name: SKILLHUB_GITHUB_SYNC_MAX_TREE_REQUESTS
-              value: {{ .Values.githubSync.maxTreeRequests | quote }}
+              value: {{ .Values.githubSync.maxTreeRequests | int64 | quote }}
             - name: SKILLHUB_GITHUB_SYNC_MAX_TREE_ENTRIES
-              value: {{ .Values.githubSync.maxTreeEntries | quote }}
+              value: {{ .Values.githubSync.maxTreeEntries | int64 | quote }}
             - name: SKILLHUB_GITHUB_SYNC_MAX_WORKSPACE_BYTES
-              value: {{ .Values.githubSync.maxWorkspaceBytes | quote }}
+              value: {{ .Values.githubSync.maxWorkspaceBytes | int64 | quote }}
             - name: SKILLHUB_GITHUB_SYNC_TOTAL_WORKSPACE_BYTES
-              value: {{ .Values.githubSync.totalWorkspaceBytes | quote }}
+              value: {{ .Values.githubSync.totalWorkspaceBytes | int64 | quote }}
             - name: SKILLHUB_GITHUB_SYNC_MIN_FREE_BYTES
-              value: {{ .Values.githubSync.minFreeBytes | quote }}
+              value: {{ .Values.githubSync.minFreeBytes | int64 | quote }}
             - name: SKILLHUB_GITHUB_SYNC_ALLOWED_S3_HOSTS
               value: {{ .Values.githubSync.allowedS3Hosts | quote }}
             {{- if .Values.githubSync.httpProxy }}

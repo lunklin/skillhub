@@ -91,6 +91,27 @@ grep -Fq 'name: github-sync-skillhub-github-sync' "$TMP_DIR/github-sync.yaml" \
 grep -A1 -F 'name: SKILLHUB_GITHUB_SYNC_STAGING_CAPACITY_LIMIT_BYTES' "$TMP_DIR/github-sync.yaml" \
   | grep -Fq 'value: "1073741824"' \
   || fail "server must receive the configured GitHub sync staging capacity budget"
+cat >"$TMP_DIR/github-sync-values.yaml" <<'YAML'
+githubSync:
+  enabled: true
+  stagingCapacityLimitBytes: 1073741824
+  maxWorkspaceBytes: 67108864
+  totalWorkspaceBytes: 67108864
+  minFreeBytes: 16777216
+  tmpfsSizeLimit: 96Mi
+secrets:
+  githubSyncServiceToken: github-sync-service-token-at-least-32-characters
+YAML
+render github-sync-file "$CHART_DIR" -f "$TMP_DIR/github-sync-values.yaml" >"$TMP_DIR/github-sync-file.yaml"
+for expected in \
+  SKILLHUB_GITHUB_SYNC_STAGING_CAPACITY_LIMIT_BYTES:1073741824 \
+  SKILLHUB_GITHUB_SYNC_MAX_WORKSPACE_BYTES:67108864 \
+  SKILLHUB_GITHUB_SYNC_TOTAL_WORKSPACE_BYTES:67108864 \
+  SKILLHUB_GITHUB_SYNC_MIN_FREE_BYTES:16777216; do
+  grep -A1 -F "name: ${expected%%:*}" "$TMP_DIR/github-sync-file.yaml" \
+    | grep -Fq "value: \"${expected#*:}\"" \
+    || fail "${expected%%:*} must render as a decimal integer from a values file"
+done
 assert_rejected github-sync-negative-capacity --set githubSync.stagingCapacityLimitBytes=-1
 grep -Fq 'name: POSTGRESQL_MAX_CONNECTIONS' "$TMP_DIR/default.yaml"
 grep -Fq 'value: "verify-postgresql"' "$TMP_DIR/default.yaml"

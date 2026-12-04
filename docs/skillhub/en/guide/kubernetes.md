@@ -45,6 +45,8 @@ kubectl create namespace skillhub
 
 ### 2. Configure Secret
 
+Configure OAuth sign-in by provider. Omit the ID and secret keys for each disabled provider. Empty values cause authentication initialization to fail. For standalone Redis, omit `redis-sentinel-password` to keep Sentinel configuration disabled.
+
 ```bash
 cd deploy/k8s
 
@@ -62,6 +64,7 @@ cp base/secret.yaml.example base/secret.yaml
 | spring-datasource-username | Database username | Yes |
 | spring-datasource-password | Database password | Yes |
 | bootstrap-admin-password | Admin password | Yes |
+| skillhub-download-anon-cookie-secret | Anonymous download cookie signing secret. Set a random value of at least 32 characters | Yes |
 | oauth2-github-client-id | GitHub OAuth ID | No |
 | oauth2-github-client-secret | GitHub OAuth secret | No |
 | skill-scanner-llm-api-key | LLM API key | No |
