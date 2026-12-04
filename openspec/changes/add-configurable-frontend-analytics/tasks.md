@@ -32,7 +32,7 @@
 - [x] 6.1 Maintainer implementation review and tested-tree reconciliation for #1037. Fork differences and the two acceptance fixes are recorded in [verification](verification.md).
 - [x] 6.2 Reconcile the requirements with the historical acceptance and rerun the affected local deployment paths. See the [scenario matrix](verification.md).
 - [x] 6.3 Verify release Compose S3/auth and Chromium on the candidate runtime inputs. The [rerun](verification.md) covers zero analytics loading by default, consent withdrawal, collector failure, and root/sub-path login, upload, download and cache behavior under the shipped CSP.
-- [ ] 6.4 Record the fork Draft PR head's CI or approved substitute and confirm the retained preview for human acceptance. See [verification](verification.md).
+- [x] 6.4 Record the approved local verification and independent review after hosted CI dispatch was rejected. Confirm the retained loopback preview is available for human acceptance. See [verification](verification.md) and [Draft PR #51](https://github.com/lunklin/skillhub/pull/51).
 - [x] 6.5 [Issue #989 closed](https://github.com/iflytek/skillhub/issues/989#issuecomment-6784789097) after #1037 delivered the configuration-only deployment and the maintainer reviewed its acceptance.
 
 ## 7. PR-3: DataFinder adapter

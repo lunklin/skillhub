@@ -131,20 +131,43 @@
 
 | 用例 | 本轮观察与边界 |
 | --- | --- |
-| TC-023 多窗口及多实例 | 源码定向 PostgreSQL 测试覆盖同邮箱不同账号、到期窗口、旧 CLAIMED 和迟到项。两个健康的 Java 实例共享队列后，151 个合成窗口保留 151 项并合并 150 个来源，只有根获得一次投递和一次 SMTP 接受。千窗口标准另见 TC-024。 |
-| TC-024 崩溃与取消 | 在 `PREPARING` 且已提交来源游标后实际终止 Java 进程。新进程沿原根恢复 1,000 个窗口、999 个来源和 1,000 项，只尝试一次，原重试截止时间保持。真实发布路径另验证平台关闭再开后旧项以 `SUPPRESSED:0` 结束，关闭期间仅入站内通知，新事件可以发送。SMTP DATA 后断线保持 `UNKNOWN:1`，跨重启及重开仍未再尝试。类别与账号关闭竞争、人工重试和取消屏障由 PostgreSQL 用例覆盖。 |
+| TC-023 多窗口及多实例 | 源码定向 PostgreSQL 测试覆盖同邮箱不同账号、到期窗口、旧 CLAIMED 和迟到项。两个健康的 Java 实例共享队列后，151 个合成窗口保留 151 项并合并 150 个来源，只有根获得一次投递和一次 SMTP 接受。从到期到进入终态为 3.03 秒。千窗口标准另见 TC-024。 |
+| TC-024 崩溃与取消 | 在 `PREPARING` 且已提交来源游标后实际终止 Java 进程。新进程沿原根恢复 1,000 个窗口、999 个来源和 1,000 项，只尝试一次，原重试截止时间保持。从到期到进入终态为 23.86 秒，含进程重启。真实发布路径另验证平台关闭再开后旧项以 `SUPPRESSED:0` 结束，关闭期间仅入站内通知，新事件可以发送。SMTP DATA 后断线保持 `UNKNOWN:1`，跨重启及重开仍未再尝试。类别与账号关闭竞争、人工重试和取消屏障由 PostgreSQL 用例覆盖。 |
 | TC-025 分页与现权 | PostgreSQL 定向用例覆盖后页首个合法项、最终复核及大组有界扫描。服务和权限用例覆盖分页与现权。实际管理接口以 `size=1` 返回脱敏 UNKNOWN 记录与分类总数，普通账号返回 403。 |
-| TC-026 执行与历史清理 | 用实际调度器处理 12 个到期根、4,200 项和 1,440 个来源。首次观测剩 3,200 项，后续轮全部删除，未完成与未到期组保留。真实数据库用例验证每轮上限、轮转、部分组读取和重试拒绝及事务回滚。执行器隔离与公平性由定向用例覆盖。运行日志抽查未出现该次验证码或示例正文。 |
-| TC-027 临时故障期限 | PostgreSQL 可控时钟用例推进四小时并追加到期窗口，沿旧根恢复且不延长截止时间。SMTP 协议测试覆盖确定性故障分类。真实进程重启也保留了合成的剩余截止时间，真实 DATA 断线进入 UNKNOWN。连续四小时 SMTP 故障实跑和完整期限交错的同 SHA 矩阵仍待确认。 |
+| TC-026 执行与历史清理 | 用实际调度器处理 12 个到期根、4,200 项和 1,440 个来源。首次观测剩 3,200 项，后续轮全部删除，未完成与未到期组保留。夹具准备、进程启动至完成约 26 秒。真实数据库用例验证每轮上限、轮转、部分组读取和重试拒绝及事务回滚。执行器隔离与公平性由定向用例覆盖。运行日志抽查未出现该次验证码或示例正文。 |
+| TC-027 临时故障期限 | PostgreSQL 可控时钟用例推进四小时并追加到期窗口，沿旧根恢复且不延长截止时间。候选应用实际 SMTP 451 进入 `RETRY:1`，550 进入 `FAILED:1`。测试仅推进下一次尝试时间后，451 的原批次以 `SENT:2` 恢复，24 小时截止时间保持。真实进程重启也保留了合成的剩余截止时间，真实 DATA 断线进入 UNKNOWN。连续四小时 SMTP 故障实跑和完整期限交错的同 SHA 矩阵仍待确认。 |
 | TC-028 接纳水位 | PostgreSQL 用例核对平台、类别与账号各自的水位、持锁初始化及取消竞争。水位之前拒绝，水位时刻及之后按规格接纳。真实发布确认关闭期间站内保留，重开只发送新事件。 |
 
 ### 交付条件
 
 - 升级与浏览器。旧应用完成 V119 并创建测试账号。升级至 V135，已配置 SMTP，平台及该账号四类邮件偏好均为 OFF，旧邮箱仍未验证，无历史投递。Chrome 通过本机捕获器收取并输入验证码，确认账号验证成功，保存、重载并确认 DIGEST 后将偏好恢复为 OFF。
-- PostgreSQL 16 和 17 各执行 `./mvnw -pl skillhub-app -am test -Dtest='*NotificationEmail*,SmtpNotificationEmailSenderTest' -Dsurefire.failIfNoSpecifiedTests=false`，分别通过 167 项，0 失败、0 错误、0 跳过。含真实 PostgreSQL 状态、并发、受控 SMTP 协议和邮件 OpenAPI 契约。前端完整运行及 Compose/Helm 记录见 [统计验收](../add-configurable-frontend-analytics/verification.md)。
+- 候选 `e0b13cee` 的 PostgreSQL 16 和 17 执行分别覆盖真实数据库状态、并发、受控 SMTP 协议和邮件 OpenAPI 契约。实际服务的 OpenAPI 重新生成 TypeScript 后与仓库文件逐字节一致。前端完整运行及 Compose/Helm 记录见 [统计验收](../add-configurable-frontend-analytics/verification.md)。
 - 回退。先通过管理 API 关闭平台，停候选应用，再对合成数据失效验邮证明和挑战、抑制未发送项。真实旧映像在已迁移数据库启动并通过既有账号登录，5 张邮件表和 3,156 条投递记录保留，原 PENDING 夹具以 `SUPPRESSED:0` 保留。第二轮给独立合成账号验邮并清除该夹具的本地登录凭据，让旧 Java 进程走实际 bootstrap 写入新邮箱及重建本地登录凭据。邮箱修订号保持 0，5 表和 3,159 条投递记录保留。重升后新登录正常，平台 OFF，证明失效，未完成夹具仍为 `SUPPRESSED:0`，新地址零 SMTP 投递。此场景使用 bootstrap 写入，外部身分提供者另有自己的写入路径。
 - Helm。旧 release 沿用缺少 `notificationEmail` 的历史 values 时，原模板中止渲染。`b44be5c9` 修复后，同一隔离 release 成功升级。应用收到了关闭及 60 分钟窗口默认值，后续只改 analytics 配置仅滚动 Web。[实际 Helm 变更](../add-configurable-frontend-analytics/verification.md#fork-rerun-on-2026-12-04)
 - 业务事件提交到异步入箱前仍有丢失窗口。SMTP 捕获器只证明协议接受或故障分类。企业收件箱、正式部署、复审和最终候选 CI 另有交付状态。
+
+### PostgreSQL 定向复跑
+
+在有 Java 21 和 Docker 的隔离环境内执行以下命令。Testcontainers 创建独立数据库。验收容器也设置了 Docker 主机地址和 API 版本以接入本机 Docker。
+
+```bash
+cd server
+./mvnw -B -pl skillhub-app -am test \
+  '-Dtest=*NotificationEmail*,SmtpNotificationEmailSenderTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dskillhub.test.postgres.image=postgres:16-alpine
+./mvnw -B -pl skillhub-app -am test \
+  '-Dtest=*NotificationEmail*,SmtpNotificationEmailSenderTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dskillhub.test.postgres.image=postgres:17-alpine
+```
+
+以下为 `e0b13cee` 两次实际运行的脱敏汇总。
+
+| Testcontainers 镜像 | 测试数 | 失败 | 错误 | 跳过 | Maven |
+| --- | ---: | ---: | ---: | ---: | --- |
+| `postgres:16-alpine` | 167 | 0 | 0 | 0 | BUILD SUCCESS |
+| `postgres:17-alpine` | 167 | 0 | 0 | 0 | BUILD SUCCESS |
 
 ### 仍待验证与后续试点
 

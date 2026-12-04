@@ -668,14 +668,16 @@ done
 
 render notification-email "$CHART_DIR" \
   --set notificationEmail.enabled=true \
-  --set notificationEmail.digestWindowMinutes=60 \
+  --set notificationEmail.digestWindowMinutes=37 \
   --set notificationEmail.publicBaseUrl=https://skills.example.com/portal \
   --set notificationEmail.fromAddress=notifications@example.com \
+  --set-string 'notificationEmail.fromName=Registry Notifications' \
   >"$TMP_DIR/notification-email.yaml"
-grep -Fq 'notification-email-window: "60"' "$TMP_DIR/notification-email.yaml" \
-  || fail "Notification digest window must reach the config map"
-grep -Fq 'notification-email-public-url: "https://skills.example.com/portal"' "$TMP_DIR/notification-email.yaml" \
-  || fail "Notification links must use the configured public URL"
+for field in 'enabled: "true"' 'window: "37"' 'public-url: "https://skills.example.com/portal"' \
+  'from-address: "notifications@example.com"' 'from-name: "Registry Notifications"'; do
+  grep -Fxq "  notification-email-$field" "$TMP_DIR/notification-email.yaml" \
+    || fail "Missing configured notification email value: $field"
+done
 for key in ENABLED DIGEST_WINDOW_MINUTES PUBLIC_BASE_URL FROM_ADDRESS FROM_NAME; do
   grep -Fq "name: SKILLHUB_NOTIFICATION_EMAIL_$key" "$TMP_DIR/notification-email.yaml" \
     || fail "Missing notification email deployment environment: $key"
