@@ -23,5 +23,5 @@ The Compose run used built ARM64 Web and Server images, PostgreSQL 16, Redis, Si
 ## Readiness
 
 - GitHub Actions returned HTTP 422 because Actions is disabled for the fork. The owner authorized local checks and independent review on the same SHA as the substitute. On `e0b13cee`, the local checks passed and the independent review found no blocking issues. The retained loopback preview opened the login page on the Mac and the login route returned HTTP 200. The PR holds the preview entry and the review result for its published head. [Draft PR #51](https://github.com/lunklin/skillhub/pull/51)
-- The technical checklist is complete within the accepted scope. Formal archival awaits owner authorization.
+- The technical checklist is complete within the accepted scope. The owner accepted PR #51 and authorized formal archival on 2026-12-05. The accepted candidate `a8d1b738` merged to main as `e177d9e1`. [Acceptance PR #51](https://github.com/lunklin/skillhub/pull/51)
 - The controlled DataFinder protocol is the acceptance boundary. The production CSI driver and commercial DataFinder ingestion were outside the isolated exercise.
