@@ -1,3 +1,7 @@
+---
+description: "Understand the registry’s responsibilities and choose between an individual skill, a Skill Suite, and a Bundle."
+---
+
 # Introduction
 
 See [registry resources and versions](./guide/registry-concepts.html) for the relationship between skills, versions, and Suites.

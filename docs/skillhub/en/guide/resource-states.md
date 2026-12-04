@@ -1,3 +1,7 @@
+---
+description: "Interpret skill, version, review, Bundle, and avatar states to identify the next action."
+---
+
 # Skill and review states
 
 On a skill detail page, in the review center, or on a Bundle progress page, first identify the object whose state is shown.

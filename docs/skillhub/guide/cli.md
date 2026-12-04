@@ -1,3 +1,7 @@
+---
+description: "查阅 SkillHub CLI 的认证、搜索、安装、套装、发布和排障命令。"
+---
+
 # CLI 使用参考
 
 CLI 服务端身份、搜索和安装端点见[接口参考](./api-reference.html#skill-reads)。
@@ -281,6 +285,20 @@ skillhub outdated --namespace team --agent codex --registry https://skillhub.exa
 完整检查以零退出，包括发现更新或无法判断版本顺序的情况。远端查询失败时保留已取得的结果，
 但返回非零退出码、`ok: false` 和 `summary.failed`；stdout 仍是单个 JSON 报告，stderr 输出错误。
 退出码沿用首个查询失败的既有 CLI 错误分类。实际更新仍需显式选择技能并使用 `upgrade --check`。
+
+## 升级已安装技能
+
+先预览明确选定的技能，再升级指定目标。以下坐标须替换为当前机器已安装的技能。
+
+```bash
+skillhub upgrade @team/code-review --check
+skillhub upgrade @team/code-review
+skillhub upgrade @team/code-review @team/java-guide --check --json
+```
+
+`upgrade` 处理明确列出的已安装技能。每个目标分别跟踪版本，`--agent` 与 `--dir` 筛选目标。套装管理的目标使用 `suite upgrade`。当解析到的版本比本机旧时，保留本机文件。只有来源地址、命名空间和 slug 全部匹配时，`--force` 可替换本机修改。需要保留的改动先备份。
+
+批量中途失败时，已提交的成员保留。检查 `upgraded`、`failed` 与 `not-attempted`，按结果继续。旧记录只保存相对目标路径时，先在正确位置重装，生成可确定的绝对安装路径。
 
 ## 技能安装后的使用与套装
 
@@ -592,6 +610,22 @@ namespace 形式。裸 slug 可通过 `--namespace team` 选择非 global namesp
 - `--registry <url>` — Registry URL
 - `--token <token>` — API token
 - `--json` — JSON 输出
+
+### upgrade
+
+```bash
+skillhub upgrade <coordinate...> [options]
+```
+
+| 参数 | 用途 |
+| --- | --- |
+| `--namespace <slug>` | 约束裸 slug 的命名空间 |
+| `--agent <profile>` | 筛选已安装的 Agent 目标，可重复 |
+| `--dir <path>` | 筛选已安装目录 |
+| `--registry <url>` | 筛选安装来源 |
+| `--check` | 只读输出执行计划 |
+| `--force` | 对完整来源一致的管理目标允许替换本机修改 |
+| `--json` | 输出 JSON |
 
 ### list
 

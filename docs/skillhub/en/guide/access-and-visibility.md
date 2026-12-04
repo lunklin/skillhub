@@ -1,3 +1,7 @@
+---
+description: "Check platform roles, namespace membership, ownership, and resource visibility."
+---
+
 # Permissions and visibility
 
 The signed-in account, its roles, and the resource state determine whether an action is available. Web sessions and CLI tokens grant access to a specific registry. An API token also has action scopes. See [accounts and access tokens](./account-access.html) for setup.

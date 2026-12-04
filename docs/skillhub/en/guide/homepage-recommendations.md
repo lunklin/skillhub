@@ -1,3 +1,7 @@
+---
+description: "Configure homepage picks and collections, and verify which skills anonymous users can see."
+---
+
 # Homepage picks and collections
 
 Super administrators manage recommendations under **Account menu (top right) → System settings → Picks & collections**. Visitors and ordinary users see published content only.

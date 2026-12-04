@@ -1,3 +1,7 @@
+---
+description: "Create, review, and install Skill Suites. Check pinned members, shared files, upgrades, and removal."
+---
+
 # Manage Skill Suites
 
 A Skill Suite is a separately versioned collection of exact published Skill versions with one Entry Skill. Each member remains an independent Skill after installation.

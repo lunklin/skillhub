@@ -1,3 +1,7 @@
+---
+description: "Find a visible skill by coordinate and choose the version, agent, and installation target."
+---
+
 # Find and install skills
 
 If access is restricted, check [permissions and visibility](./access-and-visibility.html).

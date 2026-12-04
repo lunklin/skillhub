@@ -1,3 +1,7 @@
+---
+description: "Inspect submission evidence, scan reports, and review decisions for skills, Suites, and GitHub sync."
+---
+
 # Review Skills and Suites
 
 For a request, version, or Bundle status, start with [skill and review states](./resource-states.html).
@@ -23,9 +27,21 @@ Ordinary public (`PUBLIC`) or namespace-member-visible (`NAMESPACE_ONLY`) upload
 
 The review center lists authorized Skill, Suite, avatar and visibility requests. Namespace entries open the same queue. The governance center retains reports, global promotions, activity and governance notifications without duplicating ordinary review tasks. User profile reviews remain a separate queue governed by user-management permissions.
 
-The filter region includes keywords, status, scope, request type and source. Keywords match names, coordinates or submitters. Type and source are independent: a GitHub-synchronized request may be either an initial publication or an update. Platform reviewers can select authorized namespaces they have not joined; namespace Owners and Admins are limited to namespaces they manage.
+The source tabs show counts of requests matching the applied query. A count refers to requests. The filter region includes keywords, status, scope, request type, and source. Keywords match names, coordinates, submitters, or GitHub source repositories. Type and source are independent: a GitHub-synchronized request may be either an initial publication or an update. Platform reviewers can select authorized namespaces they have not joined; namespace Owners and Admins are limited to namespaces they manage.
 
 Editing filters does not change results until Search is submitted, which returns to page one. Reset restores Pending, all scopes, all types, all sources and empty keywords. Applied filters, sorting and pagination remain in the URL and are restored when returning from details. Retry a failed scope request instead of interpreting it as an empty authorization scope.
+
+### Review by GitHub repository snapshot
+
+The GitHub sync source groups requests by repository snapshot by default. Use the individual view for a single request or historical records without a snapshot. Each group has a fixed commit and collection run. The card counts matching requests across the group, including requests outside the visible page.
+
+Open the repository’s review page to filter or page through its members independently. Returning from a member restores the member filters and position. Returning again restores the repository list. Old links with `snapshotId` still open the repository page.
+
+The batch toolbar shows the selection count with clear, reject, and approve actions. Select individual requests, requests on this page, or scan-passed requests. Each action accepts at most 50 requests. The server rechecks access, scan state, and review state. Each approved request applies to its own Skill revision. Verify the actual files and evidence before approval.
+
+Selections persist across pages. Confirm before switching to a source, filter, or repository that clears the selection. On return, unavailable or completed requests are removed after revalidation. If the read fails, retry or explicitly clear the selection.
+
+A published GitHub skill links to the source repository and to its own commit and directory. Check the version-specific source link and license evidence when reviewing the exact content.
 
 ## Inspect Content and Submit a Decision
 

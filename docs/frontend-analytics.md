@@ -2,7 +2,7 @@
 
 <!-- #region analytics-body -->
 For installation, platform initialization, upgrades, shutdown and acceptance, use the
-[Chinese configuration guide][analytics-guide]. It is the authoritative operator
+[configuration guide][analytics-guide]. It is the authoritative operator
 procedure for runtime Compose and Kubernetes/Helm. This document owns the event,
 module, configuration and privacy contracts; it does not duplicate deployment steps.
 Docker/Compose and Helm ship optional analytics with Web. No configuration means no
@@ -137,6 +137,8 @@ browser configuration. Existing BusyBox tools validate deployment control fields
 base64 transports JSON safely as data into the existing no-store runtime-config.js.
 No jq, Node runtime, extra package, CSP relaxation or HTML injection is required.
 
+<a id="supported-sub-path-mapping"></a>
+
 The reserved same-origin prefix is `/_skillhub-analytics/`. BASE_PATH is applied in
 the browser; existing Nginx rewrite strips it once. Enabled configurations generate
 exact script.js and api/send routes for Umami, or one POST-only list route for
@@ -154,6 +156,8 @@ Allowlist static id/event and adapter-owned fields described below, not text/HTM
 URLs/query/fragment, cookies, account identities, codes/tokens, private paths,
 filenames, review reasons or crop data. Test IDs can contain resource identifiers;
 do not scrape them. The manifest is not a payload.
+
+### Umami
 
 Umami 3.4.1 uses manual-only script attributes and a final before-send sanitizer.
 Only `{type:'event',payload:{website,name,data:{event}}}` survives; website must
@@ -179,6 +183,8 @@ browser/OS/device/geo/session from transport metadata. With pinned 3.4.1 absent 
 stores empty path/query and fallback hostname localhost; title/referrer/screen/
 language/distinct identity remain absent. Removing JSON fields does not disable
 transport-derived processing. Operators must review consent, logs, access and law.
+
+### DataFinder
 
 DataFinder sends the minimal `/list` JSON array directly through same-origin fetch
 with keepalive, credentials omitted and no referrer. No official SDK is shipped,

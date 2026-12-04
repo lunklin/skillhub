@@ -1,6 +1,10 @@
+---
+description: "Look up action identifiers, observation rules, collection proxy behavior, adapter fields, and privacy boundaries."
+---
+
 # Interface and privacy contract
 
-This contract is in English. Detailed setup instructions are currently available in Chinese.
+Use the [setup guide](./frontend-analytics-guide.html) for configuration and acceptance.
 
 [← Back to overview](./frontend-analytics.md)
 

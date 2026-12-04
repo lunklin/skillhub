@@ -1,3 +1,7 @@
+---
+description: "Manage namespaces, invitations, and member roles. Check conditions for freezing, archiving, and restoring a namespace."
+---
+
 # Manage Namespaces
 
 See [permissions and visibility](./access-and-visibility.html) for platform roles, namespace roles, and skill visibility.

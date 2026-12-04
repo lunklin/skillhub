@@ -1,3 +1,7 @@
+---
+description: "Find the SkillHub guide for using skills, authoring, team governance, deployment, or integration."
+---
+
 # Documentation map
 
 Select the required task. [Quick Start](../quickstart.html) covers the first installation; deployment and development guides are not prerequisites.
@@ -50,6 +54,8 @@ These guides apply to self-hosted registry operation. Select a deployment method
 - [Kubernetes deployment (Kustomize / Helm)](./kubernetes.html): choose either the manifest path or the separate Chart path.
 - [Deployment troubleshooting](./troubleshooting.html)
 - [Frontend analytics](./frontend-analytics.html): optional configuration-based integration, consent, and failure checks; match the guide to the deployed version.
+  - [Analytics setup](./frontend-analytics-guide.html)
+  - [Analytics API and privacy](./frontend-analytics-reference.html)
 - [Homepage picks and collections](./homepage-recommendations.html)
 - [Configure avatar machine moderation](./avatar-moderation-configuration.html): provider selection, private credentials, service updates, and actual-call acceptance for deployment operators.
 

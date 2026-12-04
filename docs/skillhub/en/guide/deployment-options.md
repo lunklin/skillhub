@@ -1,3 +1,7 @@
+---
+description: "Compare single-server Compose, Kustomize, and Helm, and verify the deployment through the selected path."
+---
+
 # Choose a deployment method
 
 Users with an existing registry can sign in and [install skills](../quickstart.html). This page is for operators setting up, upgrading, or restoring an instance.

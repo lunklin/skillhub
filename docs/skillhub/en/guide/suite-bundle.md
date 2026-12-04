@@ -1,3 +1,7 @@
+---
+description: "Preview and confirm a Suite creation or update from a Bundle, and recover an interrupted import."
+---
+
 # Import Skill Suites with Bundles
 
 A Suite Bundle uploads one ZIP or folder to create a Suite or create a new version from a published base. SkillHub first shows the member diff. Member publication and review start only after explicit confirmation.
@@ -52,13 +56,22 @@ spec:
         version: 2.3.1
 ```
 
-Use exactly one source per member: `package` publishes the uploaded Skill directory; `reference` pins an existing accessible `PUBLISHED` version without copying or changing it. Creating or updating a packaged Skill requires the normal Namespace and lifecycle permissions.
+Each member uses one source. With `package`, provide the Skill directory. Specify visibility for a new Skill. Updating an existing Skill requires the owner, namespace administrator, or super administrator. With `reference`, pin an accessible `PUBLISHED` version. The source Skill and files stay in their registry location.
 
 ## Create, update, and review
 
-Use `mode: CREATE` for a new coordinate. For `mode: UPDATE`, set `baseVersion` and describe the complete desired member order. Preview reports `ADDED`, `UPDATED`, `UNCHANGED`, and `REMOVED`; order and Entry changes count as updates, while a completely unchanged update cannot be confirmed.
+Use `mode: CREATE` for a new coordinate. For `mode: UPDATE`, set `baseVersion` and describe the full desired member order. Omitted base members are removals. Preview shows `ADDED`, `UPDATED`, `UNCHANGED`, and `REMOVED`. Order and Entry Skill changes count as updates. At least one change is required to confirm. An update can inherit the summary and overview from the base version. Both fields need final values.
 
-Choose local import from the Suite create or new-version page, upload once, inspect the preview, acknowledge warnings per affected member and removals separately, then confirm. Preview creates no SkillVersion, review task, or SuiteVersion. Confirmation requires an `Idempotency-Key` and rechecks permissions, versions, references, and staged hashes. A Suite draft is created only after every required member completes its normal publication and review workflow.
+### Preview, confirm, and review
+
+1. Choose local import on the create Suite or create version page.
+2. Select a ZIP or a root folder containing `SUITE.yaml`.
+3. Check the source, target version, relation, planned action, and errors and warnings for each member.
+4. Acknowledge each member’s warnings. Acknowledge removals separately on update.
+5. Confirm and read the saved operation progress. Resume after refresh. If access is revoked or the namespace becomes frozen, retry when the required conditions are restored.
+6. After the required member publication and review actions finish, open the Suite draft and submit it under the Suite review process.
+
+Preview creates no SkillVersion, review task, or SuiteVersion. Confirmation uses an `Idempotency-Key` and rechecks permissions, versions, references, and staged hashes.
 
 ## Deployment flags
 

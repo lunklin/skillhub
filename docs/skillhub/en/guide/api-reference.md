@@ -1,3 +1,7 @@
+---
+description: "Look up common identity, skill read, publication, and administration APIs and their response conventions."
+---
+
 # API reference
 
 This page lists common endpoints and response conventions. Paths are relative to the instance URL, including its deployment subpath. Braces mark request parameters in the paths below. If the instance exposes `/v3/api-docs`, use its OpenAPI document to confirm paths, parameters, and response models.

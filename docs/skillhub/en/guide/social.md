@@ -1,3 +1,7 @@
+---
+description: "Star and rate skills, configure notifications, and verify the result of each action."
+---
+
 # Favorites, Ratings, and Notifications
 
 This page explains how a signed-in account saves Skills, submits feedback, and manages in-app notifications. Favorites, ratings, subscriptions, and notifications serve different purposes. None grants resource access or executes a Skill. Platform review actions and deployment-side email configuration are outside this page.

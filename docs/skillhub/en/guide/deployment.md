@@ -1,3 +1,7 @@
+---
+description: "Deploy, configure, upgrade, and back up a self-hosted SkillHub instance with Docker Compose."
+---
+
 # Docker Compose Deployment and Upgrades
 
 For deployment methods and their configuration sources, see [choose a deployment method](./deployment-options.html).

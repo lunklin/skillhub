@@ -1,3 +1,7 @@
+---
+description: "Troubleshoot health checks, API 502s, sessions, configuration, ports, database volumes, and development startup."
+---
+
 # Troubleshoot deployment and service failures
 
 This guide is for deployment operators and source developers. Record the instance URL, deployment method, and version first. Run Docker commands from the directory that contains the instance’s `compose.release.yml`. Retain its project name, environment file, and overrides. For Kubernetes, use the instance’s namespace and resource names. [Kustomize operations](./kubernetes.html)

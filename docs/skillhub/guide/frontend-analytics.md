@@ -1,3 +1,7 @@
+---
+description: "选择 Umami 或 DataFinder 接入方式，并核对默认关闭、授权与结果。"
+---
+
 # 前端动作统计：部署与接入
 
 SkillHub 支持通过配置接入 Umami 或 DataFinder。默认关闭；开启后按已配置的动作规则采集，正常业务不等待统计平台。不需要修改业务 JS 或手写 Nginx。

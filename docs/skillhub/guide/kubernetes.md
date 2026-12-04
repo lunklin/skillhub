@@ -1,3 +1,7 @@
+---
+description: "配置 Kubernetes Secret、依赖和存储，并沿 Kustomize 路径验证部署。"
+---
+
 # Kubernetes 部署：Kustomize 配置与验收
 
 上线后的故障定位见[部署排查](./troubleshooting.html)。命令示例按实际部署方式选择。
