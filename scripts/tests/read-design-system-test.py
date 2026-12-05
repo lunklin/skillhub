@@ -37,7 +37,8 @@ class DesignReaderTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.library = Path(self.temp.name) / 'library'
+        self.root = Path(self.temp.name).resolve()
+        self.library = self.root / 'library'
         self.library.mkdir()
         self.contract = {'slug': 'button', 'unknowns': ['fixture limitation'],
                          'customNestedField': {'preserve': ['every', 'field']}}
@@ -223,8 +224,8 @@ class DesignReaderTest(unittest.TestCase):
 
     def test_registered_snapshot_survives_source_removal_and_detects_tampering(self):
         reader = self.reader_module()
-        registry = Path(self.temp.name) / 'private/design-library.json'
-        with patch.object(reader, 'REGISTRY', registry), patch.object(reader, 'DEFAULT_LIBRARY', Path(self.temp.name) / 'new-worktree/.design_library/skillhub'):
+        registry = self.root / 'private/design-library.json'
+        with patch.object(reader, 'REGISTRY', registry), patch.object(reader, 'DEFAULT_LIBRARY', self.root / 'new-worktree/.design_library/skillhub'):
             result = reader.register_library(self.library)
             snapshot = Path(result['path'])
             self.assertEqual(snapshot, reader.resolve_library())
@@ -237,10 +238,10 @@ class DesignReaderTest(unittest.TestCase):
 
     def test_explicit_missing_library_does_not_silently_use_registered_source(self):
         reader = self.reader_module()
-        registry = Path(self.temp.name) / 'private/design-library.json'
+        registry = self.root / 'private/design-library.json'
         with patch.object(reader, 'REGISTRY', registry):
             reader.register_library(self.library)
-            explicit = Path(self.temp.name) / 'missing-library'
+            explicit = self.root / 'missing-library'
             self.assertEqual(explicit.resolve(), reader.resolve_library(explicit))
 
     def test_missing_projection_field_is_rejected_until_refreshed(self):

@@ -7,9 +7,12 @@ import com.iflytek.skillhub.config.AuthoringExecutorConfig;
 import com.iflytek.skillhub.config.AuthoringProperties;
 import com.iflytek.skillhub.config.NotificationEmailExecutorConfig;
 import com.iflytek.skillhub.config.SchedulingConfig;
+import com.iflytek.skillhub.metrics.NotificationEmailQueueMetrics;
 import com.iflytek.skillhub.notification.domain.NotificationCategory;
 import com.iflytek.skillhub.notification.email.*;
 import com.iflytek.skillhub.notification.email.delivery.*;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -18,6 +21,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.task.support.ContextPropagatingTaskDecorator;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.PreparedStatementSetter;
+import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -66,6 +73,8 @@ class NotificationEmailSchedulingIsolationTest {
         CountDownLatch smtpStarted = new CountDownLatch(1), cleanupStarted = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1), closing = new CountDownLatch(1);
         AtomicReference<String> smtpThread = new AtomicReference<>(), cleanupThread = new AtomicReference<>();
+        CountDownLatch samplingStarted = new CountDownLatch(1);
+        AtomicReference<String> sampleThread = new AtomicReference<>();
         AtomicBoolean releaseTimedOut = new AtomicBoolean();
         NotificationEmailSender sender = (a, b, c, d, e) -> {
             smtpThread.set(Thread.currentThread().getName());
@@ -86,6 +95,16 @@ class NotificationEmailSchedulingIsolationTest {
                 releaseTimedOut.set(true);
             return 0;
         });
+        var metricsJdbc = mock(JdbcTemplate.class);
+        when(metricsJdbc.query(anyString(), any(PreparedStatementSetter.class), any(ResultSetExtractor.class)))
+                .thenAnswer(inv -> {
+                    sampleThread.set(Thread.currentThread().getName());
+                    samplingStarted.countDown();
+                    if (!release.await(15, TimeUnit.SECONDS))
+                        releaseTimedOut.set(true);
+                    var rows = mock(java.sql.ResultSet.class);
+                    return inv.<ResultSetExtractor<?>>getArgument(2).extractData(rows);
+                });
         var dispatcher = new NotificationEmailDispatcher(repository, policy, recipients, preferences, eligibility,
                 sender, new NotificationEmailDeliveryProperties(), Clock.fixed(now, ZoneOffset.UTC), manager);
         var ordinary = new OrdinaryScheduledWork();
@@ -96,8 +115,13 @@ class NotificationEmailSchedulingIsolationTest {
         context.registerBean(NotificationEmailDeliveryRepository.class, () -> repository);
         context.registerBean(NotificationEmailDispatcher.class, () -> dispatcher);
         context.registerBean(OrdinaryScheduledWork.class, () -> ordinary);
+        context.registerBean(ContextPropagatingTaskDecorator.class);
+        context.registerBean(Clock.class, () -> Clock.fixed(now, ZoneOffset.UTC));
+        context.registerBean(MeterRegistry.class, SimpleMeterRegistry::new);
+        context.registerBean(JdbcTemplate.class, () -> metricsJdbc);
         context.register(AuthoringExecutorConfig.class, AuthoringProperties.class, SchedulingConfig.class,
-                NotificationEmailExecutorConfig.class, NotificationEmailDeliveryScheduler.class);
+                NotificationEmailExecutorConfig.class, NotificationEmailDeliveryScheduler.class,
+                NotificationEmailQueueMetrics.class);
         context.addApplicationListener(event -> {
             if (event instanceof ContextClosedEvent)
                 closing.countDown();
@@ -105,10 +129,13 @@ class NotificationEmailSchedulingIsolationTest {
         try {
             context.refresh();
             var scheduler = context.getBean(NotificationEmailDeliveryScheduler.class);
+            var metrics = context.getBean(NotificationEmailQueueMetrics.class);
             var worker = context.getBean("notificationEmailDeliveryExecutor", ThreadPoolTaskExecutor.class);
+            var sampler = context.getBean("notificationEmailMetricsExecutor", ThreadPoolTaskExecutor.class);
             var authoringTimer = context.getBean("authoringValidationTimer", ScheduledExecutorService.class);
             assertThat(smtpStarted.await(5, TimeUnit.SECONDS)).isTrue();
             assertThat(cleanupStarted.await(5, TimeUnit.SECONDS)).isTrue();
+            assertThat(samplingStarted.await(5, TimeUnit.SECONDS)).isTrue();
             ordinary.observe.set(true);
             assertThat(ordinary.tickDuringEmail.await(3, TimeUnit.SECONDS)).isTrue();
             assertThat(ordinary.thread.get()).isEqualTo("authoring-validation-timeout");
@@ -117,13 +144,17 @@ class NotificationEmailSchedulingIsolationTest {
                     .isEqualTo("authoring-validation-timeout");
             assertThat(smtpThread.get()).startsWith("notification-email-");
             assertThat(cleanupThread.get()).startsWith("notification-email-");
+            assertThat(sampleThread.get()).startsWith("notification-email-metrics-");
             for (int i = 0; i < 1000; i++) {
                 scheduler.triggerDispatch();
                 scheduler.triggerCleanup();
                 dispatcher.dispatch();
+                metrics.triggerSample();
             }
             assertThat(worker.getQueueSize()).isZero();
             assertThat(worker.getActiveCount()).isEqualTo(2);
+            assertThat(sampler.getQueueSize()).isZero();
+            assertThat(sampler.getActiveCount()).isEqualTo(1);
             verify(repository, times(1)).claim(any(), any(), any(), any(), anySet());
             verify(repository, times(1)).cleanup(any(), any());
             try (var closer = Executors.newSingleThreadExecutor()) {

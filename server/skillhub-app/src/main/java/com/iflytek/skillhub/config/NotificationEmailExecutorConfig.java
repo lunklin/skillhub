@@ -4,6 +4,7 @@ import com.iflytek.skillhub.notification.email.delivery.NotificationEmailDeliver
 import java.util.concurrent.ThreadPoolExecutor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.task.support.ContextPropagatingTaskDecorator;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 /** Email network waits never occupy the application's shared scheduler or authoring timeout timer. */
@@ -22,6 +23,18 @@ public class NotificationEmailExecutorConfig {
         executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy());
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(30);
+        return executor;
+    }
+
+    @Bean(name = "notificationEmailMetricsExecutor")
+    public ThreadPoolTaskExecutor notificationEmailMetricsExecutor(
+            ContextPropagatingTaskDecorator contextDecorator) {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setQueueCapacity(0);
+        executor.setThreadNamePrefix("notification-email-metrics-");
+        executor.setTaskDecorator(contextDecorator);
         return executor;
     }
 }

@@ -19,7 +19,7 @@ class ManagedSetupTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
         policy = self.root / setup.POLICY
         policy.parent.mkdir(parents=True)
         policy.write_text("Fixture policy\n", encoding="utf-8")
@@ -130,7 +130,7 @@ class NativeIntegrationTests(unittest.TestCase):
             self.assertTrue(generated[key].startswith(b"---\n"))
             self.assertNotEqual(originals[key], generated[key])
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             policy = root / setup.POLICY
             policy.parent.mkdir(parents=True)
             policy.write_text("Project policy\n", encoding="utf-8")
@@ -159,7 +159,7 @@ class NativeIntegrationTests(unittest.TestCase):
 
     def test_real_apply_returns_project_rules_but_does_not_expand_paths(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             change = root / "openspec/changes/example"
             change.mkdir(parents=True)
             shutil.copyfile(ROOT / "openspec/config.yaml", root / "openspec/config.yaml")
@@ -180,7 +180,7 @@ class NativeIntegrationTests(unittest.TestCase):
 
     def test_invalid_context_is_not_mistaken_for_delivery(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             change = root / "openspec/changes/example"
             change.mkdir(parents=True)
             (root / "openspec/config.yaml").write_text(

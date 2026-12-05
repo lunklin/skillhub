@@ -250,6 +250,20 @@ Chart 配置与安装方式见 [Helm 手册](../charts/skillhub/README.md)。渲
 
 关闭平台或用户类别会取消尚未开始发送的项；已经取得发送授权或被 SMTP 接受的尝试不能承诺撤回。重新开启不会补发关闭期间的历史事件。改为摘要或即时只影响新事件，不把之前积压的摘要转成即时群发。
 
+### 监测失败与到期积压
+
+按部署手册第 10 节显式启用 Actuator 指标后，`SUPER_ADMIN` 或 `AUDITOR` 可访问 `/actuator/prometheus`。`/actuator/metrics` 仍仅限 `SUPER_ADMIN`。下表是 Prometheus 指标名。[部署手册](./09-deployment.md#10-可观测性)
+
+| 指标 | 读法 |
+|---|---|
+| `skillhub_notification_email_queue_batches{state="…"}` | 按 `pending`、`preparing`、`claimed`、`sending`、`retry`、`failed`、`unknown` 统计持久批次。已并入来源及已开始清理的批次不计入。 |
+| `skillhub_notification_email_queue_ready` | 待发、整理和重试中，同时到达投递时间和下次尝试时间且仍在恢复期内的批次数。等待摘要窗口或退避时不计入。 |
+| `skillhub_notification_email_queue_oldest_ready_seconds` | 采样时最早到期的就绪批次已等待的秒数，从投递时间与下次尝试时间中较晚者算起。没有就绪批次时为 0。 |
+| `skillhub_notification_email_queue_retry_exhausted` | `failed` 中因恢复窗口耗尽而失败的批次。终态指标是受保留期影响的存量，人工重试及清理后可下降。 |
+| `skillhub_notification_email_queue_sample_up`、`skillhub_notification_email_queue_sample_age_seconds` | 上次采样成功时前者为 1，后者为距最后成功的秒数。采样失败保留旧值，首次成功前数量及年龄为 `NaN`。 |
+
+每个实例约每分钟从共享数据库采样一次。判断积压或失败前先确认采样成功且年龄符合采样间隔。多个实例使用同一数据库时，选择健康且最近的实例查看，或对同一数据库组的健康样本取最大值。不要累加副本。积压数字以批次行为单位，反映可观察的排队压力。实际领取还受账号资格、恢复组互斥及租约影响。指标不含收件人、账号、原始 SMTP 响应或邮件内容。
+
 ### 排查顺序
 
 1. 确认平台开关、用户类别和当前邮箱验证状态。

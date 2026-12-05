@@ -19,8 +19,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability
@@ -49,5 +51,16 @@ class BusinessMetricsSecurityTest {
             mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
         }
         mockMvc.perform(get("/actuator/env").with(session("SUPER_ADMIN"))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void notificationQueueMetricsUseTheExistingProtectedPrometheusEndpoint() throws Exception {
+        var path = "/actuator/prometheus";
+        mockMvc.perform(get(path).with(session("AUDITOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("skillhub_notification_email_queue_sample_up")))
+                .andExpect(content().string(containsString("skillhub_notification_email_queue_retry_exhausted")));
+        mockMvc.perform(get(path).with(session("USER"))).andExpect(status().isForbidden());
+        mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
     }
 }
