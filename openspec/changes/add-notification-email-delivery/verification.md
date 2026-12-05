@@ -199,3 +199,5 @@ cd server
 | `postgres:17-alpine` | 173 | 0 | 0 | 0 |
 
 指标是同一数据库的持久快照。采样失败及陈旧可辨认。持续 SMTP 事故中的真实容量、整套日志脱敏交付、企业邮箱收件及正式环境的告警配置仍待验证。[运维指标与口径](../../../docs/notification-email.md#监测失败与到期积压) · [Agent 后端试点复核](../harden-agent-spec-context/verification.md)
+
+**SCN-035 的网络故障补验。** `8c7687b5` 在独立复审 R2-01 中失败。隔离 PostgreSQL 17 丢弃已建立采样连接的查询回复后，7 秒时采样线程仍在等待，`sample_up=1`，失败数停在旧值 0，数据库此时已记录 1 个 FAILED。旧连接关闭后才可继续采样。对应回归测试以本地 TCP 中继制造相同故障，验证 JDBC 读超时后 `sample_up=0`、旧值和样本年龄保留，后续触发使用新连接看到 1 个 FAILED，无需重启或人为关闭原连接。本机与独立复审结果按 [Draft PR #53](https://github.com/lunklin/skillhub/pull/53) 当前提交记录。

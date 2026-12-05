@@ -21,9 +21,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.task.support.ContextPropagatingTaskDecorator;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.PreparedStatementSetter;
-import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -95,14 +94,17 @@ class NotificationEmailSchedulingIsolationTest {
             return 0;
         });
         var metricsJdbc = mock(JdbcTemplate.class);
-        when(metricsJdbc.query(anyString(), any(PreparedStatementSetter.class), any(ResultSetExtractor.class)))
+        when(metricsJdbc.execute(any(ConnectionCallback.class)))
                 .thenAnswer(inv -> {
                     sampleThread.set(Thread.currentThread().getName());
                     samplingStarted.countDown();
                     if (!release.await(15, TimeUnit.SECONDS))
                         releaseTimedOut.set(true);
-                    var rows = mock(java.sql.ResultSet.class);
-                    return inv.<ResultSetExtractor<?>>getArgument(2).extractData(rows);
+                    var connection = mock(java.sql.Connection.class);
+                    var statement = mock(java.sql.PreparedStatement.class);
+                    when(connection.prepareStatement(anyString())).thenReturn(statement);
+                    when(statement.executeQuery()).thenReturn(mock(java.sql.ResultSet.class));
+                    return inv.<ConnectionCallback<?>>getArgument(0).doInConnection(connection);
                 });
         var dispatcher = spy(new NotificationEmailDispatcher(repository, policy, recipients, preferences, eligibility,
                 sender, new NotificationEmailDeliveryProperties(), Clock.fixed(now, ZoneOffset.UTC), manager));

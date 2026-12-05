@@ -2,6 +2,8 @@ package com.iflytek.skillhub.metrics;
 
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
@@ -17,6 +19,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -27,6 +30,8 @@ import org.springframework.stereotype.Component;
 public class NotificationEmailQueueMetrics {
     private static final Logger log = LoggerFactory.getLogger(NotificationEmailQueueMetrics.class);
     private static final String PREFIX = "skillhub.notification.email.queue.";
+    private static final int QUERY_TIMEOUT_SECONDS = 2;
+    private static final int NETWORK_TIMEOUT_MILLIS = 5000;
     private static final List<String> STATES = List.of(
             "PENDING", "PREPARING", "CLAIMED", "SENDING", "RETRY", "FAILED", "UNKNOWN");
     private static final String SAMPLE_SQL = """
@@ -95,10 +100,27 @@ public class NotificationEmailQueueMetrics {
         Instant now = clock.instant();
         Snapshot snapshot;
         try {
-            snapshot = jdbc.query(SAMPLE_SQL, statement -> {
-                statement.setTimestamp(1, Timestamp.from(now));
-                statement.setQueryTimeout(2);
-            }, rows -> {
+            snapshot = jdbc.execute((ConnectionCallback<Snapshot>) connection -> readSnapshot(connection, now));
+        } catch (DataAccessException failure) {
+            sample = new Sample(sample.snapshot(), false);
+            // SQL error details can contain private data. The error type is enough for the sampler log.
+            log.warn("Could not sample notification email queue: {}", failure.getClass().getSimpleName());
+            return;
+        }
+        sample = new Sample(snapshot, true);
+    }
+
+    private Snapshot readSnapshot(Connection connection, Instant now) throws SQLException {
+        int previousNetworkTimeout = connection.getNetworkTimeout();
+        boolean limitRead = previousNetworkTimeout == 0 || previousNetworkTimeout > NETWORK_TIMEOUT_MILLIS;
+        if (limitRead) {
+            // PostgreSQL cancels a statement over a separate socket. A lost query response still needs a read timeout.
+            connection.setNetworkTimeout(Runnable::run, NETWORK_TIMEOUT_MILLIS);
+        }
+        try (var statement = connection.prepareStatement(SAMPLE_SQL)) {
+            statement.setTimestamp(1, Timestamp.from(now));
+            statement.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+            try (var rows = statement.executeQuery()) {
                 Map<String, Long> counts = new HashMap<>();
                 long ready = 0;
                 long exhausted = 0;
@@ -113,14 +135,12 @@ public class NotificationEmailQueueMetrics {
                     }
                 }
                 return new Snapshot(Map.copyOf(counts), ready, oldestReadySeconds, exhausted, now);
-            });
-        } catch (DataAccessException failure) {
-            sample = new Sample(sample.snapshot(), false);
-            // SQL error details can contain private data. The error type is enough for the sampler log.
-            log.warn("Could not sample notification email queue: {}", failure.getClass().getSimpleName());
-            return;
+            }
+        } finally {
+            if (limitRead && !connection.isClosed()) {
+                connection.setNetworkTimeout(Runnable::run, previousNetworkTimeout);
+            }
         }
-        sample = new Sample(snapshot, true);
     }
 
     private double value(ToDoubleFunction<Snapshot> measured) {

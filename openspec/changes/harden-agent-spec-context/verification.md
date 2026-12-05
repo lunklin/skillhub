@@ -25,4 +25,6 @@ OpenSpec 1.17.0 对本轮两个变更的 strict 检查通过。全库 strict 为
 
 Draft PR 提交 `45a7befb` 的 PostgreSQL 17 重跑另检出调度测试关闭竞态。测试在 Spring 发布关闭事件时放行模拟 SMTP，投递器有时尚未执行停止回调，因而继续领取。修正后的测试等待实际停止回调生效再放行，保留隔离、关闭及无额外领取的断言。产品代码保持原样。候选重跑和独立复审按 PR 当前提交记录。[Draft PR #53](https://github.com/lunklin/skillhub/pull/53)
 
+`8c7687b5` 第二轮独立复审未通过 SCN-035 的断网恢复（R2-01）。此前表锁超时的证据仍有效，网络故障需要单独验证。修复限定采样连接读取时长，归还共用连接前恢复原设置，并新增真实 PostgreSQL 网络故障回归。当前提交的复跑和复审与旧结果分别记录。[邮件投递复验](../add-notification-email-delivery/verification.md#9-2026-12-05-失败与积压观测试点) · [Draft PR #53](https://github.com/lunklin/skillhub/pull/53)
+
 原生宿主自动投递及子 Agent、完整 A01–A17 协同矩阵、远端 CI 和正式归档保留待验。这个试点使用本机受控的 SQL 与 Spring HTTP 验证。持续供应商故障、生产告警及真实企业邮箱仍须独立验证。
