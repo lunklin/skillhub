@@ -97,3 +97,14 @@ Do not commit or log credentials; do not reset data to make verification pass.
 - Only `.trellis/spec/` is shared in Git. Tasks, runtime state and personal Trellis tooling remain local.
 - Execution Skills may help run a workflow; they do not own a second copy of project conventions.
 - Preserve and verify existing task records before authorized cleanup; see [archive requirements](./.trellis/spec/workflow/task-archive.md).
+
+<!-- BEGIN CHEERY SkillHub rules -->
+## CHEERY 上游跟進與遷移
+
+- 按需選擇性移植上游變更，優先評估安全修補。每次另開 Issue，取得負責人授權後才移植。記錄來源提交、依賴與衝突，驗證授權回歸及遷移相容性。禁止整批合併上游。
+- 承接上游未結案的 OpenSpec 變更前須取得負責人另行授權，包含通知郵件、DSH 外掛及企業身分。
+- Fork 新增的版本化 SQL 遷移使用 **V10000–V19999**。從 V10000 起連號分配，開 PR 和合併前核對 Fork `main`、在途遷移 PR 與上游版號。發現重號、上游使用此區段或區段用完時，先提交負責人重新決策。保留既有遷移檔及校驗值。
+- 首次在新區段新增遷移時，**同一個 PR 必須更新** `FlywayMigrationGuardrailTest` 的連號測試，保留舊區段及版號唯一性檢查，並驗證新區段從 V10000 起連號。
+
+評估上游移植或新增遷移時，讀取 [#58 決策紀錄與遷移相容性說明](./docs/cheery/upstream-maintenance-decision.md)。
+<!-- END CHEERY SkillHub rules -->
