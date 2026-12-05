@@ -169,7 +169,35 @@ cd server
 | `postgres:16-alpine` | 167 | 0 | 0 | 0 | BUILD SUCCESS |
 | `postgres:17-alpine` | 167 | 0 | 0 | 0 | BUILD SUCCESS |
 
-### 仍待验证与后续试点
+### 仍待验证
 
-- 保留完整同 SHA 逐 REQ 的正式矩阵、四小时实际故障与容量可观测性，以及独立审核和 CI 收尾。管理记录已经提供按状态过滤的总数。单独的失败与队列指标尚未找到已实现的明确契约。
-- 若选择失败与积压观测作为下一轮 Agent 规范交付的真实后端试点，可从现有状态和分页契约出发。试点先明确指标口径并用合成数据核对失败、重试和 UNKNOWN，保持收件人、验证码及正文在指标标签之外。入箱之前的可靠性改造仍需产品决策。
+- 保留完整同 SHA 逐 REQ 的正式矩阵、四小时实际 SMTP 故障、容量实测、独立审核和 CI 收尾。入箱之前的可靠性改造仍需产品决策。失败与积压观测已进入下节的后端试点。
+
+## 9. 2026-12-05 失败与积压观测试点
+
+基线 `44aae28abc27261dd8dc7b6e638ab0054fe383cc`，通过本机分支差异审查。下列测试对应此基线叠加五个后端源码及测试文件，按排序路径的 SHA-256 清单再取 SHA-256 为 `3d50129799f397fdab6344896135a94e3d8d00e7bb511e852f3492d4b912d7bc`。本节记录 REQ-009 的 SCN-034 和 SCN-035 验收证据。既有 SMTP 与千窗口实际进程测试见第 8 节。
+
+| 用例 | 本轮观察 |
+|---|---|
+| SCN-034 失败与积压 | 隔离 PostgreSQL 的合成数据同时包含未来窗口、退避、准备、领取、发送、到期边界、期限耗尽、永久拒绝、UNKNOWN、并入和正在清理。观测为 3 个到期批次、最老等待 120 秒、2 个 FAILED、1 个重试耗尽和 1 个 UNKNOWN。7 个预设状态为唯一业务标签。故意在独立副本移除下次尝试时间条件后，测试检出 4 个到期批次，Maven 失败。 |
+| SCN-035 初始、超时与恢复 | 首次采样前 `sample_up` 为 0，数量和年龄为 NaN。用独立事务锁定表，采样语句超时，指标抓取继续读取旧值，采样状态变为 0，样本年龄为 60 秒。释放锁并提交后，以同一运行中的采样器恢复，采样状态为 1，到期积压清零并看到新 FAILED。 |
+| SCN-035 执行隔离和访问控制 | Spring 隔离上下文中采样、SMTP 和历史清理同时阻塞，公共 timer 仍可运行；各触发 1,000 次后工作队列仍为 0。Spring HTTP 集成中默认端点隐藏，显式暴露后授权会话成功并返回新指标，普通账号 403，匿名 401。 |
+
+复跑使用 Java 21、Maven reactor 和 Testcontainers。分别将以下命令的 `PG_IMAGE` 设为 `postgres:16-alpine` 和 `postgres:17-alpine`。
+
+```bash
+cd server
+./mvnw -B -pl skillhub-app -am test \
+  '-Dtest=*NotificationEmail*,SmtpNotificationEmailSenderTest,PrometheusSecurityTest,BusinessMetricsSecurityTest' \
+  -Dsurefire.failIfNoSpecifiedTests=false \
+  -Dskillhub.test.postgres.image="$PG_IMAGE"
+```
+
+| Testcontainers 镜像 | 通过测试数 | 失败 | 错误 | 跳过 |
+|---|---:|---:|---:|---:|
+| `postgres:16-alpine` | 173 | 0 | 0 | 0 |
+| `postgres:17-alpine` | 173 | 0 | 0 | 0 |
+
+指标是同一数据库的持久快照。采样失败及陈旧可辨认。持续 SMTP 事故中的真实容量、整套日志脱敏交付、企业邮箱收件及正式环境的告警配置仍待验证。[运维指标与口径](../../../docs/notification-email.md#监测失败与到期积压) · [Agent 后端试点复核](../harden-agent-spec-context/verification.md)
+
+**SCN-035 的网络故障补验。** `8c7687b5` 在独立复审 R2-01 中失败。隔离 PostgreSQL 17 丢弃已建立采样连接的查询回复后，7 秒时采样线程仍在等待，`sample_up=1`，失败数停在旧值 0，数据库此时已记录 1 个 FAILED。旧连接关闭后才可继续采样。对应回归测试以本地 TCP 中继制造相同故障，验证 JDBC 读超时后 `sample_up=0`、旧值和样本年龄保留，后续触发使用新连接看到 1 个 FAILED，无需重启或人为关闭原连接。本机与独立复审结果按 [Draft PR #53](https://github.com/lunklin/skillhub/pull/53) 当前提交记录。
