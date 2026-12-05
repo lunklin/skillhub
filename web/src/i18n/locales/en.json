@@ -2745,6 +2745,43 @@
       "namespacesAdmin": "Namespace management"
     }
   },
+  "operationGuide": {
+    "title": "Operation guide",
+    "sections": {
+      "sign-in": {
+        "title": "When to sign in",
+        "steps": {
+          "access": "Browse public skills as a guest. Sign in to access internal skills you have permission to see or to submit a skill.",
+          "login": "Select “$t(nav.login)” at the top right and follow the instructions. Your account menu appears after you sign in."
+        }
+      },
+      "find-a-skill": {
+        "title": "Find and inspect a skill",
+        "steps": {
+          "search": "On the homepage, type a keyword such as “meeting notes” and press Enter. In “$t(nav.marketplace)”, enter your keyword and select “$t(searchBar.button)”.",
+          "details": "Select a skill in the results. Read the description and check the current version to see if it fits your task."
+        }
+      },
+      "install-a-skill": {
+        "title": "Install and check the skill",
+        "steps": {
+          "prepare": "Use the company-approved SkillHub CLI on the computer where you will use the skill. Run skillhub version in a terminal to check it is available.",
+          "copy": "On the skill page, find “$t(skillDetail.install)”, select “$t(skillDetail.installMethodSkillhub)”, and copy the command.",
+          "target": "Add the install target to the end of the copied command. For Codex, add --dir ./.agents/skills. For Claude Code, add --scope project --agent claude-code.",
+          "run": "Open a terminal in your project folder and run the command with those options. If sign-in is required, run skillhub login --registry followed by the site URL from the install command. After signing in, retry the install.",
+          "verify": "Check the install path shown in the terminal and make sure it contains SKILL.md. In the same project, ask your AI assistant to use the skill for a small task."
+        }
+      },
+      "publish-a-skill": {
+        "title": "Submit a skill and track progress",
+        "steps": {
+          "prepare": "With a publishing account, open “$t(publish.title)”. Choose a namespace you can write to, upload the skill ZIP, and select who can see it.",
+          "submit": "Make sure “$t(publish.shortDescription)” and “$t(publish.overview)” contain text. Select “$t(publish.nextConfirm)”, check the version and visibility, then select “$t(publish.confirm)”.",
+          "track": "Check the submission result. If the submission was accepted, select “$t(publish.result.viewVersion)”. You can also find it in “$t(mySkills.title)” and check its current scan, review, or publication status."
+        }
+      }
+    }
+  },
   "footer": {
     "companyName": "广州长霖塑料制品有限公司",
     "companyWebsite": "Company website",

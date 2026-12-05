@@ -284,6 +284,7 @@ export function Layout() {
           <div className="mt-8 flex flex-col gap-3 border-t border-border/70 pt-5 text-xs text-foreground/70 md:flex-row md:items-center md:justify-between">
             <span>{presentationText(presentation, 'footer', 'copyright', i18n.resolvedLanguage, t)}</span>
             <div className="flex flex-wrap gap-x-6 gap-y-1">
+              <Link to="/operation-guide" className={FOOTER_LINK_CLASS_NAME}>{t('operationGuide.title')}</Link>
               {!presentationItemVisible(presentation, 'footer', 'resources') && <>
                 <Link data-analytics-id="navigation.privacy.open" to="/privacy" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'privacyLabel', i18n.resolvedLanguage, t)}</Link>
                 <Link data-analytics-id="navigation.terms.open" to="/terms" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'termsLabel', i18n.resolvedLanguage, t)}</Link>

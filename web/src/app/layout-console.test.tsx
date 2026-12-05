@@ -62,6 +62,7 @@ describe('shared console layout composition', () => {
     expect(within(footer).queryByRole('link', { name: 'footer.license' })).toBeNull()
     expect(within(footer).getByRole('link', { name: 'footer.privacy' }).getAttribute('href')).toBe('/privacy')
     expect(within(footer).getByRole('link', { name: 'footer.terms' }).getAttribute('href')).toBe('/terms')
+    expect(within(footer).getByRole('link', { name: 'operationGuide.title' }).getAttribute('href')).toBe('/operation-guide')
   })
 
   it('ignores retired footer settings and retains custom help and legal links', () => {
@@ -86,6 +87,7 @@ describe('shared console layout composition', () => {
     presentationSettings.sections.footer.enabled = false
     view.rerender(<Layout />)
     expect(screen.queryByRole('contentinfo')).toBeNull()
+    expect(screen.queryByRole('link', { name: 'operationGuide.title' })).toBeNull()
   })
 
   it.each(['/dashboard', '/dashboard/skills', '/dashboard/tokens', '/settings/profile'])('renders exactly one sidebar beside the content on %s', (path) => {
