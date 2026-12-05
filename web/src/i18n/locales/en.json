@@ -2767,9 +2767,9 @@
         "steps": {
           "prepare": "Use the company-approved SkillHub CLI on the computer where you will use the skill. Run skillhub version in a terminal to check it is available.",
           "copy": "On the skill page, find “$t(skillDetail.install)”, select “$t(skillDetail.installMethodSkillhub)”, and copy the command.",
-          "target": "Add --scope project --agent codex to the end of the command to install for Codex in this project. For Claude Code, replace codex with claude-code.",
+          "target": "Add the install target to the end of the copied command. For Codex, add --dir ./.agents/skills. For Claude Code, add --scope project --agent claude-code.",
           "run": "Open a terminal in your project folder and run the command with those options. If sign-in is required, run skillhub login --registry followed by the site URL from the install command. After signing in, retry the install.",
-          "verify": "Check the assistant and install path shown in the terminal. Make sure the directory contains SKILL.md. In the same project, ask your AI assistant to use the skill for a small task."
+          "verify": "Check the install path shown in the terminal and make sure it contains SKILL.md. In the same project, ask your AI assistant to use the skill for a small task."
         }
       },
       "publish-a-skill": {

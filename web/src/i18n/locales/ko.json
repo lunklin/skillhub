@@ -2754,9 +2754,9 @@
         "steps": {
           "prepare": "스킬을 사용할 컴퓨터에서 회사가 승인한 SkillHub CLI를 사용하세요. 터미널에서 skillhub version을 실행해 버전이 표시되는지 확인하세요.",
           "copy": "스킬 상세 페이지의 “$t(skillDetail.install)”에서 “$t(skillDetail.installMethodSkillhub)”를 선택하고 명령을 복사하세요.",
-          "target": "명령 끝에 --scope project --agent codex를 붙이면 이 프로젝트의 Codex에 설치됩니다. Claude Code를 사용한다면 codex를 claude-code로 바꾸세요.",
+          "target": "복사한 명령 끝에 설치 대상을 추가하세요. Codex는 --dir ./.agents/skills를, Claude Code는 --scope project --agent claude-code를 추가하세요.",
           "run": "프로젝트 폴더에서 터미널을 열고 옵션을 추가한 명령을 실행하세요. 로그인이 필요하면 skillhub login --registry 뒤에 설치 명령에 나온 사이트 주소를 붙여 실행하세요. 인증 후 설치를 다시 실행하세요.",
-          "verify": "터미널에 표시된 AI 도우미와 설치 경로를 확인하고 해당 폴더에 SKILL.md가 있는지 보세요. 같은 프로젝트에서 AI 도우미를 열고 이 스킬로 간단한 작업을 요청하세요."
+          "verify": "터미널에 표시된 설치 경로에 SKILL.md가 있는지 확인하세요. 같은 프로젝트에서 AI 도우미를 열고 이 스킬로 간단한 작업을 요청하세요."
         }
       },
       "publish-a-skill": {

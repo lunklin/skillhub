@@ -2764,9 +2764,9 @@
         "steps": {
           "prepare": "先在要使用技能的電腦準備公司核准的 SkillHub CLI。開啟終端機，執行 skillhub version 確認看得到版本。",
           "copy": "在技能詳情找到「$t(skillDetail.install)」，選「$t(skillDetail.installMethodSkillhub)」並複製命令。",
-          "target": "在命令末尾加上 --scope project --agent codex，技能就會安裝到此專案的 Codex 目錄。使用 Claude Code 時，把 codex 改成 claude-code。",
+          "target": "在複製的命令末尾加上安裝位置。使用 Codex 時加 --dir ./.agents/skills。使用 Claude Code 時加 --scope project --agent claude-code。",
           "run": "在專案資料夾開啟終端機，執行加好選項的命令。若提示登入，執行 skillhub login --registry，接上安裝命令中的站點網址。授權後重跑安裝命令。",
-          "verify": "確認終端機顯示的助手與安裝位置，並檢查該目錄內有 SKILL.md。在同一專案開啟 AI 助手，請它用這個技能做一個小任務。"
+          "verify": "確認終端機顯示的安裝位置，並檢查該目錄內有 SKILL.md。在同一專案開啟 AI 助手，請它用這個技能做一個小任務。"
         }
       },
       "publish-a-skill": {
