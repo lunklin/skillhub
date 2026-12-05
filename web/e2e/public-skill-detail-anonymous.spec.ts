@@ -11,10 +11,6 @@ function latestSeed(seed: PreparedSearchSeed) {
   }
 }
 
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
-
 let seeded: PreparedSearchSeed | undefined
 
 test.describe('Public Skill Detail Anonymous Access (Real API)', () => {
@@ -74,6 +70,9 @@ test.describe('Public Skill Detail Anonymous Access (Real API)', () => {
     await page.getByRole('tab', { name: 'ClawHub CLI' }).click()
 
     await expect(page.getByRole('tab', { name: 'ClawHub CLI' })).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByText(new RegExp(`npx clawhub install ${escapeRegExp(clawhubTarget)} --registry`))).toBeVisible()
+    await expect(page.getByText(
+      `npx clawhub install ${clawhubTarget} --version ${current.skill.version} --registry ${registryUrl}`,
+      { exact: true },
+    )).toBeVisible()
   })
 })
