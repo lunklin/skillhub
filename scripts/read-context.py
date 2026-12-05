@@ -6,6 +6,7 @@ No task, hook, trust or source writes. Audit observes delivery, not model compre
 import argparse
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -113,7 +114,7 @@ def main():
     check.add_argument('manifest', type=Path, nargs='?')
     check.add_argument('--source', action='append', default=[], help='Inline file source for read-only tasks')
     check.add_argument('--design', action='append', default=[], help='Inline design query, e.g. "component button"')
-    check.add_argument('--transcript', type=Path, help='Default: current CODEX_THREAD_ID log; never guesses another session')
+    check.add_argument('--transcript', type=Path, help='Default: current CODEX_THREAD_ID log under the active Codex home')
     check.add_argument('--after-line', type=int, default=0, help='Additional phase/new-turn cutoff; latest compaction always applies')
     args = parser.parse_args()
     try:
@@ -135,11 +136,12 @@ def main():
                     selected.append({'design': {'command': parts[0], 'names': parts[1:]}})
             transcript = args.transcript
             if transcript is None:
-                import os
                 thread = os.environ.get('CODEX_THREAD_ID', '')
                 if not re.fullmatch(r'[0-9a-f-]{36}', thread):
                     raise ValueError('Current session unavailable; supply --transcript explicitly')
-                matches = list((Path.home() / '.codex/sessions').rglob('*' + thread + '.jsonl'))
+                configured_home = os.environ.get('CODEX_HOME')
+                codex_home = Path(configured_home).expanduser() if configured_home else Path.home() / '.codex'
+                matches = list((codex_home / 'sessions').rglob('*' + thread + '.jsonl'))
                 if len(matches) != 1:
                     raise ValueError('Current session log unavailable or ambiguous')
                 transcript = matches[0]
