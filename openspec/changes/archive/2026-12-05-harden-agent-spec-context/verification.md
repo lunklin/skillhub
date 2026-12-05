@@ -2,7 +2,7 @@
 
 ## 真实后端试点
 
-2026-12-05，基线为 `origin/main@44aae28abc27261dd8dc7b6e638ab0054fe383cc`。用户选择通知邮件失败与积压观测作为真实后端试点。正式产品场景归通知邮件变更 REQ-009 的 SCN-034/035。本节核对 Agent 规范的适用正文、失败与恢复及行为交付。[产品场景](../add-notification-email-delivery/specs/notification-email-delivery/spec.md#requirement-req-009-配置治理和可观测性) · [运行证据](../add-notification-email-delivery/verification.md#9-2026-12-05-失败与积压观测试点)
+2026-12-05，基线为 `origin/main@44aae28abc27261dd8dc7b6e638ab0054fe383cc`。用户选择通知邮件失败与积压观测作为真实后端试点。正式产品场景归通知邮件变更 REQ-009 的 SCN-034/035。本节核对 Agent 规范的适用正文、失败与恢复及行为交付。[产品场景](../../add-notification-email-delivery/specs/notification-email-delivery/spec.md#requirement-req-009-配置治理和可观测性) · [运行证据](../../add-notification-email-delivery/verification.md#9-2026-12-05-失败与积压观测试点)
 
 ## 正文送达与接续
 
@@ -27,15 +27,15 @@ OpenSpec 1.17.0 对本轮两个变更的 strict 检查通过。全库 strict 为
 
 Draft PR 提交 `45a7befb` 的 PostgreSQL 17 重跑另检出调度测试关闭竞态。测试在 Spring 发布关闭事件时放行模拟 SMTP，投递器有时尚未执行停止回调，因而继续领取。修正后的测试等待实际停止回调生效再放行，保留隔离、关闭及无额外领取的断言。产品代码保持原样。候选重跑和独立复审按 PR 当前提交记录。[Draft PR #53](https://github.com/lunklin/skillhub/pull/53)
 
-`8c7687b5` 第二轮独立复审未通过 SCN-035 的断网恢复（R2-01）。此前表锁超时的证据仍有效，网络故障需要单独验证。修复限定采样连接读取时长，归还共用连接前恢复原设置，并新增真实 PostgreSQL 网络故障回归。当前提交的复跑和复审与旧结果分别记录。[邮件投递复验](../add-notification-email-delivery/verification.md#9-2026-12-05-失败与积压观测试点) · [Draft PR #53](https://github.com/lunklin/skillhub/pull/53)
+`8c7687b5` 第二轮独立复审未通过 SCN-035 的断网恢复（R2-01）。此前表锁超时的证据仍有效，网络故障需要单独验证。修复限定采样连接读取时长，归还共用连接前恢复原设置，并新增真实 PostgreSQL 网络故障回归。当前提交的复跑和复审与旧结果分别记录。[邮件投递复验](../../add-notification-email-delivery/verification.md#9-2026-12-05-失败与积压观测试点) · [Draft PR #53](https://github.com/lunklin/skillhub/pull/53)
 
 原生宿主自动投递及子 Agent、完整 A01–A17 协同矩阵、远端 CI 和正式归档保留待验。这个试点使用本机受控的 SQL 与 Spring HTTP 验证。持续供应商故障、生产告警及真实企业邮箱仍须独立验证。
 
 ## 剩余验收
 
-2026-12-05，在 `origin/main@86fef51d74a0ed96b40b6e2fe796c2c8800b52d9` 核验稳定版。后端保留通知邮件观测试点的最终复审证据。页面选择审核工作台的状态筛选器，跨层选择分页筛选查询，用已归档的原始产物在隔离目录重演 apply 的选读步骤。原生 OpenSpec 1.17.0 实际返回当前 Agent 变更的 `ready` 和 34/38，以及审核案例的 `all_done` 和 18/18。两种状态均核对返回的 context、apply guidance 与产物正文。页面和跨层重演停在准备及验收范围，未实施产品变更。[后端试点 PR #53](https://github.com/lunklin/skillhub/pull/53) · [审核工作台需求](../archive/2026-12-03-unify-review-workbench/specs/review-workbench/spec.md)
+2026-12-05，在 `origin/main@86fef51d74a0ed96b40b6e2fe796c2c8800b52d9` 核验稳定版。后端保留通知邮件观测试点的最终复审证据。页面选择审核工作台的状态筛选器，跨层选择分页筛选查询，用已归档的原始产物在隔离目录重演 apply 的选读步骤。原生 OpenSpec 1.17.0 实际返回当前 Agent 变更的 `ready` 和 34/38，以及审核案例的 `all_done` 和 18/18。两种状态均核对返回的 context、apply guidance 与产物正文。页面和跨层重演停在准备及验收范围，未实施产品变更。[后端试点 PR #53](https://github.com/lunklin/skillhub/pull/53) · [审核工作台需求](../2026-12-03-unify-review-workbench/specs/review-workbench/spec.md)
 
-- 页面以调用方实际使用的 Button、Input、Select 选取完整契约、控件主题、组合、状态与无障碍规范。当前会话正文稽核 20/20。用已提交的 React 筛选组件和受控草稿在本机 Chromium 重跑。1280px 时触发器为 176×32px，菜单同宽，选项 32px。390px 时控件及选项为 44px，菜单同宽。两个视口均可用键盘打开，Escape 后焦点返回，选择先留在草稿，提交才产生 `APPROVED`，页面无横向溢出。该运行使用组件夹具。完整登录和真实工作台流程见既有验收。[既有浏览器与权限记录](../archive/2026-12-03-unify-review-workbench/acceptance.md)
+- 页面以调用方实际使用的 Button、Input、Select 选取完整契约、控件主题、组合、状态与无障碍规范。当前会话正文稽核 20/20。用已提交的 React 筛选组件和受控草稿在本机 Chromium 重跑。1280px 时触发器为 176×32px，菜单同宽，选项 32px。390px 时控件及选项为 44px，菜单同宽。两个视口均可用键盘打开，Escape 后焦点返回，选择先留在草稿，提交才产生 `APPROVED`，页面无横向溢出。该运行使用组件夹具。完整登录和真实工作台流程见既有验收。[既有浏览器与权限记录](../2026-12-03-unify-review-workbench/acceptance.md)
 - 跨层选择覆盖可信身份、API 边界、授权过滤、分页和计数、Web 请求及类型。核对控制器和查询仓储共用的授权条件、缓存键的筛选／分页／排序和生成 schema。当前工作树上的 `JpaReviewQueueQueryRepositoryTest` 在 Java 21 和独立 PostgreSQL 16 上通过 9 项。主会话与独立子会话各以自己的 Codex 日志对 12 份相同正文执行稽核，补读前均为 0/12，补读后均为 12/12。逐份检查工具结果页和基线文件内容。子会话有 25 个独立工具结果。
 - 主会话最初在隔离 Codex home 中使用默认定位时找不到当前日誌。读取器随后改用配置中的 `CODEX_HOME/sessions`，未配置时仍用用户默认目录。回归在旧实现失败，在修正后同时核对当前记录可用、其他会话不可代替、重复匹配被拒绝。修正后的默认命令已直接复跑本会话的正文稽核。
 - PR #54 首轮复审确认，只匹配文件名会接受改名的其他会话日志（R1-01），无法展开的 Codex home 会输出 traceback（R1-02）。默认定位现核对同一打开的日志首条 `session_meta.payload.id`，错配或无元数据会拒绝；显式 `--transcript` 仍可审计选定的旧日志。无法解析的设置目录使用既有 `Context:` 错误格式。旧候选的新增回归重现两项问题，复跑结果按 PR 当前 SHA 记录。[PR #54](https://github.com/lunklin/skillhub/pull/54)
