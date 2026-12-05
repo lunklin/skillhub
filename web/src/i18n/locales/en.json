@@ -2745,6 +2745,42 @@
       "namespacesAdmin": "Namespace management"
     }
   },
+  "operationGuide": {
+    "title": "Operation guide",
+    "sections": {
+      "sign-in": {
+        "title": "When to sign in",
+        "steps": {
+          "access": "Browse public skills as a guest. Sign in to access internal skills you have permission to see or to submit a skill.",
+          "login": "Select “$t(nav.login)” at the top right and follow the instructions. Your account menu appears after you sign in."
+        }
+      },
+      "find-a-skill": {
+        "title": "Find and inspect a skill",
+        "steps": {
+          "search": "Enter a keyword on the homepage or in “$t(nav.marketplace)”. For example, search for “meeting notes”.",
+          "details": "Select a skill in the results. Read the description and check the current version to see if it fits your task."
+        }
+      },
+      "install-a-skill": {
+        "title": "Install and check the skill",
+        "steps": {
+          "prepare": "Use the company-approved SkillHub CLI on the computer where you will use the skill. Run skillhub version in a terminal to check it is available.",
+          "copy": "On the skill page, find “$t(skillDetail.install)”, select “$t(skillDetail.installMethodSkillhub)”, and copy the command.",
+          "run": "Open a terminal in your project folder and run the copied command. If sign-in is required, run skillhub login --registry followed by the site URL from the install command. Follow the prompts and retry. If prompted, choose project scope and your AI assistant.",
+          "verify": "Check the install path shown in the terminal for a SKILL.md file. Open your AI assistant in the same project and ask it to use the skill for a small task."
+        }
+      },
+      "publish-a-skill": {
+        "title": "Submit a skill and track progress",
+        "steps": {
+          "prepare": "With a publishing account, open “$t(publish.title)”. Choose a namespace you can write to, upload the skill ZIP, and select who can see it.",
+          "submit": "Select “$t(publish.nextConfirm)”, check the version and visibility, then select “$t(publish.confirm)”. The next screen shows the submission result.",
+          "track": "Select “$t(publish.result.viewVersion)” or find the submitted version in “$t(mySkills.title)”. Check its current scan, review, or publication status."
+        }
+      }
+    }
+  },
   "footer": {
     "companyName": "广州长霖塑料制品有限公司",
     "companyWebsite": "Company website",
