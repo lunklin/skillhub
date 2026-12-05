@@ -2745,7 +2745,7 @@
       "find-a-skill": {
         "title": "스킬 검색 및 확인",
         "steps": {
-          "search": "홈페이지나 “$t(nav.marketplace)”에서 “회의록”과 같은 검색어를 입력하세요.",
+          "search": "홈페이지에서 “회의록”과 같은 검색어를 입력하고 Enter를 누르세요. “$t(nav.marketplace)”에서는 검색어를 입력한 뒤 “$t(searchBar.button)”을 누르세요.",
           "details": "검색 결과에서 스킬 이름을 누르세요. 설명과 현재 버전을 보고 필요한 스킬인지 확인하세요."
         }
       },
@@ -2754,16 +2754,17 @@
         "steps": {
           "prepare": "스킬을 사용할 컴퓨터에서 회사가 승인한 SkillHub CLI를 사용하세요. 터미널에서 skillhub version을 실행해 버전이 표시되는지 확인하세요.",
           "copy": "스킬 상세 페이지의 “$t(skillDetail.install)”에서 “$t(skillDetail.installMethodSkillhub)”를 선택하고 명령을 복사하세요.",
-          "run": "프로젝트 폴더에서 터미널을 열고 복사한 명령을 실행하세요. 로그인이 필요하면 skillhub login --registry 뒤에 설치 명령에 나온 사이트 주소를 붙여 실행하세요. 인증 후 설치를 다시 실행하세요. 선택 화면이 나오면 프로젝트 범위와 AI 도우미를 고르세요.",
-          "verify": "터미널에 표시된 설치 경로에 SKILL.md가 있는지 확인하세요. 같은 프로젝트에서 AI 도우미를 열고 이 스킬로 간단한 작업을 요청하세요."
+          "target": "명령 끝에 --scope project --agent codex를 붙이면 이 프로젝트의 Codex에 설치됩니다. Claude Code를 사용한다면 codex를 claude-code로 바꾸세요.",
+          "run": "프로젝트 폴더에서 터미널을 열고 옵션을 추가한 명령을 실행하세요. 로그인이 필요하면 skillhub login --registry 뒤에 설치 명령에 나온 사이트 주소를 붙여 실행하세요. 인증 후 설치를 다시 실행하세요.",
+          "verify": "터미널에 표시된 AI 도우미와 설치 경로를 확인하고 해당 폴더에 SKILL.md가 있는지 보세요. 같은 프로젝트에서 AI 도우미를 열고 이 스킬로 간단한 작업을 요청하세요."
         }
       },
       "publish-a-skill": {
         "title": "스킬 제출 및 진행 상태 확인",
         "steps": {
           "prepare": "게시 권한이 있는 계정으로 “$t(publish.title)”을 여세요. 쓰기 권한이 있는 네임스페이스를 선택하고 ZIP을 업로드한 뒤 공개 범위를 설정하세요.",
-          "submit": "“$t(publish.nextConfirm)”을 누르고 버전과 공개 범위를 확인한 다음 “$t(publish.confirm)”을 누르세요. 다음 화면에 제출 결과가 표시됩니다.",
-          "track": "“$t(publish.result.viewVersion)”을 누르거나 “$t(mySkills.title)”에서 제출한 버전을 찾으세요. 검사, 검토 또는 게시 상태를 확인할 수 있습니다."
+          "submit": "“$t(publish.shortDescription)”과 “$t(publish.overview)”에 내용이 있는지 확인하세요. “$t(publish.nextConfirm)”을 누르고 버전과 공개 범위를 확인한 다음 “$t(publish.confirm)”을 누르세요.",
+          "track": "제출 결과를 확인하세요. 제출이 접수되면 “$t(publish.result.viewVersion)”을 누를 수 있습니다. “$t(mySkills.title)”에서도 해당 버전의 검사, 검토 또는 게시 상태를 확인할 수 있습니다."
         }
       }
     }

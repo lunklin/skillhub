@@ -2755,7 +2755,7 @@
       "find-a-skill": {
         "title": "搜尋與查看技能",
         "steps": {
-          "search": "在首頁或「$t(nav.marketplace)」輸入關鍵字，例如「會議紀錄」。",
+          "search": "在首頁輸入關鍵字，例如「會議紀錄」，按 Enter。在「$t(nav.marketplace)」輸入關鍵字後，點「$t(searchBar.button)」。",
           "details": "點搜尋結果的技能名稱，再看介紹和目前版本，確認它符合你的用途。"
         }
       },
@@ -2764,16 +2764,17 @@
         "steps": {
           "prepare": "先在要使用技能的電腦準備公司核准的 SkillHub CLI。開啟終端機，執行 skillhub version 確認看得到版本。",
           "copy": "在技能詳情找到「$t(skillDetail.install)」，選「$t(skillDetail.installMethodSkillhub)」並複製命令。",
-          "run": "在專案資料夾開啟終端機，執行複製的命令。若需要登入，先執行 skillhub login --registry，接上安裝命令中的站點網址。依提示授權後重跑安裝命令。若出現選項，選專案範圍和你使用的 AI 助手。",
-          "verify": "確認終端機顯示的安裝目錄內有 SKILL.md。在同一專案開啟 AI 助手，請它用這個技能做一個小任務。"
+          "target": "在命令末尾加上 --scope project --agent codex，技能就會安裝到此專案的 Codex 目錄。使用 Claude Code 時，把 codex 改成 claude-code。",
+          "run": "在專案資料夾開啟終端機，執行加好選項的命令。若提示登入，執行 skillhub login --registry，接上安裝命令中的站點網址。授權後重跑安裝命令。",
+          "verify": "確認終端機顯示的助手與安裝位置，並檢查該目錄內有 SKILL.md。在同一專案開啟 AI 助手，請它用這個技能做一個小任務。"
         }
       },
       "publish-a-skill": {
         "title": "提交技能與查看進度",
         "steps": {
           "prepare": "用有發布權限的帳號開啟「$t(publish.title)」。選可寫入的命名空間，上傳 ZIP 技能包並設定可見範圍。",
-          "submit": "點「$t(publish.nextConfirm)」，核對版本與可見範圍，再點「$t(publish.confirm)」。送出後會顯示本次提交結果。",
-          "track": "點「$t(publish.result.viewVersion)」，或到「$t(mySkills.title)」找剛送出的版本。頁面會顯示掃描、審核或發布狀態。"
+          "submit": "確認「$t(publish.shortDescription)」和「$t(publish.overview)」都有內容。點「$t(publish.nextConfirm)」，核對版本與可見範圍，再點「$t(publish.confirm)」。",
+          "track": "送出後會顯示本次提交結果。受理成功時可點「$t(publish.result.viewVersion)」。也可到「$t(mySkills.title)」找該版本，查看掃描、審核或發布狀態。"
         }
       }
     }

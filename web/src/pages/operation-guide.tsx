@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 const sections = [
   { id: 'sign-in', steps: ['access', 'login'] },
   { id: 'find-a-skill', steps: ['search', 'details'] },
-  { id: 'install-a-skill', steps: ['prepare', 'copy', 'run', 'verify'] },
+  { id: 'install-a-skill', steps: ['prepare', 'copy', 'target', 'run', 'verify'] },
   { id: 'publish-a-skill', steps: ['prepare', 'submit', 'track'] },
 ] as const
 
