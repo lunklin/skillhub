@@ -65,11 +65,22 @@ def tool_texts(value):
             yield from tool_texts(item)
 
 
-def transcript_outputs(path, after_line=0):
+def transcript_outputs(path, after_line=0, *, expected_session_id=None):
     rows = []
     epoch = after_line
     with path.open(encoding='utf-8') as stream:
-        for number, line in enumerate(stream, 1):
+        first_line = 1
+        if expected_session_id is not None:
+            try:
+                header = json.loads(stream.readline())
+            except ValueError:
+                raise ValueError('Current session log has no valid session metadata') from None
+            payload = header.get('payload') if isinstance(header, dict) else None
+            if (not isinstance(payload, dict) or header.get('type') != 'session_meta'
+                    or payload.get('id') != expected_session_id):
+                raise ValueError('Current session metadata does not match CODEX_THREAD_ID')
+            first_line += 1
+        for number, line in enumerate(stream, first_line):
             item = json.loads(line)
             if item.get('type') == 'compacted':
                 epoch = max(epoch, number)

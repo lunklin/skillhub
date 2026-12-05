@@ -6,6 +6,7 @@ No task, hook, trust or source writes. Audit observes delivery, not model compre
 import argparse
 import importlib.util
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -63,7 +64,7 @@ def required_documents(relative, text):
     return result
 
 
-def audit(manifest, transcript, after_line=0):
+def audit(manifest, transcript, after_line=0, *, expected_session_id=None):
     if isinstance(manifest, list):
         sources = manifest
     else:
@@ -75,7 +76,7 @@ def audit(manifest, transcript, after_line=0):
             sources = json.loads(manifest.read_text(encoding='utf-8'))
     if not isinstance(sources, list) or not sources:
         raise ValueError('Source list must be a nonempty array (or existing JSONL context list)')
-    epoch, outputs = transcript_outputs(transcript, after_line)
+    epoch, outputs = transcript_outputs(transcript, after_line, expected_session_id=expected_session_id)
     results = []
     queue = list(sources)
     seen = set()
@@ -113,7 +114,7 @@ def main():
     check.add_argument('manifest', type=Path, nargs='?')
     check.add_argument('--source', action='append', default=[], help='Inline file source for read-only tasks')
     check.add_argument('--design', action='append', default=[], help='Inline design query, e.g. "component button"')
-    check.add_argument('--transcript', type=Path, help='Default: current CODEX_THREAD_ID log; never guesses another session')
+    check.add_argument('--transcript', type=Path, help='Default: current CODEX_THREAD_ID log under the active Codex home')
     check.add_argument('--after-line', type=int, default=0, help='Additional phase/new-turn cutoff; latest compaction always applies')
     args = parser.parse_args()
     try:
@@ -134,16 +135,22 @@ def main():
                         raise ValueError('Design query requires a command and names')
                     selected.append({'design': {'command': parts[0], 'names': parts[1:]}})
             transcript = args.transcript
+            expected_session_id = None
             if transcript is None:
-                import os
                 thread = os.environ.get('CODEX_THREAD_ID', '')
                 if not re.fullmatch(r'[0-9a-f-]{36}', thread):
                     raise ValueError('Current session unavailable; supply --transcript explicitly')
-                matches = list((Path.home() / '.codex/sessions').rglob('*' + thread + '.jsonl'))
+                configured_home = os.environ.get('CODEX_HOME')
+                try:
+                    codex_home = Path(configured_home).expanduser() if configured_home else Path.home() / '.codex'
+                except RuntimeError:
+                    raise ValueError('Could not resolve the Codex home directory') from None
+                matches = list((codex_home / 'sessions').rglob('*' + thread + '.jsonl'))
                 if len(matches) != 1:
                     raise ValueError('Current session log unavailable or ambiguous')
                 transcript = matches[0]
-            result = audit(selected, transcript, args.after_line)
+                expected_session_id = thread
+            result = audit(selected, transcript, args.after_line, expected_session_id=expected_session_id)
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get('ok', True) else 1
     except (OSError, ValueError, KeyError, TypeError) as error:

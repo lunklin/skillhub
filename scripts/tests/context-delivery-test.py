@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Negative delivery cases use real JSONL shapes, without models or private libraries."""
 import importlib.util
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -155,6 +158,76 @@ class DeliveryTests(unittest.TestCase):
         with patch.object(reader, 'ROOT', self.root):
             result = reader.audit([{'file': 'one.md'}], self.transcript([]))
             self.assertFalse(result['ok'])
+
+    def test_default_transcript_lookup_uses_only_current_session_in_active_home(self):
+        thread = '01234567-89ab-cdef-0123-456789abcdef'
+        another = '98765432-10ab-cdef-0123-456789abcdef'
+        session_name = f'rollout-{thread}.jsonl'
+        active = self.root / 'isolated'
+        sessions = active / 'sessions' / '2026' / '12'
+        sessions.mkdir(parents=True)
+        legacy = self.root / '.codex' / 'sessions'
+        legacy.mkdir(parents=True)
+        (self.root / 'one.md').write_text('current rule', encoding='utf-8')
+        source = self.transcript([
+            {'type': 'session_meta', 'payload': {'id': thread}},
+            self.output('current rule'),
+        ])
+        (legacy / session_name).write_bytes(source.read_bytes())
+        (sessions / f'rollout-{another}.jsonl').write_bytes(source.read_bytes())
+
+        argv = ['read-context.py', 'check', '--source', 'one.md']
+        lookup = {'CODEX_HOME': str(active), 'CODEX_THREAD_ID': thread}
+        with patch.object(reader, 'ROOT', self.root), patch.object(reader.Path, 'home', return_value=self.root), \
+                patch.object(sys, 'argv', argv), patch.dict(os.environ, lookup):
+            with redirect_stderr(StringIO()) as missing:
+                self.assertEqual(1, reader.main())
+            self.assertIn('unavailable or ambiguous', missing.getvalue())
+
+            (sessions / session_name).write_bytes(source.read_bytes())
+            with redirect_stdout(StringIO()) as delivered:
+                self.assertEqual(0, reader.main())
+            self.assertTrue(json.loads(delivered.getvalue())['ok'])
+
+            (sessions / f'duplicate-{thread}.jsonl').write_bytes(source.read_bytes())
+            with redirect_stderr(StringIO()) as ambiguous:
+                self.assertEqual(1, reader.main())
+            self.assertIn('unavailable or ambiguous', ambiguous.getvalue())
+
+    def test_inferred_transcript_requires_matching_session_metadata(self):
+        thread = '01234567-89ab-cdef-0123-456789abcdef'
+        other = '98765432-10ab-cdef-0123-456789abcdef'
+        (self.root / 'one.md').write_text('current rule', encoding='utf-8')
+        sessions = self.root / 'sessions'
+        sessions.mkdir()
+        candidate = sessions / f'rollout-{thread}.jsonl'
+        argv = ['read-context.py', 'check', '--source', 'one.md']
+        lookup = {'CODEX_HOME': str(self.root), 'CODEX_THREAD_ID': thread}
+        tool_output = self.output('current rule')
+        with patch.object(reader, 'ROOT', self.root), patch.object(sys, 'argv', argv), patch.dict(os.environ, lookup):
+            for name, records in (
+                ('renamed', [{'type': 'session_meta', 'payload': {'id': other}}, tool_output]),
+                ('missing metadata', [tool_output]),
+            ):
+                with self.subTest(name=name), redirect_stderr(StringIO()) as error, redirect_stdout(StringIO()) as output:
+                    candidate.write_bytes(self.transcript(records).read_bytes())
+                    self.assertEqual(1, reader.main())
+                    self.assertIn('session metadata', error.getvalue())
+                    self.assertEqual('', output.getvalue())
+
+            # Explicit paths still support deliberate audits of saved transcripts without metadata.
+            with patch.object(sys, 'argv', [*argv, '--transcript', str(candidate)]), redirect_stdout(StringIO()) as explicit:
+                self.assertEqual(0, reader.main())
+            self.assertTrue(json.loads(explicit.getvalue())['ok'])
+
+    def test_unresolvable_codex_home_gets_context_error(self):
+        argv = ['read-context.py', 'check', '--source', 'one.md']
+        lookup = {'CODEX_HOME': '~missing-fixture-user/profile', 'CODEX_THREAD_ID': '01234567-89ab-cdef-0123-456789abcdef'}
+        with patch.object(sys, 'argv', argv), patch.dict(os.environ, lookup), \
+                patch.object(reader.Path, 'expanduser', side_effect=RuntimeError('fixture unavailable')), \
+                redirect_stderr(StringIO()) as error:
+            self.assertEqual(1, reader.main())
+        self.assertEqual('Context: Could not resolve the Codex home directory\n', error.getvalue())
 
 
 if __name__ == '__main__':
