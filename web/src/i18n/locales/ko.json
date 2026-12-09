@@ -2732,6 +2732,11 @@
       "namespacesAdmin": "네임스페이스 관리"
     }
   },
+  "siteReleaseNotes": {
+    "title": "릴리스 노트",
+    "latest": "최신 버전",
+    "empty": "아직 릴리스 공지가 없습니다"
+  },
   "operationGuide": {
     "title": "사용 안내",
     "sections": {

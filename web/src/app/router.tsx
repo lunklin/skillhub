@@ -866,6 +866,13 @@ const adminNamespacesRoute = createRoute({
   component: AdminNamespacesPage,
 })
 
+const ReleaseNotesPage = createLazyRouteComponent(() => import('@/pages/release-notes'), 'ReleaseNotesPage')
+const releaseNotesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'release-notes',
+  component: ReleaseNotesPage,
+})
+
 const featuredRoute = createRoute({ getParentRoute: () => rootRoute, path: '/featured', component: FeaturedPage })
 const recommendationTopicRoute = createRoute({ getParentRoute: () => rootRoute, path: '/topics/$topicId', component: RecommendationTopicPage })
 
@@ -879,6 +886,7 @@ const routeTree = rootRoute.addChildren([
   resetPasswordRoute,
   privacyRoute,
   operationGuideRoute,
+  releaseNotesRoute,
   searchRoute,
   githubSkillsRoute,
   suitesRoute,

@@ -2742,6 +2742,11 @@
       "namespacesAdmin": "命名空间管理"
     }
   },
+  "siteReleaseNotes": {
+    "title": "版本更新",
+    "latest": "最新版本",
+    "empty": "目前沒有版本公告"
+  },
   "operationGuide": {
     "title": "操作說明",
     "sections": {
