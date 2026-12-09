@@ -320,6 +320,16 @@ docker compose --env-file .env.release -f compose.release.yml up -d --force-recr
 6. 同时发布多架构 manifest：`server` / `web` 覆盖 `linux/amd64`、`linux/arm64` 与
    `linux/riscv64`，`scanner` 与 `github-sync` 覆盖 `linux/amd64`、`linux/arm64`
 
+### 6.1 CHEERY 站內版本公告
+
+站內公告隨 Web 建置交付。已核准發版時，在 [公告資料](../web/src/i18n/site-release-notes.ts) 新增一筆，保留歷史公告。
+
+1. `version` 填寫 CHEERY SkillHub 核准的發布 Git Tag。`publishedAt` 填寫公告日期 `YYYY-MM-DD`。同日發版時，把最新一筆放在同日記錄的前面。
+2. 在 `summary` 填寫中、英文摘要。韓、俄文缺稿時顯示英文。
+3. 核對發布 Tag、Git 提交與 Web 產物，從隔離預覽的頁尾開啟公告，確認置頂版號、日期、摘要及歷史清單。發布後依部署紀錄核對網站使用的 Web 產物與公告。
+
+若需回復，切回前一版 Web 產物，公告會一併回復。
+
 ## 7 配置管理
 
 ### 7.1 请求限流配置

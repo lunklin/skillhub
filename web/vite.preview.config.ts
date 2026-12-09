@@ -1,4 +1,5 @@
-import { defineConfig, type Plugin } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, mergeConfig, type Plugin } from 'vite'
 import appConfig from './vite.config'
 import type { SkillSummary } from './src/api/types'
 
@@ -47,8 +48,21 @@ function syntheticPreview(): Plugin {
   }
 }
 
-export default defineConfig({
-  ...appConfig,
-  plugins: [...(appConfig.plugins ?? []), syntheticPreview()],
-  server: { ...appConfig.server, host: '127.0.0.1', strictPort: true, proxy: {} },
+export default defineConfig(({ command, mode }) => {
+  const previewConfig = {
+    ...appConfig,
+    plugins: [...(appConfig.plugins ?? []), syntheticPreview()],
+    server: { ...appConfig.server, host: '127.0.0.1', strictPort: true, proxy: {} },
+  }
+
+  if (command !== 'build' || mode !== 'release-notes-preview') return previewConfig
+
+  return mergeConfig(previewConfig, {
+    resolve: {
+      alias: [{
+        find: '@/i18n/site-release-notes',
+        replacement: fileURLToPath(new URL('./test/fixtures/site-release-notes.ts', import.meta.url)),
+      }],
+    },
+  })
 })

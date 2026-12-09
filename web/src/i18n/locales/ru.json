@@ -2598,6 +2598,11 @@
   "fileTree": {
     "title": "Файлы"
   },
+  "siteReleaseNotes": {
+    "title": "Обновления версий",
+    "latest": "Последняя версия",
+    "empty": "Объявлений о выпусках пока нет"
+  },
   "operationGuide": {
     "title": "Руководство пользователя",
     "sections": {

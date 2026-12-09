@@ -63,6 +63,7 @@ describe('shared console layout composition', () => {
     expect(within(footer).getByRole('link', { name: 'footer.privacy' }).getAttribute('href')).toBe('/privacy')
     expect(within(footer).getByRole('link', { name: 'footer.terms' }).getAttribute('href')).toBe('/terms')
     expect(within(footer).getByRole('link', { name: 'operationGuide.title' }).getAttribute('href')).toBe('/operation-guide')
+    expect(within(footer).getByRole('link', { name: 'siteReleaseNotes.title' }).getAttribute('href')).toBe('/release-notes')
   })
 
   it('ignores retired footer settings and retains custom help and legal links', () => {
@@ -77,17 +78,20 @@ describe('shared console layout composition', () => {
     for (const slot of Object.keys(PRESENTATION_CONTENT.footer)) expect(footer.textContent).toContain(`footer-${slot}`)
     expect(within(footer).getByRole('link', { name: 'footer-documentationLabel' }).getAttribute('href')).toBe('https://team.example/docs')
     expect(footer.querySelector('a[href="https://team.example/source"], a[href="https://team.example/license"]')).toBeNull()
+    expect(within(footer).getByRole('link', { name: 'siteReleaseNotes.title' }).getAttribute('href')).toBe('/release-notes')
     presentationSettings = { ...presentationSettings, sections: { ...presentationSettings.sections, footer: { ...presentationSettings.sections.footer, items: { developers: false, project: false, resources: false } } } }
     view.rerender(<Layout />)
     expect(within(footer).queryByText('footer-developersTitle')).toBeNull()
     expect(footer.querySelector('a[href="https://team.example/license"]')).toBeNull()
     expect(within(footer).getByRole('link', { name: 'footer-privacyLabel' })).toBeTruthy()
     expect(within(footer).getAllByRole('link', { name: 'footer-termsLabel' })).toHaveLength(1)
+    expect(within(footer).getByRole('link', { name: 'siteReleaseNotes.title' }).getAttribute('href')).toBe('/release-notes')
     expect(footer.querySelector('.md\\:grid-cols-2')).toBeTruthy()
     presentationSettings.sections.footer.enabled = false
     view.rerender(<Layout />)
     expect(screen.queryByRole('contentinfo')).toBeNull()
     expect(screen.queryByRole('link', { name: 'operationGuide.title' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'siteReleaseNotes.title' })).toBeNull()
   })
 
   it.each(['/dashboard', '/dashboard/skills', '/dashboard/tokens', '/settings/profile'])('renders exactly one sidebar beside the content on %s', (path) => {

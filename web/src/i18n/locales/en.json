@@ -2745,6 +2745,11 @@
       "namespacesAdmin": "Namespace management"
     }
   },
+  "siteReleaseNotes": {
+    "title": "Release notes",
+    "latest": "Latest release",
+    "empty": "No release announcements yet"
+  },
   "operationGuide": {
     "title": "Operation guide",
     "sections": {

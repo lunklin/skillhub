@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "description": "Source declarations, not runtime DOM counts, pageviews, successful outcomes or a closed runtime enum. Forwarding sites require explicit callers. See frontend-analytics.md for gaps and event policy.",
-  "counts": {"routes":63,"uniqueIds":808,"literalJsxSites":807,"literalJsxValues":974,"navigationDefinitions":29,"forwardingSites":36},
+  "counts": {"routes":64,"uniqueIds":808,"literalJsxSites":807,"literalJsxValues":974,"navigationDefinitions":29,"forwardingSites":36},
   "routes": [
     {"name":"landingRoute","path":"/","declaration":{"file":"web/src/app/router.tsx","line":270},"implementation":{"file":"web/src/pages/landing.tsx","line":160,"export":"LandingPage"},"guarded":false,"roleProtected":false},
     {"name":"skillsRoute","path":"skills","declaration":{"file":"web/src/app/router.tsx","line":276},"implementation":{"file":"web/src/pages/home.tsx","line":13,"export":"HomePage"},"guarded":false,"roleProtected":false},
@@ -64,8 +64,9 @@
     {"name":"adminLabelsRoute","path":"admin/labels","declaration":{"file":"web/src/app/router.tsx","line":848},"implementation":{"file":"web/src/pages/admin/labels.tsx","line":118,"export":"AdminLabelsPage"},"guarded":true,"roleProtected":true},
     {"name":"systemConfigRoute","path":"admin/system-config","declaration":{"file":"web/src/app/router.tsx","line":855},"implementation":{"file":"web/src/pages/admin/system-config.tsx","line":25,"export":"SystemConfigPage"},"guarded":true,"roleProtected":true},
     {"name":"adminNamespacesRoute","path":"admin/namespaces","declaration":{"file":"web/src/app/router.tsx","line":862},"implementation":{"file":"web/src/pages/admin/namespaces.tsx","line":104,"export":"AdminNamespacesPage"},"guarded":true,"roleProtected":true},
-    {"name":"featuredRoute","path":"/featured","declaration":{"file":"web/src/app/router.tsx","line":869},"implementation":{"file":"web/src/pages/recommendations.tsx","line":10,"export":"FeaturedPage"},"guarded":false,"roleProtected":false},
-    {"name":"recommendationTopicRoute","path":"/topics/$topicId","declaration":{"file":"web/src/app/router.tsx","line":870},"implementation":{"file":"web/src/pages/recommendations.tsx","line":16,"export":"RecommendationTopicPage"},"guarded":false,"roleProtected":false}
+    {"name":"releaseNotesRoute","path":"release-notes","declaration":{"file":"web/src/app/router.tsx","line":870},"implementation":{"file":"web/src/pages/release-notes.tsx","line":29,"export":"ReleaseNotesPage"},"guarded":false,"roleProtected":false},
+    {"name":"featuredRoute","path":"/featured","declaration":{"file":"web/src/app/router.tsx","line":876},"implementation":{"file":"web/src/pages/recommendations.tsx","line":10,"export":"FeaturedPage"},"guarded":false,"roleProtected":false},
+    {"name":"recommendationTopicRoute","path":"/topics/$topicId","declaration":{"file":"web/src/app/router.tsx","line":877},"implementation":{"file":"web/src/pages/recommendations.tsx","line":16,"export":"RecommendationTopicPage"},"guarded":false,"roleProtected":false}
   ],
   "definitions": [
     {"file":"web/src/app/layout.tsx","line":104,"ids":["navigation.home.open"]},
@@ -110,8 +111,8 @@
     {"file":"web/src/app/layout.tsx","line":271,"host":"a","prop":"data-analytics-id","event":"click","ids":["navigation.documentation.open"]},
     {"file":"web/src/app/layout.tsx","line":278,"host":"Link","prop":"data-analytics-id","event":"click","ids":["navigation.privacy.open"]},
     {"file":"web/src/app/layout.tsx","line":279,"host":"Link","prop":"data-analytics-id","event":"click","ids":["navigation.terms.open"]},
-    {"file":"web/src/app/layout.tsx","line":289,"host":"Link","prop":"data-analytics-id","event":"click","ids":["navigation.privacy.open"]},
-    {"file":"web/src/app/layout.tsx","line":290,"host":"Link","prop":"data-analytics-id","event":"click","ids":["navigation.terms.open"]},
+    {"file":"web/src/app/layout.tsx","line":290,"host":"Link","prop":"data-analytics-id","event":"click","ids":["navigation.privacy.open"]},
+    {"file":"web/src/app/layout.tsx","line":291,"host":"Link","prop":"data-analytics-id","event":"click","ids":["navigation.terms.open"]},
     {"file":"web/src/features/auth/auth-shell.tsx","line":22,"host":"a","prop":"data-analytics-id","event":"click","ids":["navigation.home.open"]},
     {"file":"web/src/features/auth/auth-shell.tsx","line":31,"host":"a","prop":"data-analytics-id","event":"click","ids":["navigation.home.open"]},
     {"file":"web/src/features/auth/login-button.tsx","line":71,"host":"Button","prop":"data-analytics-id","event":"click","ids":["auth.oauth.request"]},
