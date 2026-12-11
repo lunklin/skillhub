@@ -3,10 +3,12 @@
 Thumbs.db
 
 # Editors / IDEs / local tooling
-.claude/*
-!.claude/skills/
-.claude/skills/*
-!.claude/skills/verify-skillhub/
+.claude/
+!/.claude/
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/verify-skillhub/
 .codex/
 .idea/
 .omc

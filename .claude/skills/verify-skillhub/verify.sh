@@ -4,16 +4,23 @@ umask 077
 
 fail() { printf '%s\n' "$*" >&2; exit 2; }
 
+action=${1:-}
+if [[ $action == doctor || $action == negative ]]; then
+  set -E
+  trap 'exit 2' ERR
+fi
+
 skill_dir=$(cd "$(dirname "$0")" && pwd -P)
 cd "$skill_dir/../../.."
 root=$(pwd -P)
-action=${1:-}
 run_id=${2:-}
 [[ $action =~ ^(launch|doctor|drive|negative|cleanup)$ && $run_id =~ ^[a-z0-9][a-z0-9-]{0,39}$ ]] ||
   fail "用法為 $0 {launch|doctor|drive|negative|cleanup} RUN_ID [PORT|FEATURE]"
 [[ -z ${DOCKER_HOST:-} ]] || fail '請使用明確的本機 Docker context。'
 
 project=skillhub-verify-$run_id
+reservation="$project-run-lock"
+checkout_id=$(printf '%s' "$root" | git hash-object --stdin)
 scratch="$root/.dev/verification-state/$project"
 evidence="$root/.dev/verification/$run_id"
 report="$evidence/report.md"
@@ -62,6 +69,26 @@ verify_local_context() {
     fail '需要透過 Unix socket 連線的本機 Docker。'
 }
 
+check_web_env() {
+  local env_file
+  for env_file in "$root"/web/.env*; do
+    [[ -e $env_file || -L $env_file ]] || continue
+    case "${env_file##*/}" in
+      .env.example|.env.*.example) ;;
+      *) fail 'web/ 含本機 .env 檔案。請使用沒有這些檔案的工作樹建置。' ;;
+    esac
+  done
+}
+
+release_provisional_reservation() {
+  if [[ -n ${lock_id:-} ]]; then docker_local container rm "$lock_id" >/dev/null; fi
+  rm -r -- "$scratch"
+}
+
+release_local_operation() {
+  if [[ -d $scratch/operation ]]; then rmdir -- "$scratch/operation"; fi
+}
+
 begin() {
   port=${3:-23163}
   [[ $port =~ ^[1-9][0-9]{3,4}$ ]] && (( port >= 1024 && port <= 65535 )) ||
@@ -72,6 +99,15 @@ begin() {
   revision=$(git rev-parse HEAD)
   [[ ! -e $evidence && ! -L $evidence && ! -e $scratch && ! -L $scratch ]] ||
     fail '此 run ID 已存在，請改用新 ID。'
+  check_web_env
+  mkdir -p "$root/.dev/verification-state" "$root/.dev/verification"
+  mkdir "$scratch"
+  trap release_provisional_reservation EXIT
+  mkdir "$scratch/operation"
+  lock_id=$(docker_local container create --name "$reservation" \
+    --label "skillhub.verify.checkout=$checkout_id" --network none --entrypoint /bin/true nginx:1.30.7-trixie) ||
+    fail '無法保留此 Docker run ID。若另一工作樹已使用，請改用新 ID。'
+
   local resources service
   resources=$(project_resources)
   [[ -z $resources ]] || fail '此 Compose project 已存在，請改用新 ID。'
@@ -87,15 +123,16 @@ begin() {
     fail "本機埠 $port 已使用，請另選一個。"
   fi
   compose config --quiet
-  mkdir -p "$root/.dev/verification-state" "$root/.dev/verification"
-  mkdir "$scratch" "$evidence"
-  printf '%s\n' "$context" "$daemon" "$port" "$revision" > "$scratch/owner"
+  mkdir "$evidence"
   printf '# SkillHub 驗證 %s\n\n' "$run_id" > "$report"
   neighbor_services > "$scratch/neighbors"
   report_line "- Git checkout ${revision}，Compose project ${project}，本機埠 $port"
   if [[ -n $(git status --porcelain) ]]; then
     report_line '- 建置時工作樹含未提交變更。'
   fi
+  printf '%s\n' "$context" "$daemon" "$port" "$revision" "$lock_id" > "$scratch/owner.new"
+  mv -- "$scratch/owner.new" "$scratch/owner"
+  trap release_local_operation EXIT
 }
 
 read_owner() {
@@ -105,10 +142,13 @@ read_owner() {
     read -r daemon
     read -r port
     read -r revision
+    read -r lock_id
   } < "$scratch/owner"
   [[ $port =~ ^[1-9][0-9]{3,4}$ ]] || fail '本次執行的埠記錄無效。'
   verify_local_context
   [[ $(docker_local info --format '{{.ID}}') == "$daemon" ]] || fail 'Docker daemon 已變更，請使用啟動時的本機 Docker。'
+  [[ $(docker_local container inspect --format '{{.Id}} {{index .Config.Labels "skillhub.verify.checkout"}}' "$reservation") \
+    == "$lock_id $checkout_id" ]] || fail 'Docker run ID 的保留記錄與本次工作樹不符。'
 }
 
 doctor() {
@@ -207,6 +247,7 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL
 const protectedPath = '/dashboard'
 const loginPath = '/login?returnTo=%2Fdashboard'
 const browser = await chromium.launch()
+let verdict
 try {
   const context = await browser.newContext({ baseURL })
   const page = await context.newPage()
@@ -219,34 +260,41 @@ try {
   ])
   const status = (await context.request.get('/api/v1/auth/me', { timeout: 10_000 })).status()
 
-  if (outcome === 'login' && status === 401) {
-    console.log('判定失敗，缺少登入會話。匿名請求回傳 HTTP 401，瀏覽器轉到 /login?returnTo=%2Fdashboard。')
-    process.exitCode = 1
-  } else if (outcome === 'dashboard') {
-    console.log('匿名頁面顯示 Dashboard，刻意設定的錯誤預期竟然成立。')
-  } else {
-    process.exitCode = 2
-  }
-} catch {
-  process.exitCode = 2
+  if (outcome === 'login' && status === 401) verdict = 'denied'
+  else if (outcome === 'dashboard') verdict = 'allowed'
 } finally {
   await browser.close()
 }
+
+if (verdict === 'denied') {
+  console.log('判定失敗，缺少登入會話。匿名請求回傳 HTTP 401，瀏覽器轉到 /login?returnTo=%2Fdashboard。')
+  process.exitCode = 1
+} else if (verdict === 'allowed') {
+  console.log('匿名頁面顯示 Dashboard，刻意設定的錯誤預期竟然成立。')
+} else {
+  process.exitCode = 2
+}
 SCRIPT
   local result=0 message
-  message=$(node "$script" 2>/dev/null) || result=$?
+  message=$(
+    trap - ERR
+    node "$script" 2>/dev/null
+  ) || result=$?
   rm -- "$script"
   case "$result:$message" in
     '1:判定失敗，缺少登入會話。'*|'0:匿名頁面顯示 Dashboard，'*)
       report_line "- 負例退出碼 ${result}。$message" ;;
     *)
-      report_line "- 負例退出碼 ${result}。未取得可判定的瀏覽器結果。"
+      report_line "- 負例退出碼 2。未取得可判定的瀏覽器結果（瀏覽器程序退出碼 ${result}）。"
       return 2 ;;
   esac
-  return "$result"
+  exit "$result"
 }
 
 cleanup() {
+  mkdir "$scratch/operation" || fail '此 run ID 有啟動或清理正在執行，或缺少本次暫存記錄。'
+  trap release_local_operation EXIT
+  read_owner
   check_named_resources cleanup
   compose down --volumes
   local service tag
@@ -255,36 +303,39 @@ cleanup() {
     if docker_local image inspect "$tag" >/dev/null 2>&1; then docker_local image rm "$tag"; fi
     if docker_local image inspect "$tag" >/dev/null 2>&1; then fail '本次專用 image 標籤尚存在。'; fi
   done
-  local remaining
+  local remaining before after comparison_error=0
   remaining=$(project_resources)
   [[ -z $remaining ]] || fail '本次 Compose project 尚有殘留資源。'
-  if [[ ! -f $scratch/neighbors ]]; then
-    report_line '- Cleanup 已移除本次資源。啟動在建立其他服務盤點前中止。'
-  elif neighbor_services | cmp -s "$scratch/neighbors" -; then
-    report_line '- Cleanup 完成。已核對專案容器、網路、資料卷及專用 image 標籤；其他使用 3000、8080、18080 的容器在清理前後相同。'
-  else
-    report_line '- Cleanup 已移除本次資源。其他容器在驗證期間有變化，需與啟動前盤點比對。'
-    neighbor_services > "$scratch/neighbors-after"
-    diff -u "$scratch/neighbors" "$scratch/neighbors-after" || true
-    return 2
-  fi
+  before=$(cat "$scratch/neighbors") || comparison_error=1
+  after=$(neighbor_services) || comparison_error=1
+  docker_local container rm "$lock_id" >/dev/null
   rm -r -- "$scratch"
+  trap - EXIT
   test -s "$report"
   printf '證據仍可讀取 %s\n' "$report"
+  if [[ $comparison_error != 0 ]]; then
+    report_line '- Cleanup 已移除本次資源與暫存。無法完整盤點其他服務。'
+    return 2
+  elif [[ $before == "$after" ]]; then
+    report_line '- Cleanup 完成。已移除專案容器、網路、資料卷、專用 image 標籤、run ID 保留容器與暫存。其他使用 3000、8080、18080 的容器在清理前後相同。'
+  else
+    report_line '- Cleanup 已移除本次資源與暫存。其他容器在驗證期間有變化。'
+    diff -u <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true
+    return 2
+  fi
 }
 
-if [[ $action == launch ]]; then
-  begin "$@"
-  report_line '- Launch 執行 Compose build server web skill-scanner，先啟動依賴，再啟動前後端。'
-  compose build server web skill-scanner
-  compose up -d --wait --wait-timeout 180 postgres redis minio skill-scanner
-  compose up -d --wait --wait-timeout 180 server web
-else
-  read_owner
-  case "$action" in
-    doctor) doctor ;;
-    drive) doctor; drive "$@" ;;
-    negative) doctor; negative ;;
-    cleanup) cleanup ;;
-  esac
-fi
+case "$action" in
+  launch)
+    begin "$@"
+    check_web_env
+    report_line '- Launch 執行 Compose build server web skill-scanner，先啟動依賴，再啟動前後端。'
+    compose build server web skill-scanner
+    compose up -d --wait --wait-timeout 180 postgres redis minio skill-scanner
+    compose up -d --wait --wait-timeout 180 server web
+    ;;
+  doctor) read_owner; doctor ;;
+  drive) read_owner; doctor; drive "$@" ;;
+  negative) read_owner; doctor; negative ;;
+  cleanup) cleanup ;;
+esac

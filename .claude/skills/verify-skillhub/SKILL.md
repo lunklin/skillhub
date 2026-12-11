@@ -19,7 +19,9 @@ verify=.claude/skills/verify-skillhub/verify.sh
 
 Launch 沿用 [Makefile](../../../Makefile) 的 staging 啟動順序，先等 PostgreSQL、Redis、MinIO 和 scanner 健康，再等後端和 Web。Spring Boot 對空白 PostgreSQL 資料卷執行 Flyway 遷移。此 Skill 的 [Compose 覆寫](./compose.verify.yml) 使用倉庫的 [server](../../../server/Dockerfile) 和 [web](../../../web/Dockerfile) Dockerfile。
 
-專案名稱為 `skillhub-verify-<run-id>`，PostgreSQL 和 MinIO 使用該專案新建的資料卷。只有 Web 發布到 `127.0.0.1`。啟動前檢查埠、專案資源、專用標籤和 Compose 設定。埠有衝突時另選空閒埠，run ID 有衝突時另選新 ID。Compose 使用空 env 檔與受控環境。本地註冊和密碼登入使用 E2E 測試帳號。
+專案名稱為 `skillhub-verify-<run-id>`，PostgreSQL 和 MinIO 使用該專案新建的資料卷。只有 Web 發布到 `127.0.0.1`。建置前以 Docker 唯一容器名稱保留 run ID，並在本次工作樹記錄容器 ID。保留容器不會啟動。另一工作樹用同一個 Docker daemon 和 run ID 啟動時會被拒絕。埠有衝突時另選空閒埠，run ID 有衝突時另選新 ID。
+
+Compose 使用空 env 檔與受控環境。Launch 發現 `web/.env*` 時會拒絕建置，僅允許 `.env.example` 與 `.env.*.example` 範例檔。若已有本機設定，請從乾淨的工作樹執行。本地註冊和密碼登入使用 E2E 測試帳號。
 
 ## Doctor
 
@@ -27,7 +29,7 @@ Launch 沿用 [Makefile](../../../Makefile) 的 staging 啟動順序，先等 Po
 "$verify" doctor "$run_id"
 ```
 
-通過條件是目前 checkout SHA、前後端 image、Web 埠與本次啟動資料一致，兩個容器皆健康，而且同一 Web URL 的 `/nginx-health` 可達、`/api/v1/auth/me` 在匿名請求下回傳 `401`。後端容器的健康檢查使用 `/actuator/health`。這一步只讀取，實際登入與權限以 Drive 驗證。
+通過條件是目前 checkout SHA、前後端 image、Web 埠與本次啟動資料一致，兩個容器皆健康，而且同一 Web URL 的 `/nginx-health` 可達、`/api/v1/auth/me` 在匿名請求下回傳 `401`。後端容器的健康檢查使用 `/actuator/health`。Doctor 對服務唯讀，成功時會在報告追加一行。實際登入與權限以 Drive 驗證。
 
 ## Drive
 
@@ -57,15 +59,17 @@ npm exec --yes --package=node@22 --package=pnpm@10.33.0 -- "$verify" drive "$run
 
 實際跑的是既有 [Playwright 設定](../../../web/playwright.config.ts)和功能地圖指定的 spec。`PLAYWRIGHT_BASE_URL` 使用本次 Web 位址，跳過 Vite 自動啟動。`login` 設定 `SKILLHUB_RUNTIME_E2E=1`，必須取得 **1 passed、0 skipped**。任何 skipped、failed、flaky、用例數量不符或 Playwright 非零退出，一律判定失敗。`release-notes` 應有桌面和手機共兩項通過。
 
-檢查失敗判定時，執行負例並擷取退出碼。
+檢查失敗判定時，擷取本次負例的退出碼與觀察結果。
 
 ```sh
 negative_status=0
-"$verify" negative "$run_id" || negative_status=$?
-test "$negative_status" -eq 1
+negative_output=$("$verify" negative "$run_id") || negative_status=$?
+printf '%s\n' "$negative_output"
+test "$negative_status" -eq 1 &&
+  printf '%s\n' "$negative_output" | grep -Fq '負例退出碼 1。判定失敗，缺少登入會話。'
 ```
 
-負例用全新瀏覽器 context 開啟 `/dashboard`，故意期望能開啟 Dashboard。實際出現登入跳轉且匿名會話查詢回傳 `401` 時，驗證判定失敗、退出碼為 `1`，並記錄原因。若匿名畫面顯示 Dashboard，這次負例驗收失敗。其他瀏覽器結果或環境錯誤要單獨排查。
+負例用全新瀏覽器 context 開啟 `/dashboard`，故意期望能開啟 Dashboard。退出碼 `1` 專用於已觀察到登入跳轉，而且匿名會話查詢回傳 `401`。若匿名畫面顯示 Dashboard，負例命令回傳 `0`，上面的負例驗收會失敗。Doctor、Docker、瀏覽器啟動或導航故障，以及其他無法判定的結果，都回傳 `2`。
 
 ## Evidence
 
@@ -87,7 +91,7 @@ grep -RniE '(^|[[:space:]])(set-cookie|cookie|authorization|x-csrf-token|x-xsrf-
 test -s ".dev/verification/$run_id/report.md"
 ```
 
-使用記錄的 Docker context、daemon、Compose project 和同一組 Compose 檔案執行 `down --volumes`。移除本次專屬的 `skillhub-verify-<service>:skillhub-verify-<run-id>` 三個 image 標籤。保留 Docker build cache 及共用基礎 image。讀回該 project 已無容器、網路或資料卷，並對照啟動前後使用 3000、8080、18080 的其他容器。確認證據仍可讀。
+Cleanup 核對記錄的 Docker context、daemon、run ID 保留容器與工作樹，再以同一組 Compose 檔案執行 `down --volumes`。移除本次專屬的三個 image 標籤、保留容器和暫存。保留 Docker build cache 及共用基礎 image。完成後回報使用 3000、8080、18080 的其他容器在驗證前後是否相同。若有差異，Cleanup 回傳非零，本次資源和暫存仍已清理。確認證據仍可讀。
 
 ## Helpers
 
