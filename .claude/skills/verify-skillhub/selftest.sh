@@ -37,6 +37,8 @@ lock_id=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
 # leaves only one network or volume behind stays observable.
 compose_markers=(compose network-default volume-postgres_data volume-minio_data)
 other_project=skillhub-verify-other-run
+owner_format='{{.Name}} {{.Label "com.docker.compose.project"}}'
+legacy_owner_format='{{index .Labels "com.docker.compose.project"}}'
 case "$tool" in
   lsof) exit 1 ;;
   curl)
@@ -117,7 +119,8 @@ case "$1:$2" in
     kind=$1
     case "$3" in
       --filter)
-        [[ $# -eq 6 && $4 == "name=^${PROJECT}_"*'$' && $5 == --format ]] || unexpected "$@"
+        [[ $# -eq 6 && $4 == "name=^${PROJECT}_"*'$' && $5 == --format && $6 == "$owner_format" ]] ||
+          unexpected "$@"
         name=${4#name=^}
         name=${name%\$}
         marker=$kind-${name#"${PROJECT}_"}
@@ -127,8 +130,10 @@ case "$1:$2" in
         [[ $# -eq 5 && $4 == --filter && $5 == "label=com.docker.compose.project=$PROJECT" ]] ||
           unexpected "$@"
         for marker in "${compose_markers[@]}"; do
-          [[ $marker == "$kind"-* ]] || continue
-          emit_if_present "$marker" "${PROJECT}_${marker#"$kind"-}"
+          [[ $marker == "$kind"-* ]] && present "$marker" || continue
+          # Record what the inventory reported, independent of verify.sh wording.
+          printf '%s\n' "$marker" >> "$MOCK/inventory-reported"
+          printf '%s\n' "${PROJECT}_${marker#"$kind"-}"
         done ;;
       *) unexpected "$@" ;;
     esac ;;
@@ -137,8 +142,8 @@ case "$1:$2" in
     kind=$1
     name=${*: -1}
     marker=$kind-${name#"${PROJECT}_"}
-    [[ $# -eq 5 && $3 == --format && $name == "${PROJECT}_"* && " ${compose_markers[*]} " == *" $marker "* ]] ||
-      unexpected "$@"
+    [[ $# -eq 5 && $3 == --format && $4 == "$legacy_owner_format" && $name == "${PROJECT}_"* &&
+      " ${compose_markers[*]} " == *" $marker "* ]] || unexpected "$@"
     present "$marker" || exit 1
     printf '%s\n' "$PROJECT" ;;
   image:ls)
@@ -167,28 +172,34 @@ case "$1:$2" in
         done
       done
     done ;;
-  image:inspect|image:rm)
+  image:inspect)
     tag=${*: -1}
     service=${tag%%:*}
     service=${service#skillhub-verify-}
-    if [[ $2 == rm && $tag == "skillhub-verify-$service:$other_project" && $service =~ ^(server|web|scanner)$ ]]; then
-      # Docker would untag another run's image too; assert_clean reports it.
-      present "other-image-$service" || exit 1
-      "$REAL_RM" -- "$MOCK/other-image-$service"
-      exit 0
-    fi
     [[ $tag == "skillhub-verify-$service:$PROJECT" && $service =~ ^(server|web|scanner)$ ]] || unexpected "$@"
     present "image-$service" || exit 1
-    if [[ $2 == inspect ]]; then
-      printf '%s\n' "selftest-image-$service"
-    else
+    printf '%s\n' "selftest-image-$service" ;;
+  image:rm)
+    [[ $# -gt 2 ]] || unexpected "$@"
+    for tag in "${@:3}"; do
+      service=${tag%%:*}
+      service=${service#skillhub-verify-}
+      [[ $service =~ ^(server|web|scanner)$ ]] || unexpected "$@"
+      if [[ $tag == "skillhub-verify-$service:$other_project" ]]; then
+        # Docker would untag another run's image too; assert_clean reports it.
+        present "other-image-$service" || exit 1
+        "$REAL_RM" -- "$MOCK/other-image-$service"
+        continue
+      fi
+      [[ $tag == "skillhub-verify-$service:$PROJECT" ]] || unexpected "$@"
+      present "image-$service" || exit 1
       if [[ ${DOCKER_UNTAG_STATUS:-0} != 0 ]]; then
         printf '%s\n' "${DOCKER_UNTAG_OUTPUT:-}"
         exit "$DOCKER_UNTAG_STATUS"
       fi
       "$REAL_RM" -- "$MOCK/image-$service"
       printf '%s\n' "$tag" > "$MOCK/untagged-$service"
-    fi ;;
+    done ;;
   inspect:--format)
     case "$3" in
       '{{.Image}}') printf 'selftest-image-%s\n' "${4#selftest-}" ;;
@@ -330,7 +341,7 @@ case_untag() {
 case_leak() {
   local marker=$1
   cleanup_failure DOCKER_DOWN_KEEP="$marker"
-  assert '殘留資源未被 Cleanup 盤點攔下' grep -Fq '尚有殘留資源' "$log"
+  assert "Cleanup 盤點沒有回報殘留的 $marker" grep -sFqx "$marker" "$mock/inventory-reported"
   assert "沒有到達模擬的殘留點 $marker" test -e "$mock/$marker"
   controls
   invoke "$checkout" cleanup
