@@ -44,6 +44,8 @@ Compose 依赖和后端、写生成文件，并在退出时执行 `docker compos
 
 ## 专题与证据
 
+驗證 SkillHub Web 使用者流程時，依 [verify-skillhub](../../../.claude/skills/verify-skillhub/SKILL.md) 的功能地圖實測並留存證據。
+
 - [前端测试](./frontend-testing.md)：组件、Hook、异步与隔离。
 - [后端测试](./backend-testing.md)：领域、HTTP、真实数据库与事务。
 - [E2E 与 Smoke](./e2e.md)：真实会话、数据和清理。

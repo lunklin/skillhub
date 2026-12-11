@@ -77,6 +77,8 @@ Read [README](./README.md) for setup and [CONTRIBUTING](./CONTRIBUTING.md) for c
 
 ## Verification and delivery
 
+驗證 SkillHub Web 使用者流程時，依 [verify-skillhub](./.claude/skills/verify-skillhub/SKILL.md) 的功能地圖實測並留存證據。
+
 Choose checks using the [change-impact matrix](./.trellis/spec/testing/index.md).
 Start with focused feedback; broaden for shared behavior, public interfaces, configuration and integration changes.
 Documentation-only changes require relevant document/source checks, not starting the application stack.
