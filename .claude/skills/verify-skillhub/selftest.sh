@@ -33,7 +33,8 @@ emit_if_present() {
 }
 # Go templates ignore whitespace just inside {{ and }}, so equivalent rewrites
 # of verify.sh must still match. Trim markers ({{- -}}) and spacing elsewhere
-# are kept, because they can change the output.
+# are kept, because they can change the output. The result is returned in
+# $normalized, not through $(...), which would drop trailing newlines.
 normalize_template() {
   local template=$1 previous= tab=$'\t' open='{{' close='}}'
   while [[ $template != "$previous" ]]; do
@@ -43,7 +44,7 @@ normalize_template() {
     template=${template//" $close"/$close}
     template=${template//"$tab$close"/$close}
   done
-  printf '%s' "$template"
+  normalized=$template
 }
 
 lock_id=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
@@ -134,8 +135,9 @@ case "$1:$2" in
     kind=$1
     case "$3" in
       --filter)
+        normalize_template "${6-}"
         [[ $# -eq 6 && $4 == "name=^${PROJECT}_"*'$' && $5 == --format &&
-          $(normalize_template "$6") == "$owner_format" ]] ||
+          $normalized == "$owner_format" ]] ||
           unexpected "$@"
         name=${4#name=^}
         name=${name%\$}
@@ -158,8 +160,8 @@ case "$1:$2" in
     kind=$1
     name=${*: -1}
     marker=$kind-${name#"${PROJECT}_"}
-    [[ $# -eq 5 && $3 == --format &&
-      $(normalize_template "$4") == "$legacy_owner_format" && $name == "${PROJECT}_"* &&
+    normalize_template "${4-}"
+    [[ $# -eq 5 && $3 == --format && $normalized == "$legacy_owner_format" && $name == "${PROJECT}_"* &&
       " ${compose_markers[*]} " == *" $marker "* ]] || unexpected "$@"
     present "$marker" || exit 1
     printf '%s\n' "$PROJECT" ;;
