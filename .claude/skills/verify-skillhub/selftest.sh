@@ -33,6 +33,10 @@ emit_if_present() {
 }
 
 lock_id=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
+# Each Compose-owned resource has its own presence marker, so a cleanup that
+# leaves only one network or volume behind stays observable.
+compose_markers=(compose network-default volume-postgres_data volume-minio_data)
+other_project=skillhub-verify-other-run
 case "$tool" in
   lsof) exit 1 ;;
   curl)
@@ -80,14 +84,18 @@ case "$1:$2" in
       config) ;;
       build)
         for service in server web scanner; do : > "$MOCK/image-$service"; done ;;
-      up) : > "$MOCK/compose" ;;
+      up)
+        for marker in "${compose_markers[@]}"; do : > "$MOCK/$marker"; done ;;
       down)
         [[ $2 == --volumes ]] || unexpected "$@"
         if [[ ${DOCKER_DOWN_STATUS:-0} != 0 ]]; then
           printf '%s\n' "${DOCKER_DOWN_OUTPUT:-}"
           exit "$DOCKER_DOWN_STATUS"
         fi
-        "$REAL_RM" -f -- "$MOCK/compose" ;;
+        # DOCKER_DOWN_KEEP simulates a successful down that leaves one resource.
+        for marker in "${compose_markers[@]}"; do
+          [[ $marker == "${DOCKER_DOWN_KEEP:-}" ]] || "$REAL_RM" -f -- "$MOCK/$marker"
+        done ;;
       port) printf '%s\n' "127.0.0.1:$VERIFY_PORT" ;;
       ps) printf '%s\n' "selftest-$3" ;;
       *) unexpected "$@" ;;
@@ -106,16 +114,32 @@ case "$1:$2" in
     esac ;;
   ps:--format) ;;
   network:ls|volume:ls)
+    kind=$1
     case "$3" in
       --filter)
+        [[ $# -eq 6 && $4 == "name=^${PROJECT}_"*'$' && $5 == --format ]] || unexpected "$@"
         name=${4#name=^}
         name=${name%\$}
-        emit_if_present compose "$name $PROJECT" ;;
-      -q) emit_if_present compose "selftest-$1" ;;
+        marker=$kind-${name#"${PROJECT}_"}
+        [[ " ${compose_markers[*]} " == *" $marker "* ]] || unexpected "$@"
+        emit_if_present "$marker" "$name $PROJECT" ;;
+      -q)
+        [[ $# -eq 5 && $4 == --filter && $5 == "label=com.docker.compose.project=$PROJECT" ]] ||
+          unexpected "$@"
+        for marker in "${compose_markers[@]}"; do
+          [[ $marker == "$kind"-* ]] || continue
+          emit_if_present "$marker" "${PROJECT}_${marker#"$kind"-}"
+        done ;;
       *) unexpected "$@" ;;
     esac ;;
   network:inspect|volume:inspect)
-    present compose || exit 1
+    # Used by older verify.sh revisions passed as VERIFY_SH for comparison.
+    kind=$1
+    name=${*: -1}
+    marker=$kind-${name#"${PROJECT}_"}
+    [[ $# -eq 5 && $3 == --format && $name == "${PROJECT}_"* && " ${compose_markers[*]} " == *" $marker "* ]] ||
+      unexpected "$@"
+    present "$marker" || exit 1
     printf '%s\n' "$PROJECT" ;;
   image:ls)
     shift 2
@@ -132,18 +156,27 @@ case "$1:$2" in
     done
     [[ ${#references[@]} -gt 0 ]] || references=('*')
     for service in server web scanner; do
-      tag="skillhub-verify-$service:$PROJECT"
-      for reference in "${references[@]}"; do
-        if [[ $tag == $reference ]]; then
-          emit_if_present "image-$service" "$tag"
-          break
-        fi
+      for owner in "$PROJECT:image" "$other_project:other-image"; do
+        tag="skillhub-verify-$service:${owner%%:*}"
+        for reference in "${references[@]}"; do
+          # shellcheck disable=SC2053 # Docker reference filters are glob patterns.
+          if [[ $tag == $reference ]]; then
+            emit_if_present "${owner#*:}-$service" "$tag"
+            break
+          fi
+        done
       done
     done ;;
   image:inspect|image:rm)
     tag=${*: -1}
     service=${tag%%:*}
     service=${service#skillhub-verify-}
+    if [[ $2 == rm && $tag == "skillhub-verify-$service:$other_project" && $service =~ ^(server|web|scanner)$ ]]; then
+      # Docker would untag another run's image too; assert_clean reports it.
+      present "other-image-$service" || exit 1
+      "$REAL_RM" -- "$MOCK/other-image-$service"
+      exit 0
+    fi
     [[ $tag == "skillhub-verify-$service:$PROJECT" && $service =~ ^(server|web|scanner)$ ]] || unexpected "$@"
     present "image-$service" || exit 1
     if [[ $2 == inspect ]]; then
@@ -223,6 +256,8 @@ setup() {
   receipt="$checkout/.dev/verification-runs/$project/owner"
   if [[ ! -s $receipt ]]; then receipt="$scratch/owner"; fi
   test -s "$receipt" || exit 1
+  # Another worktree starts its own run after this launch; cleanup must keep it.
+  for service in server web scanner; do : > "$mock/other-image-$service"; done
   printf '%s\n' fixture > "$scratch/raw.first"
   printf '%s\n' fixture > "$scratch/raw.second"
 }
@@ -231,10 +266,14 @@ assert_clean() {
   assert "Cleanup 預期退出 0，實際為 $status" test "$status" -eq 0
   assert '暫存私有目錄仍在' test ! -e "$scratch"
   assert 'Docker 保留容器仍在' test ! -e "$mock/lock"
-  assert 'Compose 資源仍在' test ! -e "$mock/compose"
+  assert 'Compose 容器仍在' test ! -e "$mock/compose"
+  assert 'Compose 網路 default 仍在' test ! -e "$mock/network-default"
+  assert 'Compose 資料卷 postgres_data 仍在' test ! -e "$mock/volume-postgres_data"
+  assert 'Compose 資料卷 minio_data 仍在' test ! -e "$mock/volume-minio_data"
   for service in server web scanner; do
     assert "image $service 標籤仍在" test ! -e "$mock/image-$service"
     assert "image $service 缺少 untag 紀錄" test -s "$mock/untagged-$service"
+    assert "其他 run 的 image $service 標籤被移除" test -e "$mock/other-image-$service"
   done
   if [[ $receipt == "$scratch/owner" ]]; then
     assert '與暫存同目錄的舊版收據仍在' test ! -e "$receipt"
@@ -288,6 +327,20 @@ case_untag() {
   assert_clean
 }
 
+case_leak() {
+  local marker=$1
+  cleanup_failure DOCKER_DOWN_KEEP="$marker"
+  assert '殘留資源未被 Cleanup 盤點攔下' grep -Fq '尚有殘留資源' "$log"
+  assert "沒有到達模擬的殘留點 $marker" test -e "$mock/$marker"
+  controls
+  invoke "$checkout" cleanup
+  assert_clean
+}
+
+case_volume() { case_leak volume-postgres_data; }
+
+case_network() { case_leak network-default; }
+
 case_foreign() {
   local foreign="${checkout%/*}/foreign"
   local foreign_receipt="$foreign${receipt#"$checkout"}"
@@ -321,7 +374,7 @@ case_doctor() {
 
 passed=0
 failed=0
-for name in ps scratch down untag foreign normal doctor; do
+for name in ps scratch down untag volume network foreign normal doctor; do
   if (
     failures=0
     setup "$name"
