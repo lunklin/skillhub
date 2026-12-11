@@ -98,6 +98,7 @@ Cleanup 核對 Docker daemon、run ID 保留容器與工作樹，再以同一組
 ## Helpers
 
 - [verify.sh](./verify.sh) 提供 `launch`、`doctor`、`drive`、`negative`、`cleanup`。以上各節列出實際用法。
+- 修改 `verify.sh` 後必須從倉庫根目錄執行 `bash .claude/skills/verify-skillhub/selftest.sh`。[離線自測](./selftest.sh) 使用暫存副本及 Docker 替身，無需啟動 Docker。可以加上一個 `verify.sh` 的檔案路徑，對照舊版的行為。
 - 既有 [session helper](../../../web/e2e/helpers/session.ts) 建立 E2E worker 會話，[test-data-builder](../../../web/e2e/helpers/test-data-builder.ts) 負責發布測試的資料準備。`login` 選中的 spec 本身透過頁面註冊與登入。
 - [Smoke 設定](../../../web/playwright.smoke.config.ts) 對應 `make test-e2e-smoke-frontend`。完整 E2E 與 Smoke 依[測試規範](../../../.trellis/spec/testing/e2e.md)選用。兩者含其他可寫或歷史 UI 夾具，執行前須核對適用環境。
 
