@@ -31,12 +31,27 @@ present() { [[ -f $MOCK/$1 ]]; }
 emit_if_present() {
   if present "$1"; then printf '%s\n' "$2"; fi
 }
+# Go templates ignore whitespace just inside {{ and }}, so equivalent rewrites
+# of verify.sh must still match. Trim markers ({{- -}}) and spacing elsewhere
+# are kept, because they can change the output.
+normalize_template() {
+  local template=$1 previous= tab=$'\t' open='{{' close='}}'
+  while [[ $template != "$previous" ]]; do
+    previous=$template
+    template=${template//"$open "/$open}
+    template=${template//"$open$tab"/$open}
+    template=${template//" $close"/$close}
+    template=${template//"$tab$close"/$close}
+  done
+  printf '%s' "$template"
+}
 
 lock_id=1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
 # Each Compose-owned resource has its own presence marker, so a cleanup that
 # leaves only one network or volume behind stays observable.
 compose_markers=(compose network-default volume-postgres_data volume-minio_data)
 other_project=skillhub-verify-other-run
+# Canonical forms; received templates are compared after normalize_template.
 owner_format='{{.Name}} {{.Label "com.docker.compose.project"}}'
 legacy_owner_format='{{index .Labels "com.docker.compose.project"}}'
 case "$tool" in
@@ -119,7 +134,8 @@ case "$1:$2" in
     kind=$1
     case "$3" in
       --filter)
-        [[ $# -eq 6 && $4 == "name=^${PROJECT}_"*'$' && $5 == --format && $6 == "$owner_format" ]] ||
+        [[ $# -eq 6 && $4 == "name=^${PROJECT}_"*'$' && $5 == --format &&
+          $(normalize_template "$6") == "$owner_format" ]] ||
           unexpected "$@"
         name=${4#name=^}
         name=${name%\$}
@@ -142,7 +158,8 @@ case "$1:$2" in
     kind=$1
     name=${*: -1}
     marker=$kind-${name#"${PROJECT}_"}
-    [[ $# -eq 5 && $3 == --format && $4 == "$legacy_owner_format" && $name == "${PROJECT}_"* &&
+    [[ $# -eq 5 && $3 == --format &&
+      $(normalize_template "$4") == "$legacy_owner_format" && $name == "${PROJECT}_"* &&
       " ${compose_markers[*]} " == *" $marker "* ]] || unexpected "$@"
     present "$marker" || exit 1
     printf '%s\n' "$PROJECT" ;;
@@ -350,6 +367,8 @@ case_leak() {
 
 case_volume() { case_leak volume-postgres_data; }
 
+case_minio() { case_leak volume-minio_data; }
+
 case_network() { case_leak network-default; }
 
 case_foreign() {
@@ -385,7 +404,7 @@ case_doctor() {
 
 passed=0
 failed=0
-for name in ps scratch down untag volume network foreign normal doctor; do
+for name in ps scratch down untag volume minio network foreign normal doctor; do
   if (
     failures=0
     setup "$name"
