@@ -22,6 +22,7 @@ project=skillhub-verify-$run_id
 reservation="$project-run-lock"
 checkout_id=$(printf '%s' "$root" | git hash-object --stdin)
 scratch="$root/.dev/verification-state/$project"
+state="$root/.dev/verification-runs/$project"
 evidence="$root/.dev/verification/$run_id"
 report="$evidence/report.md"
 overlay="$skill_dir/compose.verify.yml"
@@ -42,9 +43,16 @@ image_tag() { printf 'skillhub-verify-%s:%s\n' "$1" "$project"; }
 
 project_resources() {
   local filter="label=com.docker.compose.project=$project"
-  docker_local ps -aq --filter "$filter"
-  docker_local network ls -q --filter "$filter"
-  docker_local volume ls -q --filter "$filter"
+  docker_local ps -aq --filter "$filter" || fail '無法盤點本次容器。'
+  docker_local network ls -q --filter "$filter" || fail '無法盤點本次網路。'
+  docker_local volume ls -q --filter "$filter" || fail '無法盤點本次資料卷。'
+}
+
+project_images() {
+  docker_local image ls --format '{{.Repository}}:{{.Tag}}' \
+    --filter "reference=$(image_tag server)" \
+    --filter "reference=$(image_tag web)" \
+    --filter "reference=$(image_tag scanner)"
 }
 
 check_named_resources() {
@@ -52,8 +60,11 @@ check_named_resources() {
   for resource in "network:${project}_default" "volume:${project}_postgres_data" "volume:${project}_minio_data"; do
     kind=${resource%%:*}
     name=${resource#*:}
-    if owner=$(docker_local "$kind" inspect --format '{{index .Labels "com.docker.compose.project"}}' "$name" 2>/dev/null); then
-      [[ $mode == cleanup && $owner == "$project" ]] ||
+    owner=$(docker_local "$kind" ls --filter "name=^$name$" \
+      --format '{{.Name}} {{.Label "com.docker.compose.project"}}') ||
+      fail "無法盤點 Docker 資源 ${name}。"
+    if [[ -n $owner ]]; then
+      [[ $mode == cleanup && $owner == "$name $project" ]] ||
         fail "Docker 資源 $name 已存在，且無法確認本次執行可使用或清理。"
     fi
   done
@@ -65,8 +76,10 @@ neighbor_services() {
 }
 
 verify_local_context() {
-  [[ $(docker_local context inspect "$context" --format '{{.Endpoints.docker.Host}}') == unix://* ]] ||
-    fail '需要透過 Unix socket 連線的本機 Docker。'
+  local endpoint
+  endpoint=$(docker_local context inspect "$context" --format '{{.Endpoints.docker.Host}}') ||
+    fail '無法讀取 Docker context。'
+  [[ $endpoint == unix://* ]] || fail '需要透過 Unix socket 連線的本機 Docker。'
 }
 
 check_web_env() {
@@ -82,11 +95,15 @@ check_web_env() {
 
 release_provisional_reservation() {
   if [[ -n ${lock_id:-} ]]; then docker_local container rm "$lock_id" >/dev/null; fi
-  rm -r -- "$scratch"
+  rm -rf -- "$scratch" "$state"
 }
 
-release_local_operation() {
-  if [[ -d $scratch/operation ]]; then rmdir -- "$scratch/operation"; fi
+lock_operation() {
+  [[ -d $state && ! -L $state ]] || fail '找不到本次執行的所有權目錄。'
+  exec 9>> "$state/operation.lock"
+  # The Bash process retains the open file description after Python exits.
+  python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null ||
+    fail '此 run ID 有啟動或清理正在執行，或無法取得本機操作鎖。'
 }
 
 begin() {
@@ -97,61 +114,64 @@ begin() {
   verify_local_context
   daemon=$(docker_local info --format '{{.ID}}')
   revision=$(git rev-parse HEAD)
-  [[ ! -e $evidence && ! -L $evidence && ! -e $scratch && ! -L $scratch ]] ||
+  [[ ! -e $evidence && ! -L $evidence && ! -e $scratch && ! -L $scratch && ! -e $state && ! -L $state ]] ||
     fail '此 run ID 已存在，請改用新 ID。'
   check_web_env
-  mkdir -p "$root/.dev/verification-state" "$root/.dev/verification"
-  mkdir "$scratch"
+  mkdir -p "$root/.dev/verification-state" "$root/.dev/verification-runs" "$root/.dev/verification"
+  mkdir "$state"
   trap release_provisional_reservation EXIT
-  mkdir "$scratch/operation"
+  lock_operation
   lock_id=$(docker_local container create --name "$reservation" \
     --label "skillhub.verify.checkout=$checkout_id" --network none --entrypoint /bin/true nginx:1.30.7-trixie) ||
     fail '無法保留此 Docker run ID。若另一工作樹已使用，請改用新 ID。'
 
-  local resources service
-  resources=$(project_resources)
+  local resources images
+  resources=$(project_resources) || fail '無法確認本次 Compose project 可用。'
   [[ -z $resources ]] || fail '此 Compose project 已存在，請改用新 ID。'
   check_named_resources launch
-  for service in server web scanner; do
-    if docker_local image inspect "$(image_tag "$service")" >/dev/null 2>&1; then
-      fail '此 run ID 的 image 標籤已存在，請改用新 ID。'
-    fi
-  done
+  images=$(project_images) || fail '無法盤點本次 image 標籤。'
+  [[ -z $images ]] || fail '此 run ID 的 image 標籤已存在，請改用新 ID。'
   local docker_ports
   docker_ports=$(docker_local ps --format '{{.Ports}}')
   if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null || [[ $docker_ports == *":$port->"* ]]; then
     fail "本機埠 $port 已使用，請另選一個。"
   fi
   compose config --quiet
-  mkdir "$evidence"
+  mkdir "$evidence" "$scratch"
   printf '# SkillHub 驗證 %s\n\n' "$run_id" > "$report"
-  neighbor_services > "$scratch/neighbors"
+  neighbor_services > "$state/neighbors"
   report_line "- Git checkout ${revision}，Compose project ${project}，本機埠 $port"
   if [[ -n $(git status --porcelain) ]]; then
     report_line '- 建置時工作樹含未提交變更。'
   fi
-  printf '%s\n' "$context" "$daemon" "$port" "$revision" "$lock_id" > "$scratch/owner.new"
-  mv -- "$scratch/owner.new" "$scratch/owner"
-  trap release_local_operation EXIT
+  printf '%s\n' "$context" "$daemon" "$port" "$revision" "$lock_id" "$checkout_id" > "$state/owner.new"
+  mv -- "$state/owner.new" "$state/owner"
+  trap - EXIT
 }
 
 read_owner() {
-  [[ -f $scratch/owner && ! -L $scratch && -f $report ]] || fail '找不到本次執行的資源記錄。'
+  local owner_checkout current_daemon
+  [[ -f $state/owner && ! -L $state && -s $report ]] || fail '找不到本次執行的資源記錄或報告。'
   {
-    read -r context
-    read -r daemon
-    read -r port
-    read -r revision
-    read -r lock_id
-  } < "$scratch/owner"
-  [[ $port =~ ^[1-9][0-9]{3,4}$ ]] || fail '本次執行的埠記錄無效。'
+    read -r context && read -r daemon && read -r port && read -r revision &&
+      read -r lock_id && read -r owner_checkout
+  } < "$state/owner" || fail '本次執行的所有權記錄不完整。'
+  [[ $port =~ ^[1-9][0-9]{3,4}$ && $lock_id =~ ^[0-9a-f]{64}$ && $owner_checkout == "$checkout_id" ]] ||
+    fail '本次執行的所有權記錄與工作樹不符。'
   verify_local_context
-  [[ $(docker_local info --format '{{.ID}}') == "$daemon" ]] || fail 'Docker daemon 已變更，請使用啟動時的本機 Docker。'
-  [[ $(docker_local container inspect --format '{{.Id}} {{index .Config.Labels "skillhub.verify.checkout"}}' "$reservation") \
-    == "$lock_id $checkout_id" ]] || fail 'Docker run ID 的保留記錄與本次工作樹不符。'
+  current_daemon=$(docker_local info --format '{{.ID}}') || fail '無法確認本機 Docker daemon。'
+  [[ $current_daemon == "$daemon" ]] || fail 'Docker daemon 已變更，請使用啟動時的本機 Docker。'
+}
+
+verify_reservation() {
+  local identity
+  identity=$(docker_local container inspect --format '{{.Id}} {{index .Config.Labels "skillhub.verify.checkout"}}' "$reservation") ||
+    fail '無法讀取本次 Docker run ID 的保留記錄。'
+  [[ $identity == "$lock_id $checkout_id" ]] || fail 'Docker run ID 的保留記錄與本次工作樹不符。'
 }
 
 doctor() {
+  verify_reservation
   [[ $(git rev-parse HEAD) == "$revision" ]] || fail '目前 checkout 與啟動時的 Git SHA 不同。'
   [[ $(compose port web 80) == "127.0.0.1:$port" ]] || fail '前端埠與本次執行記錄不符。'
   local service container actual built health
@@ -291,38 +311,52 @@ SCRIPT
   exit "$result"
 }
 
-cleanup() {
-  mkdir "$scratch/operation" || fail '此 run ID 有啟動或清理正在執行，或缺少本次暫存記錄。'
-  trap release_local_operation EXIT
-  read_owner
+remove_run_resources() {
+  verify_reservation
   check_named_resources cleanup
-  compose down --volumes
-  local service tag
-  for service in server web scanner; do
-    tag=$(image_tag "$service")
-    if docker_local image inspect "$tag" >/dev/null 2>&1; then docker_local image rm "$tag"; fi
-    if docker_local image inspect "$tag" >/dev/null 2>&1; then fail '本次專用 image 標籤尚存在。'; fi
-  done
-  local remaining before after comparison_error=0
-  remaining=$(project_resources)
+  compose down --volumes || fail '無法移除本次 Compose 資源，可從原工作樹重試。'
+  local images tag remaining after
+  images=$(project_images) || fail '無法盤點本次 image 標籤。'
+  while IFS= read -r tag; do
+    [[ -n $tag ]] || continue
+    docker_local image rm "$tag" || fail "無法移除 image 標籤 ${tag}。"
+  done <<< "$images"
+  images=$(project_images) || fail '無法確認本次 image 標籤已移除。'
+  [[ -z $images ]] || fail '本次專用 image 標籤尚存在。'
+  remaining=$(project_resources) || fail '無法確認本次 Compose project 資源已清完。'
   [[ -z $remaining ]] || fail '本次 Compose project 尚有殘留資源。'
-  before=$(cat "$scratch/neighbors") || comparison_error=1
-  after=$(neighbor_services) || comparison_error=1
-  docker_local container rm "$lock_id" >/dev/null
-  rm -r -- "$scratch"
-  trap - EXIT
-  test -s "$report"
-  printf '證據仍可讀取 %s\n' "$report"
-  if [[ $comparison_error != 0 ]]; then
-    report_line '- Cleanup 已移除本次資源與暫存。無法完整盤點其他服務。'
-    return 2
-  elif [[ $before == "$after" ]]; then
-    report_line '- Cleanup 完成。已移除專案容器、網路、資料卷、專用 image 標籤、run ID 保留容器與暫存。其他使用 3000、8080、18080 的容器在清理前後相同。'
-  else
+  after=$(neighbor_services) || fail '無法盤點鄰近服務，可從原工作樹重試。'
+  rm -rf -- "$scratch" || fail '無法移除本次暫存，可從原工作樹重試。'
+  [[ ! -e $scratch && ! -L $scratch ]] || fail '本次暫存尚未移除。'
+  printf '%s\n' "$after" > "$state/neighbors-after.new"
+  mv -- "$state/neighbors-after.new" "$state/neighbors-after"
+}
+
+cleanup() {
+  lock_operation
+  read_owner
+  local before after reservation_present
+  before=$(cat "$state/neighbors") || fail '無法讀取啟動前的鄰近服務盤點。'
+  if [[ ! -f $state/neighbors-after ]]; then
+    remove_run_resources
+  fi
+  after=$(cat "$state/neighbors-after") || fail '無法讀取清理後的鄰近服務盤點。'
+  reservation_present=$(docker_local ps -aq --no-trunc --filter "id=$lock_id") || fail '無法確認本次保留容器。'
+  if [[ -n $reservation_present ]]; then
+    [[ $reservation_present == "$lock_id" ]] || fail 'Docker 回傳了不同的保留容器。'
+    verify_reservation
+    docker_local container rm "$lock_id" >/dev/null || fail '無法釋放本次保留容器，可從原工作樹重試。'
+    reservation_present=$(docker_local ps -aq --no-trunc --filter "id=$lock_id") ||
+      fail '無法確認本次保留容器已移除。'
+    [[ -z $reservation_present ]] || fail '本次保留容器尚未移除。'
+  fi
+  if [[ $before != "$after" ]]; then
     report_line '- Cleanup 已移除本次資源與暫存。其他容器在驗證期間有變化。'
     diff -u <(printf '%s\n' "$before") <(printf '%s\n' "$after") || true
     return 2
   fi
+  report_line '- Cleanup 完成。已移除專案容器、網路、資料卷、專用 image 標籤、run ID 保留容器與暫存。其他使用 3000、8080、18080 的容器在清理前後相同。'
+  printf '證據仍可讀取 %s\n' "$report"
 }
 
 case "$action" in

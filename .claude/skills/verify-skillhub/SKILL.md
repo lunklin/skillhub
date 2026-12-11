@@ -9,7 +9,7 @@ description: 驗證 SkillHub Web 的登入與權限、Skill 發布或版本更�
 
 ## Launch
 
-使用本機 Unix socket Docker、支援 `!reset` 和 `!override` 的 Compose 2.24.4 以上、Git、Bash、curl 和 lsof。瀏覽器端使用倉庫支援的 Node 22.13+ 或 Node 24，以及 [web/package.json](../../../web/package.json) 指定的 pnpm。使用既有版本管理器切換目前 shell，或以一次性 npm 子程序使用指定版本。應用的 Java 與 Node 建置在倉庫的 Dockerfile 中完成。
+使用本機 Unix socket Docker、支援 `!reset` 和 `!override` 的 Compose 2.24.4 以上、Git、Bash、Python 3、curl 和 lsof。Python 使用標準函式庫取得本機操作鎖，讓退出後可重試。瀏覽器端使用倉庫支援的 Node 22.13+ 或 Node 24，以及 [web/package.json](../../../web/package.json) 指定的 pnpm。使用既有版本管理器切換目前 shell，或以一次性 npm 子程序使用指定版本。應用的 Java 與 Node 建置在倉庫的 Dockerfile 中完成。
 
 ```sh
 run_id=$(date -u +%Y%m%d%H%M%S)-$$
@@ -75,7 +75,7 @@ test "$negative_status" -eq 1 &&
 
 證據在 `.dev/verification/<run-id>/report.md`。補記實際使用的 Node、pnpm 取得方式與版本，以及功能地圖中的哪些使用者結果已由本次執行驗到。報告保留 Git SHA、匿名狀態碼、Playwright 案例、計數、退出碼和清理讀回。只記錄選定欄位與已知路徑，避免把原始 Playwright JSON、HTTP 標頭、瀏覽器狀態、trace 或含敏感輸入的截圖放進報告。
 
-Playwright 的臨時設定、失敗時供本次診斷的原始輸出，以及負例 `negative.mjs` 都在 `.dev/verification-state/skillhub-verify-<run-id>/`。負例結束即移除腳本，Cleanup 移除整個本次暫存目錄。兩個目錄都位於 Git 忽略的 `.dev/`，且在應用的 Docker 建置目錄外。
+Playwright 的臨時設定、失敗時供本次診斷的原始輸出，以及負例 `negative.mjs` 都在 `.dev/verification-state/skillhub-verify-<run-id>/`。負例結束即移除腳本，Cleanup 移除整個本次暫存目錄。工作樹所有權和清理讀回另存於 `.dev/verification-runs/skillhub-verify-<run-id>/`，供失敗後續跑。這些路徑都位於 Git 忽略的 `.dev/`，且在應用的 Docker 建置目錄外。
 
 交付前搜尋報告中的敏感值格式，預期 grep 沒有符合項目且回傳 `1`。回傳 `0` 時先移除敏感輸出再分享。回傳大於 `1` 時先排除檢查錯誤。
 
@@ -91,7 +91,9 @@ grep -RniE '(^|[[:space:]])(set-cookie|cookie|authorization|x-csrf-token|x-xsrf-
 test -s ".dev/verification/$run_id/report.md"
 ```
 
-Cleanup 核對記錄的 Docker context、daemon、run ID 保留容器與工作樹，再以同一組 Compose 檔案執行 `down --volumes`。移除本次專屬的三個 image 標籤、保留容器和暫存。保留 Docker build cache 及共用基礎 image。完成後回報使用 3000、8080、18080 的其他容器在驗證前後是否相同。若有差異，Cleanup 回傳非零，本次資源和暫存仍已清理。確認證據仍可讀。
+Cleanup 核對 Docker daemon、run ID 保留容器與工作樹，再以同一組 Compose 檔案執行 `down --volumes`。確認容器、網路、資料卷、專用 image 標籤和暫存都已移除後，才釋放保留容器。保留 Docker build cache 及共用基礎 image。
+
+任何資源盤點或移除失敗，Cleanup 都會回傳非零。排除故障後，從原工作樹以相同 run ID 重跑 Cleanup。所有權和已完成的清理讀回會保留，其他工作樹無法接手。最後比對使用 3000、8080、18080 的其他容器。若有差異，Cleanup 回傳非零，本次資源和暫存仍已清理。確認報告仍可讀。
 
 ## Helpers
 
