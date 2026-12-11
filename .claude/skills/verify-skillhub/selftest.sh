@@ -118,8 +118,27 @@ case "$1:$2" in
     present compose || exit 1
     printf '%s\n' "$PROJECT" ;;
   image:ls)
+    shift 2
+    references=()
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --format) shift 2 ;;
+        --filter)
+          [[ ${2:-} == reference=* ]] || unexpected "$@"
+          references+=("${2#reference=}")
+          shift 2 ;;
+        *) unexpected "$@" ;;
+      esac
+    done
+    [[ ${#references[@]} -gt 0 ]] || references=('*')
     for service in server web scanner; do
-      emit_if_present "image-$service" "skillhub-verify-$service:$PROJECT"
+      tag="skillhub-verify-$service:$PROJECT"
+      for reference in "${references[@]}"; do
+        if [[ $tag == $reference ]]; then
+          emit_if_present "image-$service" "$tag"
+          break
+        fi
+      done
     done ;;
   image:inspect|image:rm)
     tag=${*: -1}
@@ -135,6 +154,7 @@ case "$1:$2" in
         exit "$DOCKER_UNTAG_STATUS"
       fi
       "$REAL_RM" -- "$MOCK/image-$service"
+      printf '%s\n' "$tag" > "$MOCK/untagged-$service"
     fi ;;
   inspect:--format)
     case "$3" in
@@ -214,6 +234,7 @@ assert_clean() {
   assert 'Compose 資源仍在' test ! -e "$mock/compose"
   for service in server web scanner; do
     assert "image $service 標籤仍在" test ! -e "$mock/image-$service"
+    assert "image $service 缺少 untag 紀錄" test -s "$mock/untagged-$service"
   done
   if [[ $receipt == "$scratch/owner" ]]; then
     assert '與暫存同目錄的舊版收據仍在' test ! -e "$receipt"
