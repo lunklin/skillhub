@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.StaticMessageSource;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
@@ -45,6 +46,7 @@ class CatalogControllerTest {
     private MockMvc catalogMvc(CatalogService service) {
         return MockMvcBuilders.standaloneSetup(new CatalogController(service,
                         new ApiResponseFactory(new StaticMessageSource(), Clock.systemUTC(), requestId)))
+                .setMessageConverters(new MappingJackson2HttpMessageConverter())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver()).build();
     }
 
