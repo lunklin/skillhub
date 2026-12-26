@@ -18,6 +18,9 @@ import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.storage.ObjectStorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -86,8 +89,10 @@ class SkillQueryServiceTest {
         );
     }
 
-    @Test
-    void pinnedBrowsingReadsTheExactVersionAndReauthorizesEachRequest() throws Exception {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = 25L)
+    void pinnedBrowsingReadsTheExactVersionAndReauthorizesEachRequest(Long skillId) throws Exception {
         Namespace namespace = new Namespace("team", "Team", "namespace-owner");
         setId(namespace, 1L);
         Skill skill = new Skill(1L, "shared", "member-owner", SkillVisibility.NAMESPACE_ONLY);
@@ -108,17 +113,23 @@ class SkillQueryServiceTest {
         when(objectStorageService.getObject("exact-key")).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3}));
 
         Map<Long, NamespaceRole> memberRoles = Map.of(1L, NamespaceRole.MEMBER);
-        assertEquals(42L, service.getPinnedVersionDetail("team", "shared", "1.0.0", 42L, "viewer", memberRoles, Set.of()).id());
-        assertEquals(List.of(file), service.listPinnedFiles("team", "shared", "1.0.0", 42L, "viewer", memberRoles, Set.of()));
-        try (InputStream stream = service.getPinnedFileContent("team", "shared", "1.0.0", 42L, "SKILL.md", "viewer", memberRoles, Set.of())) {
+        assertEquals(42L, service.getPinnedVersionDetail("team", "shared", "1.0.0", 42L, skillId, "viewer", memberRoles, Set.of()).id());
+        assertEquals(List.of(file), service.listPinnedFiles("team", "shared", "1.0.0", 42L, skillId, "viewer", memberRoles, Set.of()));
+        try (InputStream stream = service.getPinnedFileContent("team", "shared", "1.0.0", 42L, skillId, "SKILL.md", "viewer", memberRoles, Set.of())) {
             assertArrayEquals(new byte[]{1, 2, 3}, stream.readAllBytes());
         }
         assertThrows(DomainNotFoundException.class, () ->
-                service.getPinnedVersionDetail("team", "shared", "2.0.0", 42L, "viewer", memberRoles, Set.of()));
+                service.getPinnedVersionDetail("team", "shared", "2.0.0", 42L, skillId, "viewer", memberRoles, Set.of()));
         assertThrows(DomainNotFoundException.class, () ->
-                service.listPinnedFiles("team", "shared", "1.0.0", 42L, "viewer", Map.of(), Set.of()));
+                service.listPinnedFiles("team", "shared", "1.0.0", 42L, skillId, "viewer", Map.of(), Set.of()));
         assertThrows(DomainNotFoundException.class, () ->
-                service.getPinnedFileContent("team", "shared", "1.0.0", 42L, "SKILL.md", "viewer", Map.of(), Set.of()));
+                service.getPinnedFileContent("team", "shared", "1.0.0", 42L, skillId, "SKILL.md", "viewer", Map.of(), Set.of()));
+        assertThrows(DomainNotFoundException.class, () ->
+                service.getPinnedVersionDetail("team", "shared", "1.0.0", 42L, 26L, "viewer", memberRoles, Set.of()));
+        assertThrows(DomainNotFoundException.class, () ->
+                service.listPinnedFiles("team", "shared", "1.0.0", 42L, 26L, "viewer", memberRoles, Set.of()));
+        assertThrows(DomainNotFoundException.class, () ->
+                service.getPinnedFileContent("team", "shared", "1.0.0", 42L, 26L, "SKILL.md", "viewer", memberRoles, Set.of()));
         verify(skillRepository, never()).findByNamespaceIdAndSlug(anyLong(), anyString());
         verify(objectStorageService).getObject("exact-key");
     }

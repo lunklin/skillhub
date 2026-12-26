@@ -253,10 +253,10 @@ public class SkillController extends BaseApiController {
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
         Map<Long, NamespaceRole> roles = userNsRoles != null ? userNsRoles : Map.of();
-        // skillVersionId pins an install-plan version (CHEERY); skillId selects an exact record (upstream).
+        // A pinned version must also belong to the selected Skill when both IDs are supplied.
         SkillQueryService.SkillVersionDetailDTO detail = skillVersionId == null
                 ? skillQueryService.getVersionDetail(namespace, slug, version, skillId, userId, roles)
-                : skillQueryService.getPinnedVersionDetail(namespace, slug, version, skillVersionId, userId, roles,
+                : skillQueryService.getPinnedVersionDetail(namespace, slug, version, skillVersionId, skillId, userId, roles,
                         principal != null ? principal.platformRoles() : Set.of());
 
         SkillVersionDetailResponse response = new SkillVersionDetailResponse(
@@ -317,7 +317,7 @@ public class SkillController extends BaseApiController {
         Map<Long, NamespaceRole> roles = userNsRoles != null ? userNsRoles : Map.of();
         List<SkillFile> files = skillVersionId == null
                 ? skillQueryService.listFiles(namespace, slug, version, skillId, userId, roles)
-                : skillQueryService.listPinnedFiles(namespace, slug, version, skillVersionId, userId, roles,
+                : skillQueryService.listPinnedFiles(namespace, slug, version, skillVersionId, skillId, userId, roles,
                         principal != null ? principal.platformRoles() : Set.of());
 
         List<SkillFileResponse> response = files.stream()
@@ -387,7 +387,7 @@ public class SkillController extends BaseApiController {
         Map<Long, NamespaceRole> roles = userNsRoles != null ? userNsRoles : Map.of();
         InputStream content = skillVersionId == null
                 ? skillQueryService.getFileContent(namespace, slug, version, path, skillId, userId, roles)
-                : skillQueryService.getPinnedFileContent(namespace, slug, version, skillVersionId, path, userId, roles,
+                : skillQueryService.getPinnedFileContent(namespace, slug, version, skillVersionId, skillId, path, userId, roles,
                         principal != null ? principal.platformRoles() : Set.of());
 
         return ResponseEntity.ok()
@@ -504,7 +504,7 @@ public class SkillController extends BaseApiController {
         SkillDownloadService.DownloadResult result = skillVersionId == null
                 ? skillDownloadService.downloadVersion(namespace, slug, version, skillId, userId, roles,
                         platformRoles != null ? platformRoles : Set.of())
-                : skillDownloadService.downloadPinnedVersion(namespace, slug, version, skillVersionId, userId, roles,
+                : skillDownloadService.downloadPinnedVersion(namespace, slug, version, skillVersionId, skillId, userId, roles,
                         principal != null ? principal.platformRoles() : Set.of());
 
         return buildDownloadResponse(request, result);

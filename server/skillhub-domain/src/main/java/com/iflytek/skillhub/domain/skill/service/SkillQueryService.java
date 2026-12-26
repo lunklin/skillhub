@@ -427,9 +427,9 @@ public class SkillQueryService {
     }
 
     public SkillVersionDetailDTO getPinnedVersionDetail(
-            String namespaceSlug, String skillSlug, String version, Long skillVersionId,
+            String namespaceSlug, String skillSlug, String version, Long skillVersionId, Long skillId,
             String currentUserId, Map<Long, NamespaceRole> userNsRoles, Set<String> platformRoles) {
-        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId,
+        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId, skillId,
                 currentUserId, userNsRoles, platformRoles);
         return toVersionDetail(target.version());
     }
@@ -577,9 +577,9 @@ public class SkillQueryService {
     }
 
     public List<SkillFile> listPinnedFiles(
-            String namespaceSlug, String skillSlug, String version, Long skillVersionId,
+            String namespaceSlug, String skillSlug, String version, Long skillVersionId, Long skillId,
             String currentUserId, Map<Long, NamespaceRole> userNsRoles, Set<String> platformRoles) {
-        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId,
+        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId, skillId,
                 currentUserId, userNsRoles, platformRoles);
         return availableFiles(target.version().getId());
     }
@@ -642,9 +642,9 @@ public class SkillQueryService {
     }
 
     public InputStream getPinnedFileContent(
-            String namespaceSlug, String skillSlug, String version, Long skillVersionId, String filePath,
+            String namespaceSlug, String skillSlug, String version, Long skillVersionId, Long skillId, String filePath,
             String currentUserId, Map<Long, NamespaceRole> userNsRoles, Set<String> platformRoles) {
-        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId,
+        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, version, skillVersionId, skillId,
                 currentUserId, userNsRoles, platformRoles);
         return readFileContent(findFile(target.version(), filePath));
     }

@@ -178,10 +178,11 @@ public class SkillDownloadService {
             String skillSlug,
             String versionStr,
             Long skillVersionId,
+            Long skillId,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
-        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, versionStr, skillVersionId,
+        var target = pinnedVersions.resolve(namespaceSlug, skillSlug, versionStr, skillVersionId, skillId,
                 currentUserId, userNsRoles, platformRoles);
         return downloadVersion(target.skill(), target.version(), currentUserId, userNsRoles);
     }

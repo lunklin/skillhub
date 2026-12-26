@@ -31,6 +31,7 @@ record PinnedSkillVersionResolver(
             String skillSlug,
             String versionStr,
             Long skillVersionId,
+            Long skillId,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
@@ -38,6 +39,7 @@ record PinnedSkillVersionResolver(
                 .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", namespaceSlug));
         SkillVersion version = skillVersionRepository.findById(skillVersionId)
                 .filter(candidate -> versionStr.equals(candidate.getVersion()))
+                .filter(candidate -> skillId == null || skillId.equals(candidate.getSkillId()))
                 .orElseThrow(() -> new DomainNotFoundException("error.skill.version.notFound", versionStr));
         Skill skill = skillRepository.findById(version.getSkillId())
                 .filter(candidate -> namespace.getId().equals(candidate.getNamespaceId()))

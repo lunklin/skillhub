@@ -15,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -77,8 +79,10 @@ class SkillDownloadServiceTest {
         );
     }
 
-    @Test
-    void pinnedDownloadKeepsVersionIdentityAndRechecksVisibilityBeforeCounting() throws Exception {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = 25L)
+    void pinnedDownloadKeepsVersionIdentityAndRechecksVisibilityBeforeCounting(Long skillId) throws Exception {
         Namespace namespace = new Namespace("team", "Team", "namespace-owner");
         setId(namespace, 1L);
         Skill skill = new Skill(1L, "shared", "member-owner", SkillVisibility.PRIVATE);
@@ -99,14 +103,16 @@ class SkillDownloadServiceTest {
         when(objectStorageService.getMetadata(packageKey)).thenReturn(new ObjectMetadata(3L, "application/zip", Instant.now()));
         when(objectStorageService.getObject(packageKey)).thenReturn(new ByteArrayInputStream(new byte[]{1, 2, 3}));
 
-        var result = service.downloadPinnedVersion("team", "shared", "1.0.0", 42L, "viewer", roles, Set.of());
+        assertThrows(DomainNotFoundException.class, () ->
+                service.downloadPinnedVersion("team", "shared", "1.0.0", 42L, 26L, "viewer", roles, Set.of()));
+        var result = service.downloadPinnedVersion("team", "shared", "1.0.0", 42L, skillId, "viewer", roles, Set.of());
         try (InputStream stream = result.openContent()) {
             assertArrayEquals(new byte[]{1, 2, 3}, stream.readAllBytes());
         }
         assertThrows(DomainNotFoundException.class, () ->
-                service.downloadPinnedVersion("team", "shared", "1.0.0", 42L, "viewer", roles, Set.of()));
+                service.downloadPinnedVersion("team", "shared", "1.0.0", 42L, skillId, "viewer", roles, Set.of()));
         assertThrows(DomainNotFoundException.class, () ->
-                service.downloadPinnedVersion("team", "different", "1.0.0", 42L, "viewer", roles, Set.of()));
+                service.downloadPinnedVersion("team", "different", "1.0.0", 42L, skillId, "viewer", roles, Set.of()));
         verify(skillRepository, never()).findByNamespaceIdAndSlug(anyLong(), anyString());
         verify(skillVersionStatsRepository).incrementDownloadCount(42L, 25L);
         verify(eventPublisher).publishEvent(any(SkillDownloadedEvent.class));

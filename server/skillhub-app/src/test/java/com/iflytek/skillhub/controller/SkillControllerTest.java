@@ -4,6 +4,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.skill.SkillFile;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
 import com.iflytek.skillhub.domain.skill.service.SkillDownloadService;
@@ -164,6 +165,27 @@ class SkillControllerTest {
                 .andExpect(jsonPath("$.components.schemas.SkillVersionResponse.properties.changelog.nullable").value(true))
                 .andReturn().getResponse();
         Files.writeString(Path.of("target", "registry-openapi.json"), response.getContentAsString(StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void pinnedRequestsPassBothIdsAndPreserveVersionNotFound() throws Exception {
+        var missing = new DomainNotFoundException("error.skill.version.notFound", "1.0.0");
+        when(skillQueryService.getPinnedVersionDetail("team", "demo", "1.0.0", 42L, 26L, null, Map.of(), Set.of()))
+                .thenThrow(missing);
+        when(skillQueryService.listPinnedFiles("team", "demo", "1.0.0", 42L, 26L, null, Map.of(), Set.of()))
+                .thenThrow(missing);
+        when(skillQueryService.getPinnedFileContent("team", "demo", "1.0.0", 42L, 26L, "SKILL.md", null, Map.of(), Set.of()))
+                .thenThrow(missing);
+        when(skillDownloadService.downloadPinnedVersion("team", "demo", "1.0.0", 42L, 26L, null, Map.of(), Set.of()))
+                .thenThrow(missing);
+
+        for (String suffix : List.of("", "/files", "/file?path=SKILL.md", "/download")) {
+            mockMvc.perform(get("/api/web/skills/team/demo/versions/1.0.0" + suffix)
+                            .param("skillVersionId", "42").param("skillId", "26"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value(404));
+        }
+        verifyNoInteractions(githubSkillSourceQueryRepository);
     }
 
     @Test
