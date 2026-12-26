@@ -105,7 +105,7 @@ class SkillPublishServiceTest {
 
         assertThrows(com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException.class,
                 () -> service.publishGithubSyncFromEntries("release-team", List.of(),
-                        SkillVisibility.NAMESPACE_ONLY, UUID.randomUUID(), "a".repeat(64), null));
+                        SkillVisibility.NAMESPACE_ONLY, UUID.randomUUID(), "a".repeat(64), null, 1L));
         assertThrows(com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException.class,
                 () -> service.publishBundleMemberFromEntries("release-team", null, "fixture", "1.0.0",
                         List.of(), Map.of(), "reviewer", SkillVisibility.NAMESPACE_ONLY, Map.of(), Set.of(), false));
