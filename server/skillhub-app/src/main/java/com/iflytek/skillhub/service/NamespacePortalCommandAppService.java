@@ -7,6 +7,8 @@ import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberService;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceService;
+import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
+import com.iflytek.skillhub.domain.skill.conversion.SkillOwnershipConversionService;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.dto.BatchMemberRequest;
@@ -38,17 +40,20 @@ public class NamespacePortalCommandAppService {
     private final NamespaceGovernanceService namespaceGovernanceService;
     private final NamespaceMemberService namespaceMemberService;
     private final UserAccountRepository userAccountRepository;
+    private final SkillOwnershipConversionService conversionService;
 
     public NamespacePortalCommandAppService(NamespaceService namespaceService,
                                             NamespaceRepository namespaceRepository,
                                             NamespaceGovernanceService namespaceGovernanceService,
                                             NamespaceMemberService namespaceMemberService,
-                                            UserAccountRepository userAccountRepository) {
+                                            UserAccountRepository userAccountRepository,
+                                            SkillOwnershipConversionService conversionService) {
         this.namespaceService = namespaceService;
         this.namespaceRepository = namespaceRepository;
         this.namespaceGovernanceService = namespaceGovernanceService;
         this.namespaceMemberService = namespaceMemberService;
         this.userAccountRepository = userAccountRepository;
+        this.conversionService = conversionService;
     }
 
     @Transactional
@@ -210,6 +215,24 @@ public class NamespacePortalCommandAppService {
         return new MessageResponse("Member removed successfully");
     }
 
+    /**
+     * Explicitly converts one historical Skill whose owner already left the namespace
+     * (REQ-DEP-05). Nothing is converted on upgrade; this action is audited with the operator.
+     */
+    @Transactional
+    public MessageResponse remediateDepartedSkill(String slug,
+                                                  Long skillId,
+                                                  String reason,
+                                                  String operatorUserId) {
+        // Serialize with membership changes before checking either party's current role.
+        Namespace namespace = namespaceRepository.findLockedById(namespaceId(slug))
+                .filter(current -> slug.equals(current.getSlug()))
+                .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", slug));
+        namespaceService.assertAdminOrOwner(namespace.getId(), operatorUserId);
+        conversionService.remediateDepartedSkill(namespace, skillId, operatorUserId, reason);
+        return new MessageResponse("Skill ownership converted");
+    }
+
     @Transactional
     public MemberResponse updateMemberRole(String slug,
                                            String userId,
@@ -237,7 +260,6 @@ public class NamespacePortalCommandAppService {
 
     private Long namespaceId(String slug) {
         return namespaceRepository.findIdBySlug(slug)
-                .orElseThrow(() -> new com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException(
-                        "error.namespace.slug.notFound", slug));
+                .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", slug));
     }
 }

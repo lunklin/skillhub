@@ -3,19 +3,26 @@ package com.iflytek.skillhub.domain.skill;
 import com.iflytek.skillhub.domain.namespace.Namespace;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.namespace.NamespaceStatus;
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 
 import java.util.Map;
 import java.util.Set;
 
 /**
  * Evaluates whether a caller may read a skill based on publication state, visibility, ownership,
- * and namespace roles.
+ * and namespace roles. Ownership counts only while {@link SkillOwnerAccess} allows it.
  */
 public class VisibilityChecker {
 
     public static boolean canReadNamespace(Namespace namespace, String currentUserId, Map<Long, NamespaceRole> roles) {
         return namespace.getStatus() != NamespaceStatus.ARCHIVED
                 || (currentUserId != null && roles != null && roles.containsKey(namespace.getId()));
+    }
+
+    private final SkillOwnerAccess ownerAccess;
+
+    public VisibilityChecker(SkillOwnerAccess ownerAccess) {
+        this.ownerAccess = ownerAccess;
     }
 
     public boolean canAccess(Skill skill, String currentUserId, Map<Long, NamespaceRole> userNamespaceRoles) {
@@ -28,20 +35,45 @@ public class VisibilityChecker {
             return true;
         }
         if (skill.isHidden()) {
-            return isOwner(skill, currentUserId) || isAdminOrAbove(roles.get(skill.getNamespaceId()));
+            return isAdminOrAbove(roles.get(skill.getNamespaceId())) || canReadAsOwner(skill, currentUserId);
         }
         if (skill.getLatestVersionId() == null) {
-            return isOwner(skill, currentUserId);
+            return canReadAsOwner(skill, currentUserId);
         }
         return switch (skill.getVisibility()) {
             case PUBLIC -> true;
-            case NAMESPACE_ONLY -> isOwner(skill, currentUserId) || roles.containsKey(skill.getNamespaceId());
-            case PRIVATE -> isOwner(skill, currentUserId) || isAdminOrAbove(roles.get(skill.getNamespaceId()));
+            case NAMESPACE_ONLY -> roles.containsKey(skill.getNamespaceId()) || canReadAsOwner(skill, currentUserId);
+            case PRIVATE -> isAdminOrAbove(roles.get(skill.getNamespaceId())) || canReadAsOwner(skill, currentUserId);
         };
     }
 
-    private boolean isOwner(Skill skill, String currentUserId) {
-        return currentUserId != null && skill.getOwnerId().equals(currentUserId);
+    /**
+     * True when the user is the responsible user and may still read the skill's internal content:
+     * the owner of a user-owned Skill, or the maintainer of a namespace-owned one (REQ-OM-04).
+     */
+    public boolean canReadAsOwner(Skill skill, String currentUserId) {
+        return currentUserId != null && ownerAccess.isResponsible(skill, currentUserId);
+    }
+
+    /**
+     * True when the user is recorded as responsible but responsibility no longer grants reads,
+     * because they left the Skill's TEAM namespace.
+     */
+    public boolean isDepartedOwner(Skill skill, String currentUserId) {
+        return currentUserId != null
+                && currentUserId.equals(recordedResponsibleUser(skill))
+                && !ownerAccess.isResponsible(skill, currentUserId);
+    }
+
+    /** The denial for a read: an owner who has left the TEAM namespace is told that their access ended. */
+    public static DomainForbiddenException readDenied(Skill skill, boolean departedOwner) {
+        return new DomainForbiddenException(
+                departedOwner ? "error.skill.owner.membershipEnded" : "error.skill.access.denied", skill.getSlug());
+    }
+
+    /** Stored responsibility: the owner of a user-owned Skill, the maintainer of a namespace-owned one. */
+    private static String recordedResponsibleUser(Skill skill) {
+        return skill.isNamespaceOwned() ? skill.getMaintainerId() : skill.getOwnerId();
     }
 
     private boolean isAdminOrAbove(NamespaceRole role) {

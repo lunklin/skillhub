@@ -48,12 +48,18 @@ export const commands = {
       'skillhub governance mcp --registry https://skillhub.example.com'
     ]
   },
+  discover: {
+    summary: 'Find installable skill versions for a task',
+    usage: 'skillhub discover <task> [--limit <n>] [--top-k <n>] [--cursor <cursor>] [--locale <tag>] [--namespace <slug>] [--source <source>] [--registry <url>] [--token <token>] [--json]',
+    examples: ['skillhub discover "Review a contract" --limit 5', 'skillhub discover "整理会议纪要" --locale zh --json']
+  },
   install: {
     summary: 'Install a skill locally',
-    usage: 'skillhub install <coordinate> [--scope <user|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]',
+    usage: 'skillhub install <coordinate> [--scope <user|project>] [--namespace <slug>] [--version <v>] [--skill-id <id>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]',
     examples: [
       'skillhub install pdf-parser',
       'skillhub install team/my-skill',
+      'skillhub install team/my-skill --skill-id 123',
       'skillhub install @team/my-skill',
       'skillhub install team--my-skill',
       'skillhub install pdf-parser --scope user',
@@ -112,6 +118,11 @@ export const commands = {
     usage: 'skillhub list [--agent <profile>] [--dir <path>] [--registry <url>] [--json]',
     examples: ['skillhub list', 'skillhub list --agent codex']
   },
+  verify: {
+    summary: 'Verify installed skills against recorded content hashes (read-only)',
+    usage: 'skillhub verify [--agent <profile>] [--dir <path>] [--registry <url>] [--json]',
+    examples: ['skillhub verify', 'skillhub verify --json', 'skillhub verify --agent codex']
+  },
   remove: {
     summary: 'Remove local or remote skill',
     usage: 'skillhub remove <coordinate> [--agent <profile>] [--all] [--remote] [--hard] [--namespace <slug>] [--registry <url>] [--token <token>] [--json]',
@@ -129,8 +140,8 @@ export const commands = {
   },
   publish: {
     summary: 'Publish a local skill package',
-    usage: 'skillhub publish <path> [--namespace <slug>] [--visibility <public|namespace-only|private>] [--dry-run] [--registry <url>] [--token <token>] [--json]',
-    examples: ['skillhub publish ./my-skill', 'skillhub publish ./my-skill --namespace myspace']
+    usage: 'skillhub publish <path> [--namespace <slug>] [--visibility <public|namespace-only|private>] [--changelog <text>] [--skill-id <id>] [--dry-run] [--registry <url>] [--token <token>] [--json]',
+    examples: ['skillhub publish ./my-skill', 'skillhub publish ./my-skill --namespace myspace', 'skillhub publish ./my-skill --skill-id 123', 'skillhub publish ./my-skill --changelog "Fixed the parser"']
   },
   update: {
     summary: 'CLI updates and version checks are disabled in this Fork',

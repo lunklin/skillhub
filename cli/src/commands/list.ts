@@ -1,7 +1,8 @@
-import { stat } from 'node:fs/promises'
 import { ConfigStore } from '../stores/config-store'
 import { InventoryStore } from '../stores/inventory-store'
 import { resolveRegistry } from '../services/registry-service'
+import { inspectInstalledTarget } from '../services/local-inspection'
+import { matchesTargetFilters } from '../services/upgrade-service'
 
 export interface ListCommandOptions {
   agent?: string[] | undefined
@@ -17,21 +18,28 @@ export async function listCommand(options: ListCommandOptions): Promise<string> 
   const inventory = await store.read()
 
   // Flatten targets
-  type FlatTarget = { namespace: string; slug: string; version: string; agent: string; installDir: string; installedAt: string; status: string }
+  type FlatTarget = {
+    namespace: string
+    slug: string
+    version: string
+    agent: string
+    installDir: string
+    installedAt: string
+    status: string
+    changedFiles?: string[]
+    reason?: string
+  }
   const flat: FlatTarget[] = []
 
   for (const item of inventory.items) {
     if (item.registry !== registry) continue
     for (const target of item.targets) {
-      if (options.agent?.length && !options.agent.includes(target.agent)) continue
-      if (options.dir && !target.installDir.startsWith(options.dir)) continue
+      if (!matchesTargetFilters(target, options.agent, options.dir)) continue
 
-      let status = 'ok'
-      try {
-        await stat(target.installDir)
-      } catch {
-        status = 'missing'
-      }
+      const inspection = await inspectInstalledTarget(item, target)
+      const status = inspection.status
+      const changedFiles = inspection.changedFiles
+      const reason = inspection.reason
 
       flat.push({
         namespace: item.namespace,
@@ -40,7 +48,9 @@ export async function listCommand(options: ListCommandOptions): Promise<string> 
         agent: target.agent,
         installDir: target.installDir,
         installedAt: target.installedAt,
-        status
+        status,
+        ...(changedFiles ? { changedFiles } : {}),
+        ...(reason ? { reason } : {})
       })
     }
   }
@@ -52,6 +62,9 @@ export async function listCommand(options: ListCommandOptions): Promise<string> 
   if (flat.length === 0) return 'No skills installed.'
 
   return flat.map(t =>
-    `${t.namespace}/${t.slug}@${t.version}  ${t.agent}  ${t.installDir}  ${t.installedAt}  ${t.status}`
+    `${t.namespace}/${t.slug}@${t.version}  ${t.agent}  ${t.installDir}  ${t.installedAt}  ${t.status}` +
+    (t.status === 'modified' && t.changedFiles?.length
+      ? ` [local changes: ${t.changedFiles.length} file${t.changedFiles.length === 1 ? '' : 's'}]`
+      : t.status === 'unverified' && t.reason ? ` (${t.reason})` : '')
   ).join('\n')
 }

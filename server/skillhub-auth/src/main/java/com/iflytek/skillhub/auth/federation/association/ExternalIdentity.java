@@ -43,6 +43,9 @@ public class ExternalIdentity {
     @Column(name = "user_id", nullable = false, length = 128, updatable = false)
     private String userId;
 
+    @Column(name = "workplace_membership_id", length = 64, updatable = false)
+    private String workplaceMembershipId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private ExternalIdentityStatus status;
@@ -100,6 +103,17 @@ public class ExternalIdentity {
         );
     }
 
+    static ExternalIdentity bindMember(ExternalIdentityCoordinate coordinate, String userId,
+                                       String membershipId, Instant now) {
+        var identity = bind(coordinate, userId, now);
+        if (coordinate.subject().type().isWorkplace()) {
+            identity.workplaceMembershipId = Objects.requireNonNull(membershipId);
+        }
+        return identity;
+    }
+
+    public String getWorkplaceMembershipId() { return workplaceMembershipId; }
+
     public ExternalIdentityCoordinate coordinate() {
         return new ExternalIdentityCoordinate(
                 Optional.ofNullable(organizationId),
@@ -118,10 +132,19 @@ public class ExternalIdentity {
                 authenticatedAt,
                 "authenticatedAt must not be null"
         );
-        if (observedAt.isAfter(lastAuthenticatedAt)) {
+        if (lastAuthenticatedAt == null || observedAt.isAfter(lastAuthenticatedAt)) {
             lastAuthenticatedAt = observedAt;
             updatedAt = observedAt;
         }
+    }
+
+    public boolean revoke(Instant now) {
+        if (status == ExternalIdentityStatus.REVOKED) {
+            return false;
+        }
+        status = ExternalIdentityStatus.REVOKED;
+        updatedAt = Objects.requireNonNull(now);
+        return true;
     }
 
     public void requireActive() {

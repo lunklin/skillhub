@@ -1,6 +1,8 @@
 import { ConfigStore } from '../stores/config-store'
 import { CredentialsStore } from '../stores/credentials-store'
 import { resolveRegistry, resolveToken } from '../services/registry-service'
+import { SkillHubClient } from '../clients/skillhub-client'
+import { assertRegistryCapability, EXACT_ADDRESSING_CAPABILITY } from '../services/capability-service'
 import { installSkill } from '../services/install-service'
 import { resolveInstallTargets } from '../agents/resolver'
 import { CliError } from '../shared/errors'
@@ -14,6 +16,8 @@ export { computeStrictIsTTY } from '../shared/tty'
 export interface InstallCommandOptions {
   namespace?: string | undefined
   version?: string | undefined
+  /** Exact Skill record to install when the slug is ambiguous (REQ-ADDR-02). */
+  skillId?: string | undefined
   agent?: string[] | undefined
   dir?: string | undefined
   scope?: string | undefined
@@ -89,6 +93,14 @@ export async function installCommand(
   const credentialsStore = new CredentialsStore()
   const registry = resolveRegistry(options, process.env, await configStore.read())
   const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+  if (options.skillId !== undefined) {
+    await assertRegistryCapability(
+      new SkillHubClient(registry, token),
+      EXACT_ADDRESSING_CAPABILITY,
+      'registry does not support exact skill selection',
+      'upgrade the SkillHub server or remove --skill-id'
+    )
+  }
 
   const { namespace, slug } = resolveSkillName(skillNameArg, options.namespace)
 
@@ -106,6 +118,7 @@ export async function installCommand(
   const result = await installFn({
     registry, token, namespace, slug,
     version: options.version,
+    skillId: options.skillId,
     targets,
     force: Boolean(options.force)
   })

@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { listenForPublications } from '@/shared/lib/catalog-updates'
 import { RouterProvider } from '@tanstack/react-router'
 import { Toaster } from '@/shared/components/toaster'
-import { handleApiError } from '@/shared/lib/api-error'
+import { ApiError, handleApiError } from '@/shared/lib/api-error'
 import { clearDeniedGovernanceData } from '@/features/run-governance/authorization-cache'
 import { refreshSkillPermissionsAfterForbidden } from '@/features/skill/refresh-skill-permissions'
 import { router } from './router'
@@ -15,12 +17,27 @@ import { useTranslation } from 'react-i18next'
  * It wires TanStack Query, TanStack Router, and the global toaster so all pages share one query
  * cache and one navigation context.
  */
+// Governance denial cleanup uses the cache that saw the error, so it works before the client exists.
+const applicationQueryCache: QueryCache = new QueryCache({
+  onError: (error, query) => {
+    clearDeniedGovernanceData(applicationQueryCache, query, error)
+    if (query.meta?.skipGlobalErrorHandler || (query.meta?.handleAccessErrorsLocally
+      && error instanceof ApiError && (error.status === 401 || error.status === 403))) {
+      return
+    }
+    handleApiError(error)
+  },
+})
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30 * 1000,
       retry: (failureCount, error) => {
         // Don't retry on 401/403/404
+        if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+          return false
+        }
         if (error instanceof Error && /HTTP (401|403|404)/.test(error.message)) {
           return false
         }
@@ -29,15 +46,7 @@ const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
     },
   },
-  queryCache: new QueryCache({
-    onError: (error, query) => {
-      clearDeniedGovernanceData(queryClient.getQueryCache(), query, error)
-      if (query.meta?.skipGlobalErrorHandler) {
-        return
-      }
-      handleApiError(error)
-    },
-  }),
+  queryCache: applicationQueryCache,
   mutationCache: new MutationCache({
     onError: async (error, _variables, _context, mutation) => {
       await refreshSkillPermissionsAfterForbidden(queryClient, error)
@@ -60,6 +69,7 @@ function ConfiguredApplication() {
 }
 
 export function App() {
+  useEffect(() => listenForPublications(queryClient), [])
   return (
     <QueryClientProvider client={queryClient}>
       <ConfiguredApplication />

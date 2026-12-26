@@ -11,12 +11,13 @@ import { logoutCommand } from './commands/logout'
 import { outdatedCommand, type OutdatedCommandOptions } from './commands/outdated'
 import { publishCommand, type PublishCommandOptions } from './commands/publish'
 import { removeCommand, type RemoveCommandOptions } from './commands/remove'
-import { searchCommand } from './commands/search'
+import { discoverCommand, searchCommand, type DiscoveryCommandOptions } from './commands/search'
 import { repositoryCommand, type RepositoryCommandOptions } from './commands/repository'
 import { suiteCommand, type SuiteCommandOptions } from './commands/suite'
 import { syncDiffCommand, syncPullCommand, syncPushCommand, syncStatusCommand, type SyncCommonOptions, type SyncPullOptions, type SyncPushOptions } from './commands/sync'
 import { updateCommand } from './commands/update'
 import { upgradeCommand, type UpgradeCommandOptions } from './commands/upgrade'
+import { verifyCommand, type VerifyCommandOptions } from './commands/verify'
 import { versionCommand } from './commands/version'
 import { whoamiCommand } from './commands/whoami'
 import { EXIT } from './shared/constants'
@@ -32,8 +33,8 @@ function toArray(val: string | string[] | undefined): string[] | undefined {
 }
 
 /** Read a string option before cac/mri coerces numeric-looking values to numbers. */
-function rawStringOption(argv: string[], name: string): string | undefined {
-  const optionWithEquals = `${name}=`
+function rawStringOption(argv: string[], name: string, ...aliases: string[]): string | undefined {
+  const names = [name, ...aliases]
   const end = argv.indexOf('--')
   const args = end === -1 ? argv : argv.slice(0, end)
   let value: string | undefined
@@ -41,7 +42,7 @@ function rawStringOption(argv: string[], name: string): string | undefined {
 
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index]!
-    if (argument === name) {
+    if (names.includes(argument)) {
       occurrences += 1
       const candidate = args[index + 1]
       if (candidate === undefined || candidate.startsWith('-')) {
@@ -49,9 +50,9 @@ function rawStringOption(argv: string[], name: string): string | undefined {
       }
       value = candidate
       index += 1
-    } else if (argument.startsWith(optionWithEquals)) {
+    } else if (names.some(key => argument.startsWith(`${key}=`))) {
       occurrences += 1
-      value = argument.slice(optionWithEquals.length)
+      value = argument.slice(argument.indexOf('=') + 1)
       if (!value) {
         throw new CliError(`option "${name}" value is missing`, EXIT.usage)
       }
@@ -318,9 +319,23 @@ cli
   })
 
 cli
+  .command('discover <task>', 'Find installable skills for a task')
+  .option('--registry <url>', 'Registry URL')
+  .option('--token <token>', 'API token')
+  .option('--limit <n>', 'Results per page (1–20)', { default: 8 })
+  .option('--top-k <n>', 'Candidate window (10–500, default 100)')
+  .option('--cursor <cursor>', 'Continue a previous search with the same options')
+  .option('--locale <tag>', 'Language for match explanations')
+  .option('--namespace <slug>', 'Restrict to a namespace')
+  .option('--source <source>', 'Skill origin (all, platform, github)')
+  .option('--json', 'Output JSON')
+  .action((task: string, options: DiscoveryCommandOptions) => runCommand(() => discoverCommand(task, options), Boolean(options.json)))
+
+cli
   .command('install <coordinate>', 'Install a skill locally')
   .option('--namespace <slug>', 'Namespace for a bare skill slug')
   .option('--version <v>', 'Version')
+  .option('--skill-id <id>', 'Select an exact Skill record when the slug is ambiguous')
   .option('--scope <scope>', 'Install scope: user or project')
   .option('--agent <profile>', 'Agent profile (repeatable)')
   .option('--dir <path>', 'Install directory')
@@ -332,6 +347,7 @@ cli
     return runCommand(() => installCommand(slug, {
       ...options,
       version: rawStringOption(process.argv.slice(2), '--version'),
+      skillId: rawStringOption(process.argv.slice(2), '--skill-id', '--skillId'),
       agent: toArray(options.agent)
     }), Boolean(options.json))
   })
@@ -454,6 +470,20 @@ cli
   })
 
 cli
+  .command('verify', 'Verify installed skills against recorded content hashes (read-only)')
+  .option('--agent <profile>', 'Filter by agent (repeatable)')
+  .option('--dir <path>', 'Filter by directory')
+  .option('--registry <url>', 'Registry URL')
+  .option('--json', 'Output JSON')
+  .action((options: VerifyCommandOptions & { agent?: string | string[] }) => {
+    return runCommand(async () => {
+      const result = await verifyCommand({ ...options, agent: toArray(options.agent) })
+      process.exitCode = result.exitCode
+      return result.output
+    }, Boolean(options.json))
+  })
+
+cli
   .command('remove <coordinate>', 'Remove local or remote skill')
   .option('--agent <profile>', 'Filter by agent (repeatable)')
   .option('--all', 'Remove all targets')
@@ -500,12 +530,20 @@ cli
   .command('publish <path>', 'Publish a local skill package')
   .option('--namespace <slug>', 'Namespace')
   .option('--visibility <v>', 'Visibility (public|namespace-only|private)')
+  .option('--changelog <text>', 'Release notes for this version (max 4000 characters)')
+  .option('--skill-id <id>', 'Update this exact Skill record instead of resolving the slug')
   .option('--dry-run', 'Upload the ZIP to the registry for validation without publishing')
   .option('--registry <url>', 'Registry URL')
   .option('--token <token>', 'API token')
   .option('--json', 'Output JSON')
   .action((path: string, options: PublishCommandOptions) => {
-    return runCommand(() => publishCommand(path, options), Boolean(options.json))
+    // cac coerces numeric-looking option values (e.g. --changelog 2 -> 2, --changelog 1.10 -> 1.1).
+    const changelog = rawStringOption(process.argv.slice(2), '--changelog')
+    return runCommand(() => publishCommand(path, {
+      ...options,
+      changelog,
+      skillId: rawStringOption(process.argv.slice(2), '--skill-id', '--skillId')
+    }), Boolean(options.json))
   })
 
 cli.help()

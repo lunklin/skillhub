@@ -43,6 +43,8 @@ Selections persist across pages. Confirm before switching to a source, filter, o
 
 A published GitHub skill links to the source repository and to its own commit and directory. Check the version-specific source link and license evidence when reviewing the exact content.
 
+The detail view reads these endpoints on demand (each requires review permission for the request): `GET /api/v1/reviews/{id}/skill-detail` (metadata and presentation content), `GET /api/v1/reviews/{id}/file` (a file in the package), `GET /api/v1/reviews/{id}/download` (the whole package), `GET /api/v1/reviews/my-progress` and `GET /api/v1/reviews/my-progress/{id}/attempts` (your submission progress and retry history), and `GET /api/v1/reviews/{id}/attempts` (the request's submission attempts).
+
 ## Inspect Content and Submit a Decision
 
 ![Review flow: identify the request, inspect evidence, submit a decision and re-read the outcome](/diagrams/review-decision-flow-en.svg)

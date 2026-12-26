@@ -14,6 +14,7 @@ const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></
 });
 const { window } = dom;
 window.structuredClone = structuredClone;
+window.matchMedia = media => Object.assign(new window.EventTarget(), { media, matches: false });
 const waitFor = async (predicate, description) => {
   for (let i = 0; i < 200; i++) {
     if (predicate()) return;

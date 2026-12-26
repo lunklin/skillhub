@@ -72,7 +72,7 @@ public enum AccessDecision {
 ### 2.1 一期支持的策略（通过配置切换）
 
 ```yaml
-astron:
+skillhub:
   access-policy:
     mode: EMAIL_DOMAIN   # OPEN / PROVIDER_ALLOWLIST / EMAIL_DOMAIN / SUBJECT_WHITELIST
     allowed-providers:
@@ -177,6 +177,14 @@ registration id，避免多个 issuer 的 `sub` 值空间混用。
 - 已由 Spring Security 完成认证的入口可以复用现有 `Authentication`，避免重复构造认证结果
 
 这意味着未来私有版新增企业 SSO provider 时，只能扩展认证来源本身，不能绕开统一的 session 建立服务直接操作 Session。
+
+### 3.2 组织身份代理与受信网关
+
+支持 OIDC 的代理按标准组织 OIDC 连接接入。上游账号由代理验证，SkillHub 校验代理签发的 ID token，并按组织、连接、签发方和稳定主体定位身份。管理员应在代理处禁用按相同邮箱自动关联既有账号的规则。
+
+独立的 `GATEWAY` 连接默认关闭。组织管理员固定签发方、应用受众、HTTPS 登录地址和有效的 RS256 验签公钥。平台通过共享 Redis 将一次性挑战与原浏览器、会话、用途、组织和修订绑定。仅在专用 POST 回调验证签名、浏览器来源、声明和挑战。共享存储原子消费请求，保留签发方范围的重放标记并创建一次性确认。确认前复核原会话、有效时间、组织和连接，写入身份时在同一事务复核授权。试登只登记测试结果，绑定需要原账号的新鲜证明，员工登录需要已登记或既有的有效身份。
+
+系统从平台和组织数据读取权限。网关提供的邮箱、姓名、角色、HTTP 请求头均不参与关联或授权。登录成功后会话来源保留组织、成员、外部身份、连接、修订及撤权时间。后续请求会检查这些事实，连接暂停后再恢复也必须重新登录。参见[网关接入与轮换](09-deployment.md#862-身份代理与受信网关)。
 
 ## 3.3 Session Bootstrap 扩展点
 
@@ -290,7 +298,7 @@ spring:
             # scope=openid 与 prompt=consent 由 DingTalkAuthorizationRequestCustomizer
             # 在请求阶段补上。
             # 钉钉是 confidential client，只是由自定义 token client 把 secret 放进 JSON body。
-            # 不使用 none，避免 Spring 自动添加本实现无法应答的 PKCE challenge。
+            # 钉钉换取令牌时不接收 code_verifier，授权请求定制器会移除该连接的 PKCE 参数。
             client-authentication-method: client_secret_post
             authorization-grant-type: authorization_code
         provider:
@@ -432,26 +440,19 @@ public class OAuthClaimsExtractor {
 
 ### 4.1 多 Provider 账号合并策略
 
-同一个员工通过不同 OAuth Provider 登录时，可能产生多个 `user_account`。
+用户可从账号设置或原链接 `/settings/accounts` 查看本人当前登录方式、本地用户名、公共登录标识和未完成的合并请求。修改个人资料不会转移登录方式。即使两个账号使用同一已验证邮箱，也必须分别证明账号控制权。
 
-默认不按邮箱自动合并。当前自助合并要求两个账号分别完成身份确认：
-发起账号创建 30 分钟内有效的请求；待合并账号在自己的已认证会话中查看合并目标并批准；
-最后发起账号在批准后 30 分钟内确认迁移；任一账号可在完成前撤销请求。
-请求 ID 只用于定位请求，不是第二个账号的所有权凭据。
-确认合并时，对两个账号行按 ID 顺序加锁并重新检查状态，防止多个已批准请求并发完成。
-待合并账号已签发的 API Token 在合并时吊销，不转移给主账号；否则旧 Token 会继承主账号权限。
-主账号原有 Token 不变，需要自动化访问的调用方应重新签发 Token。
-账号合并页面当前仍未开放，`/settings/accounts` 保持重定向；上述流程由 API 强制执行。
+要给原账号增加企业登录方式，请先用原账号登录，从“我的组织”进入相应组织，验证企业身份并明确确认绑定。已属于其他账号的身份不能改绑。任何一方存在组织身份、组织成员、组织角色或企业来源的授权记录时，自助合并不可用，包括暂停、待恢复和离职后保留的记录。页面仍允许撤销未完成的请求，提示不展示对方组织和身份详情。
 
-- 一期 GitHub-only：不需要自动合并，每个 Provider 登录独立创建用户
-- 多 Provider 场景使用显式绑定/合并流程；单独验证邮箱不能证明同时控制两个账号
-- 管理员可在后台手动合并两个 user_account（合并 identity_binding、迁移 skill ownership、合并角色取并集）
+两个普通账号可按以下步骤合并。
 
-合并操作规则：
-- 合并操作写入审计日志
-- 合并后原 user_account 标记为 `MERGED`，保留记录不物理删除
-- 不提供按 email 自动合并；即使 Provider 声明 email 已验证，也不能替代对两个账号控制权
-  的分别证明。未来绑定/合并必须使用显式、可审计的重新认证流程。
+1. 登录希望保留的主账号，填写次账号的本地用户名或公共 `provider:subject`，发起请求。
+2. 在另一浏览器登录次账号，30 分钟内打开账号合并页，核对接收方名称、ID 和迁移影响后批准。请求编号仅用于定位请求。
+3. 回到主账号刷新列表，预览并在批准后 30 分钟内确认。完成前任一方均可取消。
+
+合并保留主账号资料，邮箱为空时从次账号补充。公共登录绑定和唯一一份本地凭证归入主账号，两个账号都有本地凭证时拒绝合并。平台角色取并集，同一团队保留较高的直接成员角色。自动发布授权不随成员迁移，角色变化失去资格的授权也会撤销。次账号标记为 `MERGED`，保留历史 ID，旧会话失效，API Token 全部吊销。主账号原有 Token 保留，原次账号的自动化调用需要重新签发 Token。
+
+服务端在发起、批准、确认时锁定双方账号并复查企业关联。企业关联写入与合并串行，已合并的账号不能再接收关联。公共登录继续以 `identity_binding` 为准，平台级 OAuth 影子记录不构成企业关联。已有影子随旧绑定一同迁移，归属或标识冲突时整笔回滚。成功和失败都留下审计记录。
 
 ## 5. CLI 认证（OAuth Device Flow + 平台凭证）
 
@@ -470,8 +471,10 @@ API Token 仍保留，但定位从“CLI 唯一认证方式”调整为“平台
 - 失败闭合与身份优先级：共享认证过滤器只识别 Bearer scheme。有效 Bearer 覆盖已加载的 Web Session 身份；Bearer 为空、格式错误、未知、过期、已吊销、用户缺失或用户禁用时立即返回 401，即使存在有效 Session 也不得回退。缺少 `Authorization` 头或使用 Basic/其他非 Bearer scheme 时保留有效 Session；若无 Session，公共读接口按匿名访问，`whoami` 返回 401
 - 技能能力：`skill:read`、`skill:submit`、`skill:publish-private`、`skill:manage`、`skill:delete`；
   凭据管理另需 `token:manage`，不授予技能能力。
-- Web 创建预设：只读下载（read）、候选提交（read + submit，默认）、私有发布
-  （read + submit + publish-private）、自定义。删除与 Token 管理只在自定义中显式勾选。
+- Web 创建个人 Token 时只需名称和有效期，不再选择权限。省略 scopes 时默认签发
+  `skill:read`、`skill:publish`、`skill:delete`、`namespace:manage`，包含成员读取能力。
+  默认权限用于 DSH 技能与团队管理，操作仍受账号身份、空间角色和资源状态约束；
+  不默认授予 `token:manage`，API 调用者仍可显式申请更小的 scopes。
 - CLI Device Flow 与浏览器回跳登录只签发 `skill:read + skill:submit`。
 - 拒绝原因：保留数字 `code`、本地化 `msg` 和 `requestId`，Token 错误另返回稳定
   `errorCode` 与字符串数组 `errorArgs`，不要解析翻译文案来判断能力。
@@ -494,7 +497,9 @@ read + submit 可以完成 PRIVATE 上传、送审、版本状态查询，但不
 上传改变已有技能可见性时还需 manage，在版本写入前拒绝；PRIVATE 重新发版保持 `UPLOADED`。
 Token 调用上传 PRIVATE 不再触发 SUPER_ADMIN 直发，必须显式确认；会话保留原直发行为。
 
-存量 `scope_json` 不迁移。`skill:publish` 作为兼容别名展开为 submit、publish-private、manage
+保留存量 Token 的既有技能授权；迁移仅剔除旧签发器可写入但未授权的
+`namespace:read` / `namespace:manage` 占位值，不给旧 Token 自动增权。
+`skill:publish` 作为兼容别名展开为 submit、publish-private、manage
 及内部 `suite:legacy-write`，不包含 delete 或 token:manage。`legacyCompat=true` 标记该来源。
 Suite／Bundle 原要求 publish 的路由保持旧授权，Suite 删除仍需 delete；本期不细分 Suite 能力。
 内部 Suite 标记不能直接作为新 Token scope 请求，只能由旧 publish 别名展开。
@@ -504,8 +509,8 @@ Suite／Bundle 原要求 publish 的路由保持旧授权，Suite 删除仍需 d
 越权返回 403 `error.apiToken.scope.escalation`，不会吊销同名旧 Token。
 会话可请求合法能力组合；设备码不接受自定义 scope。
 
-兼容期省略 `scopes` 仍签发 read + publish + delete，响应 `deprecatedDefault=true`；
-显式空数组不授予能力。宽默认值已弃用，下一个次版本将收紧为仅 read，应立即显式传 scopes。
+省略 `scopes` 使用上述 DSH 默认权限，响应 `deprecatedDefault=false`；显式空数组不授予能力。
+历史 Token 保持原授权，默认策略只影响新签发或明确轮换的 Token。
 
 W2 治理端点要求显式申请 `governance:asset:read`、`governance:asset:draft`
 或 `governance:source:manage`。各端点仍根据当前用户对资产、命名空间或来源的权限判断。
@@ -524,7 +529,7 @@ W2 治理端点要求显式申请 `governance:asset:read`、`governance:asset:dr
 会话的 capabilities 为 null，无需 token:manage。`GET /api/{v1,web}/me/namespaces` 及 `/page`
 返回现有空间和 `currentUserRole`，包括没有技能的空间，Token 需 read。
 
-CLI 重新登录不再获得 delete。需要远端删除时在 Web 自定义 Token 中显式勾选 delete，
+CLI 重新登录不再获得 delete。需要远端删除时可使用网页默认创建的个人 Token，
 再运行 `skillhub login --token <token>`；不会自动换发更宽 Token。已有旧凭据保留原能力。
 
 Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试只沿用原授权，不继承 worker／重试者权限。

@@ -22,11 +22,17 @@ public class OrganizationAuthorizationService {
         this.authorizationPolicy = authorizationPolicy;
     }
 
-    public void requireAllowed(
+    public Set<OrganizationRole> requireAllowed(
             String organizationId,
             String userId,
             OrganizationAdministrativeAction action
     ) {
+        SetupLinkAuthorizationContext.Grant setupGrant = SetupLinkAuthorizationContext.current();
+        if (setupGrant != null
+                && setupGrant.organizationId().equals(organizationId)
+                && setupGrant.allows(action)) {
+            return Set.of(OrganizationRole.ORG_OWNER);
+        }
         if (action == OrganizationAdministrativeAction.MANAGE_ORGANIZATION_LIFECYCLE) {
             accessGuard.requireCurrentForLifecycleRecovery(organizationId, userId);
         } else {
@@ -38,5 +44,6 @@ public class OrganizationAuthorizationService {
                 .map(OrganizationRoleBinding::getRole)
                 .collect(Collectors.toUnmodifiableSet());
         authorizationPolicy.requireAllowed(roles, action);
+        return roles;
     }
 }

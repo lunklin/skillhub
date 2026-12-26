@@ -4,6 +4,7 @@ import com.iflytek.skillhub.auth.local.LocalCredentialRepository;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.auth.settings.LocalAuthSettingsService;
 import com.iflytek.skillhub.dto.AuthMeResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 /**
@@ -15,18 +16,26 @@ public class AuthMeResponseAssembler {
 
     private final LocalCredentialRepository localCredentialRepository;
     private final LocalAuthSettingsService authSettings;
+    private final boolean skillHandoverEnabled;
+    private final boolean ownershipConversionEnabled;
 
     public AuthMeResponseAssembler(LocalCredentialRepository localCredentialRepository,
-                                   LocalAuthSettingsService authSettings) {
+                                   LocalAuthSettingsService authSettings,
+                                   @Value("${skillhub.handover.enabled:false}") boolean skillHandoverEnabled,
+                                   @Value("${skillhub.ownership-conversion.enabled:false}") boolean ownershipConversionEnabled) {
         this.localCredentialRepository = localCredentialRepository;
         this.authSettings = authSettings;
+        this.skillHandoverEnabled = skillHandoverEnabled;
+        this.ownershipConversionEnabled = ownershipConversionEnabled;
     }
 
     public AuthMeResponse from(PlatformPrincipal principal) {
         return AuthMeResponse.from(
                 principal,
                 authSettings.current().passwordLoginEnabled()
-                        && localCredentialRepository.existsByUserId(principal.userId())
+                        && localCredentialRepository.existsByUserId(principal.userId()),
+                skillHandoverEnabled,
+                ownershipConversionEnabled
         );
     }
 }
