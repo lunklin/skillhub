@@ -48,4 +48,24 @@
 
 ## 待決策
 
-**移除成員後原擁有者能否唯讀自己的技能。** Fork 在 12/03 驗收的規則是可以唯讀、可下載舊版。上游改為不能，改由「移交」把責任交給留下的人。目前程式碼採上游。若保留 Fork 規則，要改 `SkillOwnerAccessPolicy.ownerRetainsAccess`，並補回 Fork 的回歸測試。
+**移除成員後原擁有者能否唯讀自己的技能。** Fork 在 12/03 驗收的規則是可以唯讀、可下載舊版。上游改為不能，改由「移交」把責任交給留下的人。目前程式碼採上游；Preview 實測：移除後 Session 與 PAT 讀取、下載都回 403，管理員仍可。
+
+決定前，`compose.cheery-security.yml` 固定 `SKILLHUB_OWNERSHIP_CONVERSION_ENABLED=false`，移除成員時不會自動清空 `owner_id`（上游 compose 預設會開）。移除時仍會登記待轉換項目，之後若打開，累積的登記會開始轉換。手動「移交」維持上游預設開啟。
+
+若保留 Fork 規則，修改範圍（獨立審查確認）：
+
+1. 讀寫分開：新增只供讀取的判斷，用於 `VisibilityChecker` 的 `canReadAsOwner`、`isDepartedOwner`、`readDenied`；`SkillOwnerAccessPolicy.isResponsible` 不動，否則刪除、發布、審核、可見範圍等寫入會一起放寬。
+2. 我的技能：`ownerRetainsAccess`、`MySkillAppService`、`JpaMySkillQueryRepository`。
+3. 成員移除時的轉換登記、`isRestricted` 限制與背景轉換，及已登記資料。
+4. 治理資產目錄 SQL（`CatalogQueryRepository`）：目前只看 `owner_id`，不檢查成員、不認維護者與來源授權，需依決定統一。
+5. 前端提示與四種語系文字；`skill-owner-membership-access` 與 REQ-DEP 規格；補回 Fork 回歸測試。
+
+## 權限變動（請負責人知情）
+
+- `DELETE /api/v1/skills/id/{id}`：Fork 限 `SUPER_ADMIN`，合併後與上游相同，擁有者或負責人也可呼叫（仍檢查擁有者、寫入權與 Token scope）。
+- CLI 刪除改走 portal 路徑：API Token 多了「須仍是成員」（較嚴）；具 `SKILL_ADMIN` 的擁有者不再經 `assertCanWrite`（較寬）；同名多筆時刪呼叫者自己的那筆（Fork 原本回「未刪除」）。
+
+## 外連（未由 overlay 固定）
+
+- 頭像審核 `skillhub.avatar.moderation.provider`：合併前就有，未設定時不送出；正式環境若已設定，維持原狀，未在 overlay 覆蓋。
+- 密碼重設信走 `SPRING_MAIL_*`；組織網域驗證由管理員操作時查外部 DNS。

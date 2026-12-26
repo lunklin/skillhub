@@ -32,6 +32,14 @@ services:
       SKILLHUB_IDENTITY_FEISHU_DIRECTORY_ENABLED: 'false'
       SKILLHUB_IDENTITY_LDAP_SYNC_ENABLED: 'false'
       SKILLHUB_IDENTITY_DIRECTORY_PULL_SCHEDULING_ENABLED: 'false'
+      SKILLHUB_IDENTITY_DIRECTORY_ENABLED: 'false'
+      SKILLHUB_IDENTITY_DIRECTORY_GROUPS_ENABLED: 'false'
+      SKILLHUB_ENTERPRISE_OIDC_SELF_LINK_ENABLED: 'false'
+      # Empty mode keeps the vector discovery beans (embedding calls) from loading.
+      SKILLHUB_DISCOVERY_MODE: ''
+      SKILLHUB_SCANNER_USE_META: 'false'
+      # Pending owner decision on departed owners (REQ-OWN-02): do not clear owner_id automatically.
+      SKILLHUB_OWNERSHIP_CONVERSION_ENABLED: 'false'
   skill-scanner:
     environment:
       SKILL_SCANNER_LLM_API_KEY: ''
