@@ -16,7 +16,17 @@ public final class FeishuDirectoryResponses {
 
     public record FeishuDirectoryIndex(boolean enabled, List<FeishuDirectorySource> sources,
                                        List<DirectoryPullProfile> profiles, boolean schedulingEnabled,
-                                       List<Receipt> receipts) {}
+                                       List<DirectoryReceipt> receipts) {}
+
+    /**
+     * Wire form of a directory receipt. A distinct name keeps it from colliding in OpenAPI with the
+     * CHEERY governance ingest {@code Receipt}; the JSON fields are unchanged.
+     */
+    public record DirectoryReceipt(String connectionId, Instant receivedAt, int httpStatus) {
+        public static DirectoryReceipt from(Receipt receipt) {
+            return new DirectoryReceipt(receipt.connectionId(), receipt.receivedAt(), receipt.httpStatus());
+        }
+    }
 
     public record DirectoryPullProfile(String key, DirectoryConnectionProtocol protocol, String groupId) {}
 

@@ -20401,12 +20401,19 @@ export interface components {
             protocol?: "SCIM_2_0" | "FEISHU" | "LDAP" | "AD" | "DINGTALK" | "WECOM";
             groupId?: string;
         };
+        DirectoryReceipt: {
+            connectionId?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: int32 */
+            httpStatus?: number;
+        };
         FeishuDirectoryIndex: {
             enabled?: boolean;
             sources?: components["schemas"]["FeishuDirectorySource"][];
             profiles?: components["schemas"]["DirectoryPullProfile"][];
             schedulingEnabled?: boolean;
-            receipts?: components["schemas"]["Receipt"][];
+            receipts?: components["schemas"]["DirectoryReceipt"][];
         };
         Receipt: {
             connectionId?: string;

@@ -681,7 +681,6 @@ type ApiEnvelope<T> = {
   data: T
   timestamp: string
   requestId: string
-  errorCode?: string
 }
 
 type RequestWithTimeout = RequestInit & {

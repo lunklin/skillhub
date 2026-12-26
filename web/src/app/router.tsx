@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { createRouter, createRoute, createRootRoute, defaultParseSearch, defaultStringifySearch, redirect } from '@tanstack/react-router'
+import { createRouter, createRoute, createRootRoute, defaultStringifySearch, redirect } from '@tanstack/react-router'
 import { Layout } from './layout'
 import { getCurrentUser, type GithubSyncRepositoryQuery, type GithubSyncRunQuery } from '@/api/client'
 import { RoleGuard } from '@/shared/components/role-guard'
@@ -1141,11 +1141,10 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
   routeTree,
-  parseSearch: parseApplicationSearch,
   basepath: import.meta.env.BASE_URL,
-  // A public organization short name can look like a JSON scalar, including large integers.
+  // CHEERY opaque IDs stay strings; a public organization short name can also look like a JSON scalar.
   parseSearch: (search) => {
-    const parsed = defaultParseSearch(search)
+    const parsed = parseApplicationSearch(search)
     if (!('organization' in parsed)) return parsed
     const organizations = new URLSearchParams(search).getAll('organization')
     if (organizations.length === 1) parsed.organization = organizations[0]

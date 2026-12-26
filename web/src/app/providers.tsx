@@ -17,6 +17,18 @@ import { useTranslation } from 'react-i18next'
  * It wires TanStack Query, TanStack Router, and the global toaster so all pages share one query
  * cache and one navigation context.
  */
+// Governance denial cleanup uses the cache that saw the error, so it works before the client exists.
+const applicationQueryCache: QueryCache = new QueryCache({
+  onError: (error, query) => {
+    clearDeniedGovernanceData(applicationQueryCache, query, error)
+    if (query.meta?.skipGlobalErrorHandler || (query.meta?.handleAccessErrorsLocally
+      && error instanceof ApiError && (error.status === 401 || error.status === 403))) {
+      return
+    }
+    handleApiError(error)
+  },
+})
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -34,16 +46,7 @@ const queryClient = new QueryClient({
       refetchOnWindowFocus: false,
     },
   },
-  queryCache: new QueryCache({
-    onError: (error, query) => {
-      clearDeniedGovernanceData(queryClient.getQueryCache(), query, error)
-      if (query.meta?.skipGlobalErrorHandler || (query.meta?.handleAccessErrorsLocally
-        && error instanceof ApiError && (error.status === 401 || error.status === 403))) {
-        return
-      }
-      handleApiError(error)
-    },
-  }),
+  queryCache: applicationQueryCache,
   mutationCache: new MutationCache({
     onError: async (error, _variables, _context, mutation) => {
       await refreshSkillPermissionsAfterForbidden(queryClient, error)

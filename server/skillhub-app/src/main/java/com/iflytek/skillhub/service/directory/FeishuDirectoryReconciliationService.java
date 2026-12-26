@@ -1,5 +1,7 @@
 package com.iflytek.skillhub.service.directory;
 
+import com.iflytek.skillhub.dto.FeishuDirectoryResponses;
+
 import static com.iflytek.skillhub.domain.organization.OrganizationAdministrativeAction.MANAGE_DIRECTORY_CONNECTIONS;
 import static com.iflytek.skillhub.domain.organization.OrganizationAdministrativeAction.VIEW_DIRECTORY_CONNECTIONS;
 
@@ -113,7 +115,8 @@ public class FeishuDirectoryReconciliationService {
                 .map(entry -> new DirectoryPullProfile(entry.getKey(), entry.getValue().protocol(), entry.getValue().scope()))
                 .toList();
         return new FeishuDirectoryIndex(settings.allows(organization), sources, profiles,
-                pull.isSchedulingEnabled(), runs.receipts(organization));
+                pull.isSchedulingEnabled(),
+                runs.receipts(organization).stream().map(FeishuDirectoryResponses.DirectoryReceipt::from).toList());
     }
 
     public FeishuDirectorySource create(String organization, String actor, String groupId) {
