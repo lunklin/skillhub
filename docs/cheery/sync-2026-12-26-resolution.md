@@ -60,6 +60,14 @@
 4. 治理資產目錄 SQL（`CatalogQueryRepository`）：目前只看 `owner_id`，不檢查成員、不認維護者與來源授權，需依決定統一。
 5. 前端提示與四種語系文字；`skill-owner-membership-access` 與 REQ-DEP 規格；補回 Fork 回歸測試。
 
+### 目前設定下的連帶影響（待同一次決定）
+
+- **重新加入仍受限**：自動轉換關閉時，移除成員留下的轉換登記會停在 PENDING。原擁有者重新加入後仍不能更新該技能，「我的技能」也不會列出（上游測試 `pendingItemRestrictsTheRecordedUserEvenAfterRejoining`）。Fork REQ-OWN-04 原規定重新加入即恢復維護。
+- **移交**：Fork 12/03 的 `clarify-skill-ownership-transfer/proposal.md` 寫明交接暫緩；合併後依上游預設開啟（`SKILLHUB_HANDOVER_ENABLED`）。完成移交會清空 `owner_id`、改由接收人維護；需接收人同意，有稽核。移交與背景轉換尚無受管空間檢查。
+- **接管**：上游規格說擁有者離隊時空間 OWNER 可接管，但程式只在擁有者停用且仍是成員時可用。
+- 合起來：決定前，離隊者的技能不能轉換、不能接管，原擁有者重新加入也不能更新，沒有人能以負責人身分更新這些技能（管理員權限不受影響）。
+- 手動「離隊技能轉換」已收緊並受同一開關控制；打開前需補空間 ACTIVE 檢查。
+
 ## 權限變動（請負責人知情）
 
 - `DELETE /api/v1/skills/id/{id}`：Fork 限 `SUPER_ADMIN`，合併後與上游相同，擁有者或負責人也可呼叫（仍檢查擁有者、寫入權與 Token scope）。
