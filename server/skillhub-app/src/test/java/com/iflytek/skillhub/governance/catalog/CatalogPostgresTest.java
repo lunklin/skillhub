@@ -105,7 +105,7 @@ class CatalogPostgresTest {
 
     @TestConfiguration
     static class Time {
-        @Bean VisibilityChecker visibilityChecker() { return new VisibilityChecker(); }
+        @Bean VisibilityChecker visibilityChecker() { return new VisibilityChecker(skill -> true); }
         @Bean ObjectMapper catalogMapper() { return new ObjectMapper().findAndRegisterModules(); }
         @Bean Clock catalogClock() { return Clock.systemUTC(); }
     }

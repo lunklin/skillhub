@@ -68,7 +68,7 @@ class SkillSuiteMemberStateResolverTest {
         SkillVersionRepository versionRepository = mock(SkillVersionRepository.class);
         NamespaceRepository namespaceRepository = mock(NamespaceRepository.class);
         var resolver = new SkillSuiteMemberStateResolver(
-                skillRepository, versionRepository, namespaceRepository, new VisibilityChecker());
+                skillRepository, versionRepository, namespaceRepository, new VisibilityChecker(skill -> true));
 
         Namespace memberNamespace = new Namespace("other", "Other team", "owner");
         setId(memberNamespace, 2L);
