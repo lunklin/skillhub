@@ -3747,162 +3747,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/governance/sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listGovernanceSources"];
-        put?: never;
-        /**
-         * Register a disabled source
-         * @description Requires governance:source:manage and namespace delegation.
-         */
-        post: operations["registerGovernanceSource"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/sources/{sourceId}/credentials": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rotate a source credential and return its secret once */
-        post: operations["rotateGovernanceSourceCredential"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/sources/{sourceId}/credentials/{credentialId}/revoke": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["revokeGovernanceSourceCredential"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/runs/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Submit one v1 run event
-         * @description Requires a dedicated governance:run:ingest source credential.
-         */
-        post: operations["receiveGovernanceRunEvent"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/feedback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Requires governance:feedback:write and an L2 grant. The target contains exactly one of runRef or versionRef. The summary must match the approved L2 policy. */
-        post: operations["createGovernanceFeedback"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/assets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listGovernanceAssets"];
-        put?: never;
-        post: operations["registerGovernanceAsset"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/assets/{assetType}/{stableId}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listGovernanceAssetVersions"];
-        put?: never;
-        post: operations["createGovernanceAssetVersion"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}/submit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Requires governance:asset:draft. */
-        post: operations["submitGovernanceAssetVersion"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Requires governance:asset:review. */
-        post: operations["reviewGovernanceAssetVersion"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/organizations/{organizationId}/{provider}-link/start": {
         parameters: {
             query?: never;
@@ -5608,6 +5452,162 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["prepareCasSelfLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGovernanceSources"];
+        put?: never;
+        /**
+         * Register a disabled source
+         * @description Requires governance:source:manage and namespace delegation.
+         */
+        post: operations["registerGovernanceSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/sources/{sourceId}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate a source credential and return its secret once */
+        post: operations["rotateGovernanceSourceCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/sources/{sourceId}/credentials/{credentialId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["revokeGovernanceSourceCredential"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/runs/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit one v1 run event
+         * @description Requires a dedicated governance:run:ingest source credential.
+         */
+        post: operations["receiveGovernanceRunEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires governance:feedback:write and an L2 grant. The target contains exactly one of runRef or versionRef. The summary must match the approved L2 policy. */
+        post: operations["createGovernanceFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGovernanceAssets"];
+        put?: never;
+        post: operations["registerGovernanceAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGovernanceAssetVersions"];
+        put?: never;
+        post: operations["createGovernanceAssetVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires governance:asset:draft. */
+        post: operations["submitGovernanceAssetVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/assets/{assetType}/{stableId}/versions/{immutableVersionId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Requires governance:asset:review. */
+        post: operations["reviewGovernanceAssetVersion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14757,392 +14757,6 @@ export interface components {
         ClawHubDeleteResponse: {
             ok?: boolean;
         };
-        AssetRef: {
-            registryId: string;
-            /** @enum {string} */
-            assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
-            stableId: string;
-        };
-        Registration: {
-            sourceId: string;
-            namespace: string;
-            /** @enum {string} */
-            classification: "L0" | "L1";
-            /** @enum {string} */
-            maxEvidence: "self_reported" | "adapter_reported" | "runtime_observed";
-            supportsPause: boolean;
-            versions: components["schemas"]["VersionRef"][];
-        };
-        VersionRef: {
-            assetRef: components["schemas"]["AssetRef"];
-            immutableVersionId: string;
-        };
-        ApiResponseDetails: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["Details"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        CredentialState: {
-            credentialId: string;
-            /** Format: date-time */
-            expiresAt: string;
-            /** Format: date-time */
-            revokedAt: string | null;
-        };
-        Details: {
-            source: components["schemas"]["SourceSummary"];
-            credential: components["schemas"]["CredentialState"] | null;
-            /** @enum {string} */
-            connectionState: "NOT_CONNECTED" | "AWAITING_EVENTS" | "OBSERVED";
-            health: components["schemas"]["Health"];
-            /** Format: double */
-            coverageRate: number | null;
-            /** Format: int32 */
-            clientQueueDepth: number | null;
-        };
-        Health: {
-            /** Format: int64 */
-            accepted?: number;
-            /** Format: int64 */
-            replayed?: number;
-            /** Format: date-time */
-            lastReceivedAt?: string;
-            /** Format: int64 */
-            pendingReconciliation?: number;
-            /** Format: int64 */
-            terminalConflicts?: number;
-            /** Format: int64 */
-            incomplete?: number;
-            rejectedByReason?: {
-                [key: string]: number;
-            };
-        };
-        SourceSummary: {
-            sourceId: string;
-            registryId: string;
-            namespace: string;
-            enabled: boolean;
-            intakeEnabled: boolean;
-            /** @enum {string} */
-            classification: "L0" | "L1";
-            /** @enum {string} */
-            maxEvidence: "self_reported" | "adapter_reported" | "runtime_observed";
-            supportsPause: boolean;
-            versions: components["schemas"]["VersionRef"][];
-        };
-        IssueRequest: {
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        ApiResponseIssuedCredential: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["IssuedCredential"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        IssuedCredential: {
-            credential: components["schemas"]["CredentialState"];
-            token: string;
-        };
-        ApiResponseCredentialState: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["CredentialState"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        RunEvent: {
-            /** Format: int32 */
-            schemaVersion: number;
-            eventId: string;
-            runId: string;
-            /** Format: int64 */
-            sequence: number;
-            /** @enum {string} */
-            eventType: "started" | "paused" | "resumed" | "succeeded" | "failed" | "cancelled";
-            /** Format: date-time */
-            occurredAt: string;
-            adapterVersion: string;
-            versionRef: components["schemas"]["VersionRef"];
-            namespace: string;
-            resolvedVersion: string;
-            /** @enum {string} */
-            evidence: "self_reported" | "adapter_reported" | "runtime_observed";
-            rootRunId?: string;
-            parentRunId?: string;
-            /** Format: int32 */
-            attempt?: number;
-            packageFingerprint?: string;
-            externalRevision?: string;
-            complianceSnapshotDigest?: string;
-            traceRef?: string;
-            /** @enum {string} */
-            errorCategory?: "validation" | "permission" | "dependency" | "timeout" | "runtime" | "unknown";
-            /** Format: int64 */
-            durationMs?: number;
-        };
-        ApiResponseReceipt: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["Receipt"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        Receipt: {
-            /** Format: int32 */
-            schemaVersion: number;
-            receiptId: string;
-            sourceId: string;
-            eventId: string;
-            runId: string;
-            /** Format: int64 */
-            sequence: number;
-            /** Format: date-time */
-            receivedAt: string;
-        };
-        FeedbackCreateRequest: {
-            target?: components["schemas"]["FeedbackTarget"];
-            /** @enum {string} */
-            category?: "issue" | "suggestion" | "rating";
-            /** Format: int32 */
-            rating?: number;
-            summary?: string;
-        };
-        FeedbackTarget: {
-            runRef?: components["schemas"]["RunRef"];
-            versionRef?: components["schemas"]["VersionRef"];
-        };
-        RunRef: {
-            sourceId?: string;
-            runId?: string;
-        };
-        ApiResponseFeedbackEntry: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["FeedbackEntry"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        FeedbackEntry: {
-            feedbackId?: string;
-            target?: components["schemas"]["FeedbackTarget"];
-            versionRef?: components["schemas"]["VersionRef"];
-            /** @enum {string} */
-            category?: "issue" | "suggestion" | "rating";
-            /** Format: int32 */
-            rating?: number;
-            summary?: string;
-            authorId?: string;
-            assigneeId?: string;
-            /** @enum {string} */
-            status?: "open" | "in_progress" | "resolved";
-            /** Format: int64 */
-            revision?: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        Contract: {
-            purpose: string;
-            input: string;
-            output: string;
-            acceptance: string;
-            handoff: string;
-        };
-        DescriptorRequest: {
-            description: string;
-            workflow?: components["schemas"]["Workflow"];
-            contract?: components["schemas"]["Contract"];
-        };
-        EdgeRequest: {
-            to: components["schemas"]["VersionRef"];
-            /** @enum {string} */
-            kind: "entry" | "invokes" | "member" | "requires" | "implements" | "consumes" | "produces" | "uses_tool" | "references";
-            required: boolean;
-            role: string;
-            stepId?: string;
-            displaySnapshot?: string;
-        };
-        RegisterRequest: {
-            /** @enum {string} */
-            assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
-            namespace: string;
-            name: string;
-            businessCategory?: string;
-            /** @enum {string} */
-            risk: "low" | "medium" | "high";
-            /** @enum {string} */
-            visibility: "PRIVATE" | "NAMESPACE_ONLY";
-            /** @enum {string} */
-            sourceMode: "native_registry" | "descriptor" | "external";
-            authorityId?: string;
-            externalAssetId?: string;
-            version: components["schemas"]["VersionRequest"];
-        };
-        Step: {
-            stepId: string;
-            type: string;
-            dependsOn: string[];
-            humanConfirmation: boolean;
-            errorHandoff: string;
-        };
-        VersionRequest: {
-            resolvedVersion: string;
-            externalRevision?: string;
-            descriptor?: components["schemas"]["DescriptorRequest"];
-            edges?: components["schemas"]["EdgeRequest"][];
-        };
-        Workflow: {
-            goal: string;
-            ownerId: string;
-            trigger: string;
-            entryStepId: string;
-            steps: components["schemas"]["Step"][];
-        };
-        ApiResponseDraftResult: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["DraftResult"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        Asset: {
-            assetRef: components["schemas"]["AssetRef"];
-            namespace: string;
-            name: string;
-            businessCategory: string | null;
-            creatorId: string | null;
-            maintainerIds: string[];
-            ownerId: string | null;
-            /** @enum {string|null} */
-            risk: "low" | "medium" | "high" | null;
-            visibility: string;
-            /** @enum {string} */
-            sourceMode: "native_registry" | "descriptor" | "external";
-            authorityId: string;
-            approvedVersionRef: components["schemas"]["VersionRef"] | null;
-            sourceHealth: components["schemas"]["SourceHealth"];
-            /** @enum {string} */
-            state: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
-            canDraft: boolean;
-            canReview: boolean;
-            nativeLocation: components["schemas"]["NativeLocation"] | null;
-            externalAssetId: string | null;
-        };
-        Descriptor: {
-            description: string;
-            workflow: components["schemas"]["Workflow"] | null;
-            contract: components["schemas"]["Contract"] | null;
-        };
-        Draft: {
-            versionRef: components["schemas"]["VersionRef"];
-            resolvedVersion: string;
-            /** @enum {string} */
-            governanceState: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
-            nativeState: string | null;
-            sourceSnapshot: components["schemas"]["SourceSnapshot"];
-            testEvidenceRefs: string[];
-            descriptor: components["schemas"]["Descriptor"] | null;
-            /** Format: int64 */
-            revision: number | null;
-            /** Format: date-time */
-            createdAt: string;
-            edges: components["schemas"]["Edge"][];
-        };
-        DraftResult: {
-            asset: components["schemas"]["Asset"];
-            version: components["schemas"]["Draft"];
-        };
-        Edge: {
-            from: components["schemas"]["VersionRef"];
-            to: components["schemas"]["VersionRef"];
-            /** @enum {string} */
-            kind: "entry" | "invokes" | "member" | "requires" | "implements" | "consumes" | "produces" | "uses_tool" | "references";
-            required: boolean;
-            role: string;
-            stepId: string | null;
-            displaySnapshot: string | null;
-        };
-        NativeLocation: {
-            slug: string;
-            version: string | null;
-        };
-        SourceHealth: {
-            /** @enum {string} */
-            state: "healthy" | "unavailable" | "drifted" | "unverified";
-            observedRevision: string | null;
-            /** Format: date-time */
-            checkedAt: string | null;
-        };
-        SourceSnapshot: {
-            externalRevision: string | null;
-            packageFingerprint: string | null;
-            complianceSnapshotDigest: string | null;
-        };
-        ApiResponseDraft: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["Draft"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        SubmitRequest: {
-            /** Format: int64 */
-            expectedRevision: number;
-        };
-        ReviewRequest: {
-            /** Format: int64 */
-            expectedRevision: number;
-            /** @enum {string} */
-            decision: "return" | "approve" | "disable" | "archive";
-        };
-        ApiResponseReviewResult: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["ReviewResult"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        ReviewResult: {
-            version: components["schemas"]["Draft"];
-            approvedVersionRef: components["schemas"]["VersionRef"] | null;
-        };
         SkillDiscoveryRequest: {
             task: string;
             /**
@@ -16302,6 +15916,392 @@ export interface components {
         PrepareCasSelfLinkResponse: {
             authorizationUrl?: string;
         };
+        AssetRef: {
+            registryId: string;
+            /** @enum {string} */
+            assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+            stableId: string;
+        };
+        Registration: {
+            sourceId: string;
+            namespace: string;
+            /** @enum {string} */
+            classification: "L0" | "L1";
+            /** @enum {string} */
+            maxEvidence: "self_reported" | "adapter_reported" | "runtime_observed";
+            supportsPause: boolean;
+            versions: components["schemas"]["VersionRef"][];
+        };
+        VersionRef: {
+            assetRef: components["schemas"]["AssetRef"];
+            immutableVersionId: string;
+        };
+        ApiResponseDetails: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Details"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        CredentialState: {
+            credentialId: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            revokedAt: string | null;
+        };
+        Details: {
+            source: components["schemas"]["SourceSummary"];
+            credential: components["schemas"]["CredentialState"] | null;
+            /** @enum {string} */
+            connectionState: "NOT_CONNECTED" | "AWAITING_EVENTS" | "OBSERVED";
+            health: components["schemas"]["Health"];
+            /** Format: double */
+            coverageRate: number | null;
+            /** Format: int32 */
+            clientQueueDepth: number | null;
+        };
+        Health: {
+            /** Format: int64 */
+            accepted?: number;
+            /** Format: int64 */
+            replayed?: number;
+            /** Format: date-time */
+            lastReceivedAt?: string;
+            /** Format: int64 */
+            pendingReconciliation?: number;
+            /** Format: int64 */
+            terminalConflicts?: number;
+            /** Format: int64 */
+            incomplete?: number;
+            rejectedByReason?: {
+                [key: string]: number;
+            };
+        };
+        SourceSummary: {
+            sourceId: string;
+            registryId: string;
+            namespace: string;
+            enabled: boolean;
+            intakeEnabled: boolean;
+            /** @enum {string} */
+            classification: "L0" | "L1";
+            /** @enum {string} */
+            maxEvidence: "self_reported" | "adapter_reported" | "runtime_observed";
+            supportsPause: boolean;
+            versions: components["schemas"]["VersionRef"][];
+        };
+        IssueRequest: {
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        ApiResponseIssuedCredential: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["IssuedCredential"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        IssuedCredential: {
+            credential: components["schemas"]["CredentialState"];
+            token: string;
+        };
+        ApiResponseCredentialState: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["CredentialState"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        RunEvent: {
+            /** Format: int32 */
+            schemaVersion: number;
+            eventId: string;
+            runId: string;
+            /** Format: int64 */
+            sequence: number;
+            /** @enum {string} */
+            eventType: "started" | "paused" | "resumed" | "succeeded" | "failed" | "cancelled";
+            /** Format: date-time */
+            occurredAt: string;
+            adapterVersion: string;
+            versionRef: components["schemas"]["VersionRef"];
+            namespace: string;
+            resolvedVersion: string;
+            /** @enum {string} */
+            evidence: "self_reported" | "adapter_reported" | "runtime_observed";
+            rootRunId?: string;
+            parentRunId?: string;
+            /** Format: int32 */
+            attempt?: number;
+            packageFingerprint?: string;
+            externalRevision?: string;
+            complianceSnapshotDigest?: string;
+            traceRef?: string;
+            /** @enum {string} */
+            errorCategory?: "validation" | "permission" | "dependency" | "timeout" | "runtime" | "unknown";
+            /** Format: int64 */
+            durationMs?: number;
+        };
+        ApiResponseReceipt: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Receipt"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        Receipt: {
+            /** Format: int32 */
+            schemaVersion: number;
+            receiptId: string;
+            sourceId: string;
+            eventId: string;
+            runId: string;
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            receivedAt: string;
+        };
+        FeedbackCreateRequest: {
+            target?: components["schemas"]["FeedbackTarget"];
+            /** @enum {string} */
+            category?: "issue" | "suggestion" | "rating";
+            /** Format: int32 */
+            rating?: number;
+            summary?: string;
+        };
+        FeedbackTarget: {
+            runRef?: components["schemas"]["RunRef"];
+            versionRef?: components["schemas"]["VersionRef"];
+        };
+        RunRef: {
+            sourceId?: string;
+            runId?: string;
+        };
+        ApiResponseFeedbackEntry: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["FeedbackEntry"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        FeedbackEntry: {
+            feedbackId?: string;
+            target?: components["schemas"]["FeedbackTarget"];
+            versionRef?: components["schemas"]["VersionRef"];
+            /** @enum {string} */
+            category?: "issue" | "suggestion" | "rating";
+            /** Format: int32 */
+            rating?: number;
+            summary?: string;
+            authorId?: string;
+            assigneeId?: string;
+            /** @enum {string} */
+            status?: "open" | "in_progress" | "resolved";
+            /** Format: int64 */
+            revision?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        Contract: {
+            purpose: string;
+            input: string;
+            output: string;
+            acceptance: string;
+            handoff: string;
+        };
+        DescriptorRequest: {
+            description: string;
+            workflow?: components["schemas"]["Workflow"];
+            contract?: components["schemas"]["Contract"];
+        };
+        EdgeRequest: {
+            to: components["schemas"]["VersionRef"];
+            /** @enum {string} */
+            kind: "entry" | "invokes" | "member" | "requires" | "implements" | "consumes" | "produces" | "uses_tool" | "references";
+            required: boolean;
+            role: string;
+            stepId?: string;
+            displaySnapshot?: string;
+        };
+        RegisterRequest: {
+            /** @enum {string} */
+            assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+            namespace: string;
+            name: string;
+            businessCategory?: string;
+            /** @enum {string} */
+            risk: "low" | "medium" | "high";
+            /** @enum {string} */
+            visibility: "PRIVATE" | "NAMESPACE_ONLY";
+            /** @enum {string} */
+            sourceMode: "native_registry" | "descriptor" | "external";
+            authorityId?: string;
+            externalAssetId?: string;
+            version: components["schemas"]["VersionRequest"];
+        };
+        Step: {
+            stepId: string;
+            type: string;
+            dependsOn: string[];
+            humanConfirmation: boolean;
+            errorHandoff: string;
+        };
+        VersionRequest: {
+            resolvedVersion: string;
+            externalRevision?: string;
+            descriptor?: components["schemas"]["DescriptorRequest"];
+            edges?: components["schemas"]["EdgeRequest"][];
+        };
+        Workflow: {
+            goal: string;
+            ownerId: string;
+            trigger: string;
+            entryStepId: string;
+            steps: components["schemas"]["Step"][];
+        };
+        ApiResponseDraftResult: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["DraftResult"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        Asset: {
+            assetRef: components["schemas"]["AssetRef"];
+            namespace: string;
+            name: string;
+            businessCategory: string | null;
+            creatorId: string | null;
+            maintainerIds: string[];
+            ownerId: string | null;
+            /** @enum {string|null} */
+            risk: "low" | "medium" | "high" | null;
+            visibility: string;
+            /** @enum {string} */
+            sourceMode: "native_registry" | "descriptor" | "external";
+            authorityId: string;
+            approvedVersionRef: components["schemas"]["VersionRef"] | null;
+            sourceHealth: components["schemas"]["SourceHealth"];
+            /** @enum {string} */
+            state: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
+            canDraft: boolean;
+            canReview: boolean;
+            nativeLocation: components["schemas"]["NativeLocation"] | null;
+            externalAssetId: string | null;
+        };
+        Descriptor: {
+            description: string;
+            workflow: components["schemas"]["Workflow"] | null;
+            contract: components["schemas"]["Contract"] | null;
+        };
+        Draft: {
+            versionRef: components["schemas"]["VersionRef"];
+            resolvedVersion: string;
+            /** @enum {string} */
+            governanceState: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
+            nativeState: string | null;
+            sourceSnapshot: components["schemas"]["SourceSnapshot"];
+            testEvidenceRefs: string[];
+            descriptor: components["schemas"]["Descriptor"] | null;
+            /** Format: int64 */
+            revision: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            edges: components["schemas"]["Edge"][];
+        };
+        DraftResult: {
+            asset: components["schemas"]["Asset"];
+            version: components["schemas"]["Draft"];
+        };
+        Edge: {
+            from: components["schemas"]["VersionRef"];
+            to: components["schemas"]["VersionRef"];
+            /** @enum {string} */
+            kind: "entry" | "invokes" | "member" | "requires" | "implements" | "consumes" | "produces" | "uses_tool" | "references";
+            required: boolean;
+            role: string;
+            stepId: string | null;
+            displaySnapshot: string | null;
+        };
+        NativeLocation: {
+            slug: string;
+            version: string | null;
+        };
+        SourceHealth: {
+            /** @enum {string} */
+            state: "healthy" | "unavailable" | "drifted" | "unverified";
+            observedRevision: string | null;
+            /** Format: date-time */
+            checkedAt: string | null;
+        };
+        SourceSnapshot: {
+            externalRevision: string | null;
+            packageFingerprint: string | null;
+            complianceSnapshotDigest: string | null;
+        };
+        ApiResponseDraft: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["Draft"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        SubmitRequest: {
+            /** Format: int64 */
+            expectedRevision: number;
+        };
+        ReviewRequest: {
+            /** Format: int64 */
+            expectedRevision: number;
+            /** @enum {string} */
+            decision: "return" | "approve" | "disable" | "archive";
+        };
+        ApiResponseReviewResult: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["ReviewResult"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ReviewResult: {
+            version: components["schemas"]["Draft"];
+            approvedVersionRef: components["schemas"]["VersionRef"] | null;
+        };
         EnterpriseSetupRedeemRequest: {
             token: string;
         };
@@ -16853,29 +16853,29 @@ export interface components {
             translations: components["schemas"]["LabelTranslationItemRequest"][];
         };
         JsonNode: {
-            empty?: boolean;
-            array?: boolean;
-            null?: boolean;
-            object?: boolean;
-            float?: boolean;
-            number?: boolean;
+            containerNode?: boolean;
+            integralNumber?: boolean;
+            floatingPointNumber?: boolean;
             /** @enum {string} */
             nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
-            int?: boolean;
-            long?: boolean;
             short?: boolean;
             double?: boolean;
             bigDecimal?: boolean;
             bigInteger?: boolean;
-            containerNode?: boolean;
-            pojo?: boolean;
             valueNode?: boolean;
             missingNode?: boolean;
-            integralNumber?: boolean;
-            floatingPointNumber?: boolean;
+            object?: boolean;
             textual?: boolean;
             boolean?: boolean;
             binary?: boolean;
+            number?: boolean;
+            int?: boolean;
+            long?: boolean;
+            pojo?: boolean;
+            array?: boolean;
+            empty?: boolean;
+            null?: boolean;
+            float?: boolean;
         };
         GithubCuratedRepositoryRequest: {
             ownerLogin: string;
@@ -16979,21 +16979,6 @@ export interface components {
                 [key: string]: string;
             };
         };
-        EnableRequest: {
-            enabled: boolean;
-        };
-        FeedbackUpdateRequest: {
-            assigneeId?: string;
-            /** @enum {string} */
-            status?: "open" | "in_progress" | "resolved";
-            /** Format: int64 */
-            expectedRevision?: number;
-        };
-        EditRequest: {
-            /** Format: int64 */
-            expectedRevision: number;
-            version: components["schemas"]["VersionRequest"];
-        };
         ScimGroupPatchFields: {
             displayName?: string;
             externalId?: string;
@@ -17009,6 +16994,21 @@ export interface components {
         ScimGroupPatchRequest: {
             schemas?: string[];
             Operations: components["schemas"]["ScimGroupPatchOperation"][];
+        };
+        EnableRequest: {
+            enabled: boolean;
+        };
+        FeedbackUpdateRequest: {
+            assigneeId?: string;
+            /** @enum {string} */
+            status?: "open" | "in_progress" | "resolved";
+            /** Format: int64 */
+            expectedRevision?: number;
+        };
+        EditRequest: {
+            /** Format: int64 */
+            expectedRevision: number;
+            version: components["schemas"]["VersionRequest"];
         };
         ApiResponseListSkillSuiteVersionSummaryResponse: {
             /** Format: int32 */
@@ -19766,6 +19766,493 @@ export interface components {
             /** Format: int32 */
             size?: number;
         };
+        ApiResponsePageResponseCasRegistrationListItem: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageResponseCasRegistrationListItem"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        CasRegistrationListItem: {
+            id?: string;
+            membershipId?: string;
+            displayName?: string;
+            subject?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "CONSUMED" | "REVOKED";
+        };
+        PageResponseCasRegistrationListItem: {
+            items?: components["schemas"]["CasRegistrationListItem"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponsePageResponseLdapRegistrationCandidateResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageResponseLdapRegistrationCandidateResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        LdapRegistrationCandidateResponse: {
+            membershipId?: string;
+            displayName?: string;
+        };
+        PageResponseLdapRegistrationCandidateResponse: {
+            items?: components["schemas"]["LdapRegistrationCandidateResponse"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponsePageResponseLoginConnectionRevisionResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageResponseLoginConnectionRevisionResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        PageResponseLoginConnectionRevisionResponse: {
+            items?: components["schemas"]["LoginConnectionRevisionResponse"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponsePageResponseLdapRegistrationListItem: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageResponseLdapRegistrationListItem"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        LdapRegistrationListItem: {
+            id?: string;
+            membershipId?: string;
+            displayName?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "CONSUMED" | "REVOKED";
+        };
+        PageResponseLdapRegistrationListItem: {
+            items?: components["schemas"]["LdapRegistrationListItem"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponsePageResponseLdapBindingResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageResponseLdapBindingResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        LdapBindingResponse: {
+            id?: string;
+            userId?: string;
+            displayName?: string;
+            status?: string;
+        };
+        PageResponseLdapBindingResponse: {
+            items?: components["schemas"]["LdapBindingResponse"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponsePageResponseSamlConnectionAuditItem: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageResponseSamlConnectionAuditItem"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        PageResponseSamlConnectionAuditItem: {
+            items?: components["schemas"]["SamlConnectionAuditItem"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        SamlConnectionAuditItem: {
+            /** Format: int64 */
+            id?: number;
+            action?: string;
+            category?: string;
+            result?: string;
+            revisionId?: string;
+            requestId?: string;
+            actorUserId?: string;
+            /** Format: date-time */
+            timestamp?: string;
+        };
+        ApiResponseLoginConnectionManagementResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["LoginConnectionManagementResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        LoginConnectionManagementResponse: {
+            enabled?: boolean;
+            ldapEnabled?: boolean;
+            casEnabled?: boolean;
+            samlEnabled?: boolean;
+            dingtalkEnabled?: boolean;
+            wecomEnabled?: boolean;
+            gatewayEnabled?: boolean;
+        };
+        ApiResponseListLinkOption: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["LinkOption"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        LinkOption: {
+            connectionId?: string;
+            displayName?: string;
+        };
+        ApiResponseLdapSyncIndex: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["LdapSyncIndex"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        LdapSyncIndex: {
+            enabled?: boolean;
+            templates?: components["schemas"]["LdapSyncTemplate"][];
+            sources?: components["schemas"]["LdapSyncSource"][];
+            canManage?: boolean;
+            canRotate?: boolean;
+            canSuspendMembers?: boolean;
+            canRegister?: boolean;
+            /** Format: int32 */
+            minIntervalMinutes?: number;
+        };
+        LdapSyncTemplate: {
+            key?: string;
+            type?: string;
+            authority?: string;
+            url?: string;
+            baseDn?: string;
+            groupBaseDn?: string;
+            loginAttributes?: string[];
+            profileAttributes?: string[];
+            memberAttributes?: string[];
+            stableAttribute?: string;
+            groupIdAttribute?: string;
+            supportsDisable?: boolean;
+            loginConnectionId?: string;
+            disableAttribute?: string;
+        };
+        ApiResponseListLdapSyncRun: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["LdapSyncRun"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ApiResponseListLdapSyncCandidate: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["LdapSyncCandidate"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        LdapSyncCandidate: {
+            membershipId?: string;
+            label?: string;
+            loginName?: string;
+            groups?: string[];
+        };
+        ApiResponseListGatewaySelfLinkOption: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["GatewaySelfLinkOption"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        GatewaySelfLinkOption: {
+            connectionId: string;
+            displayName: string;
+            passwordAvailable?: boolean;
+            oidcAvailable?: boolean;
+        };
+        ApiResponseListOrganizationDomainResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["OrganizationDomainResponse"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ApiResponseFeishuDirectoryIndex: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["FeishuDirectoryIndex"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        DirectoryPullProfile: {
+            key?: string;
+            /** @enum {string} */
+            protocol?: "SCIM_2_0" | "FEISHU" | "LDAP" | "AD" | "DINGTALK" | "WECOM";
+            groupId?: string;
+        };
+        DirectoryReceipt: {
+            connectionId?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: int32 */
+            httpStatus?: number;
+        };
+        FeishuDirectoryIndex: {
+            enabled?: boolean;
+            sources?: components["schemas"]["FeishuDirectorySource"][];
+            profiles?: components["schemas"]["DirectoryPullProfile"][];
+            schedulingEnabled?: boolean;
+            receipts?: components["schemas"]["DirectoryReceipt"][];
+        };
+        ApiResponseListFeishuDirectoryRun: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["FeishuDirectoryRun"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ApiResponsePageResponseOrganizationDirectoryEmployeeSummary: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["PageResponseOrganizationDirectoryEmployeeSummary"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        OrganizationDirectoryEmployeePendingRegistration: {
+            claimId: string;
+            loginConnectionId: string;
+        };
+        OrganizationDirectoryEmployeeSummary: {
+            membershipId: string;
+            displayName?: string;
+            /** @enum {string} */
+            source: "SCIM_2_0" | "FEISHU" | "LDAP" | "AD" | "DINGTALK" | "WECOM";
+            /** @enum {string} */
+            membershipStatus: "INVITED" | "PROVISIONED" | "ACTIVE" | "SUSPENDED" | "DEPROVISIONED";
+            oidcLinked: boolean;
+            pendingRegistration?: components["schemas"]["OrganizationDirectoryEmployeePendingRegistration"];
+            registrationAllowed: boolean;
+        };
+        PageResponseOrganizationDirectoryEmployeeSummary: {
+            items?: components["schemas"]["OrganizationDirectoryEmployeeSummary"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        ApiResponseOrganizationDirectoryEmployeeResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["OrganizationDirectoryEmployeeResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        OrganizationDirectoryEmployeeResponse: {
+            membershipId: string;
+            displayName?: string;
+            /** @enum {string} */
+            source: "SCIM_2_0" | "FEISHU" | "LDAP" | "AD" | "DINGTALK" | "WECOM";
+            /** @enum {string} */
+            membershipStatus: "INVITED" | "PROVISIONED" | "ACTIVE" | "SUSPENDED" | "DEPROVISIONED";
+            oidcLinked: boolean;
+            pendingRegistration?: components["schemas"]["OrganizationDirectoryEmployeePendingRegistration"];
+            registrationAllowed: boolean;
+            directoryConnectionId?: string;
+        };
+        ApiResponseOrganizationDirectoryEmployeeAccessResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["OrganizationDirectoryEmployeeAccessResponse"];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        OrganizationDirectoryEmployeeAccessResponse: {
+            groups: components["schemas"]["OrganizationDirectoryEmployeeGroup"][];
+            namespaces: components["schemas"]["OrganizationDirectoryEmployeeNamespaceAccess"][];
+            groupsUnavailable: boolean;
+            namespacesUnavailable: boolean;
+        };
+        OrganizationDirectoryEmployeeDirectoryAccess: {
+            mappingId: string;
+            groupDisplayName?: string;
+            /** @enum {string} */
+            mappingStatus: "ACTIVE" | "SUSPENDED" | "ARCHIVED";
+            /** @enum {string} */
+            role: "OWNER" | "ADMIN" | "MEMBER";
+            /** @enum {string} */
+            grantStatus?: "ACTIVE" | "REVOKED";
+            /** @enum {string} */
+            grantedRole?: "OWNER" | "ADMIN" | "MEMBER";
+            firstLoginApprovalPending?: boolean;
+            currentGroupMember: boolean;
+            latestRunId?: string;
+            latestRunStatus?: string;
+            /** Format: date-time */
+            lastAppliedAt?: string;
+            /** @enum {string} */
+            pendingAction?: "ADD" | "UPDATE" | "REMOVE";
+            previewExpired?: boolean;
+            canManage: boolean;
+        };
+        OrganizationDirectoryEmployeeGroup: {
+            id: string;
+            displayName?: string;
+            /** @enum {string} */
+            source: "SCIM_2_0" | "FEISHU" | "LDAP" | "AD" | "DINGTALK" | "WECOM";
+        };
+        OrganizationDirectoryEmployeeNamespaceAccess: {
+            namespaceSlug: string;
+            namespaceDisplayName?: string;
+            directory: components["schemas"]["OrganizationDirectoryEmployeeDirectoryAccess"][];
+            /** @enum {string} */
+            manualRole?: "OWNER" | "ADMIN" | "MEMBER";
+            /** @enum {string} */
+            effectiveRole?: "OWNER" | "ADMIN" | "MEMBER";
+            canManageOwnership: boolean;
+        };
+        ApiResponseListDirectoryConnectionResponse: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["DirectoryConnectionResponse"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        ScimListResponse: {
+            schemas?: string[];
+            /** Format: int32 */
+            totalResults?: number;
+            /** Format: int32 */
+            startIndex?: number;
+            /** Format: int32 */
+            itemsPerPage?: number;
+            Resources?: components["schemas"]["ScimUserResource"][];
+        };
+        ScimGroupListResponse: {
+            schemas?: string[];
+            /** Format: int64 */
+            totalResults?: number;
+            /** Format: int32 */
+            startIndex?: number;
+            /** Format: int32 */
+            itemsPerPage?: number;
+            Resources?: components["schemas"]["ScimGroupResource"][];
+        };
+        ApiResponseListCasSelfLinkOption: {
+            /** Format: int32 */
+            code?: number;
+            msg?: string;
+            data?: components["schemas"]["CasSelfLinkOption"][];
+            /** Format: date-time */
+            timestamp?: string;
+            requestId?: string;
+            errorCode?: string;
+            errorArgs?: string[];
+        };
+        CasSelfLinkOption: {
+            connectionId?: string;
+            displayName?: string;
+        };
         ApiResponseListing: {
             /** Format: int32 */
             code?: number;
@@ -20097,500 +20584,6 @@ export interface components {
             registryId: string;
             draftNamespaces: string[];
             externalAuthorities: string[];
-        };
-        ApiResponsePageResponseCasRegistrationListItem: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["PageResponseCasRegistrationListItem"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        CasRegistrationListItem: {
-            id?: string;
-            membershipId?: string;
-            displayName?: string;
-            subject?: string;
-            /** @enum {string} */
-            status?: "PENDING" | "CONSUMED" | "REVOKED";
-        };
-        PageResponseCasRegistrationListItem: {
-            items?: components["schemas"]["CasRegistrationListItem"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-        };
-        ApiResponsePageResponseLdapRegistrationCandidateResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["PageResponseLdapRegistrationCandidateResponse"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        LdapRegistrationCandidateResponse: {
-            membershipId?: string;
-            displayName?: string;
-        };
-        PageResponseLdapRegistrationCandidateResponse: {
-            items?: components["schemas"]["LdapRegistrationCandidateResponse"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-        };
-        ApiResponsePageResponseLoginConnectionRevisionResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["PageResponseLoginConnectionRevisionResponse"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        PageResponseLoginConnectionRevisionResponse: {
-            items?: components["schemas"]["LoginConnectionRevisionResponse"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-        };
-        ApiResponsePageResponseLdapRegistrationListItem: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["PageResponseLdapRegistrationListItem"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        LdapRegistrationListItem: {
-            id?: string;
-            membershipId?: string;
-            displayName?: string;
-            /** @enum {string} */
-            status?: "PENDING" | "CONSUMED" | "REVOKED";
-        };
-        PageResponseLdapRegistrationListItem: {
-            items?: components["schemas"]["LdapRegistrationListItem"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-        };
-        ApiResponsePageResponseLdapBindingResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["PageResponseLdapBindingResponse"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        LdapBindingResponse: {
-            id?: string;
-            userId?: string;
-            displayName?: string;
-            status?: string;
-        };
-        PageResponseLdapBindingResponse: {
-            items?: components["schemas"]["LdapBindingResponse"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-        };
-        ApiResponsePageResponseSamlConnectionAuditItem: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["PageResponseSamlConnectionAuditItem"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        PageResponseSamlConnectionAuditItem: {
-            items?: components["schemas"]["SamlConnectionAuditItem"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-        };
-        SamlConnectionAuditItem: {
-            /** Format: int64 */
-            id?: number;
-            action?: string;
-            category?: string;
-            result?: string;
-            revisionId?: string;
-            requestId?: string;
-            actorUserId?: string;
-            /** Format: date-time */
-            timestamp?: string;
-        };
-        ApiResponseLoginConnectionManagementResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["LoginConnectionManagementResponse"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        LoginConnectionManagementResponse: {
-            enabled?: boolean;
-            ldapEnabled?: boolean;
-            casEnabled?: boolean;
-            samlEnabled?: boolean;
-            dingtalkEnabled?: boolean;
-            wecomEnabled?: boolean;
-            gatewayEnabled?: boolean;
-        };
-        ApiResponseListLinkOption: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["LinkOption"][];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        LinkOption: {
-            connectionId?: string;
-            displayName?: string;
-        };
-        ApiResponseLdapSyncIndex: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["LdapSyncIndex"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        LdapSyncIndex: {
-            enabled?: boolean;
-            templates?: components["schemas"]["LdapSyncTemplate"][];
-            sources?: components["schemas"]["LdapSyncSource"][];
-            canManage?: boolean;
-            canRotate?: boolean;
-            canSuspendMembers?: boolean;
-            canRegister?: boolean;
-            /** Format: int32 */
-            minIntervalMinutes?: number;
-        };
-        LdapSyncTemplate: {
-            key?: string;
-            type?: string;
-            authority?: string;
-            url?: string;
-            baseDn?: string;
-            groupBaseDn?: string;
-            loginAttributes?: string[];
-            profileAttributes?: string[];
-            memberAttributes?: string[];
-            stableAttribute?: string;
-            groupIdAttribute?: string;
-            supportsDisable?: boolean;
-            loginConnectionId?: string;
-            disableAttribute?: string;
-        };
-        ApiResponseListLdapSyncRun: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["LdapSyncRun"][];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        ApiResponseListLdapSyncCandidate: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["LdapSyncCandidate"][];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        LdapSyncCandidate: {
-            membershipId?: string;
-            label?: string;
-            loginName?: string;
-            groups?: string[];
-        };
-        ApiResponseListGatewaySelfLinkOption: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["GatewaySelfLinkOption"][];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        GatewaySelfLinkOption: {
-            connectionId: string;
-            displayName: string;
-            passwordAvailable?: boolean;
-            oidcAvailable?: boolean;
-        };
-        ApiResponseListOrganizationDomainResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["OrganizationDomainResponse"][];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        ApiResponseFeishuDirectoryIndex: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["FeishuDirectoryIndex"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        DirectoryPullProfile: {
-            key?: string;
-            /** @enum {string} */
-            protocol?: "SCIM_2_0" | "FEISHU" | "LDAP" | "AD" | "DINGTALK" | "WECOM";
-            groupId?: string;
-        };
-        DirectoryReceipt: {
-            connectionId?: string;
-            /** Format: date-time */
-            receivedAt?: string;
-            /** Format: int32 */
-            httpStatus?: number;
-        };
-        FeishuDirectoryIndex: {
-            enabled?: boolean;
-            sources?: components["schemas"]["FeishuDirectorySource"][];
-            profiles?: components["schemas"]["DirectoryPullProfile"][];
-            schedulingEnabled?: boolean;
-            receipts?: components["schemas"]["DirectoryReceipt"][];
-        };
-        Receipt: {
-            connectionId?: string;
-            /** Format: date-time */
-            receivedAt?: string;
-            /** Format: int32 */
-            httpStatus?: number;
-        };
-        ApiResponseListFeishuDirectoryRun: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["FeishuDirectoryRun"][];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        ApiResponsePageResponseOrganizationDirectoryEmployeeSummary: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["PageResponseOrganizationDirectoryEmployeeSummary"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        OrganizationDirectoryEmployeePendingRegistration: {
-            claimId: string;
-            loginConnectionId: string;
-        };
-        OrganizationDirectoryEmployeeSummary: {
-            membershipId: string;
-            displayName?: string;
-            /** @enum {string} */
-            source: "SCIM_2_0" | "FEISHU" | "LDAP" | "AD" | "DINGTALK" | "WECOM";
-            /** @enum {string} */
-            membershipStatus: "INVITED" | "PROVISIONED" | "ACTIVE" | "SUSPENDED" | "DEPROVISIONED";
-            oidcLinked: boolean;
-            pendingRegistration?: components["schemas"]["OrganizationDirectoryEmployeePendingRegistration"];
-            registrationAllowed: boolean;
-        };
-        PageResponseOrganizationDirectoryEmployeeSummary: {
-            items?: components["schemas"]["OrganizationDirectoryEmployeeSummary"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-        };
-        ApiResponseOrganizationDirectoryEmployeeResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["OrganizationDirectoryEmployeeResponse"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        OrganizationDirectoryEmployeeResponse: {
-            membershipId: string;
-            displayName?: string;
-            /** @enum {string} */
-            source: "SCIM_2_0" | "FEISHU" | "LDAP" | "AD" | "DINGTALK" | "WECOM";
-            /** @enum {string} */
-            membershipStatus: "INVITED" | "PROVISIONED" | "ACTIVE" | "SUSPENDED" | "DEPROVISIONED";
-            oidcLinked: boolean;
-            pendingRegistration?: components["schemas"]["OrganizationDirectoryEmployeePendingRegistration"];
-            registrationAllowed: boolean;
-            directoryConnectionId?: string;
-        };
-        ApiResponseOrganizationDirectoryEmployeeAccessResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["OrganizationDirectoryEmployeeAccessResponse"];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        OrganizationDirectoryEmployeeAccessResponse: {
-            groups: components["schemas"]["OrganizationDirectoryEmployeeGroup"][];
-            namespaces: components["schemas"]["OrganizationDirectoryEmployeeNamespaceAccess"][];
-            groupsUnavailable: boolean;
-            namespacesUnavailable: boolean;
-        };
-        OrganizationDirectoryEmployeeDirectoryAccess: {
-            mappingId: string;
-            groupDisplayName?: string;
-            /** @enum {string} */
-            mappingStatus: "ACTIVE" | "SUSPENDED" | "ARCHIVED";
-            /** @enum {string} */
-            role: "OWNER" | "ADMIN" | "MEMBER";
-            /** @enum {string} */
-            grantStatus?: "ACTIVE" | "REVOKED";
-            /** @enum {string} */
-            grantedRole?: "OWNER" | "ADMIN" | "MEMBER";
-            firstLoginApprovalPending?: boolean;
-            currentGroupMember: boolean;
-            latestRunId?: string;
-            latestRunStatus?: string;
-            /** Format: date-time */
-            lastAppliedAt?: string;
-            /** @enum {string} */
-            pendingAction?: "ADD" | "UPDATE" | "REMOVE";
-            previewExpired?: boolean;
-            canManage: boolean;
-        };
-        OrganizationDirectoryEmployeeGroup: {
-            id: string;
-            displayName?: string;
-            /** @enum {string} */
-            source: "SCIM_2_0" | "FEISHU" | "LDAP" | "AD" | "DINGTALK" | "WECOM";
-        };
-        OrganizationDirectoryEmployeeNamespaceAccess: {
-            namespaceSlug: string;
-            namespaceDisplayName?: string;
-            directory: components["schemas"]["OrganizationDirectoryEmployeeDirectoryAccess"][];
-            /** @enum {string} */
-            manualRole?: "OWNER" | "ADMIN" | "MEMBER";
-            /** @enum {string} */
-            effectiveRole?: "OWNER" | "ADMIN" | "MEMBER";
-            canManageOwnership: boolean;
-        };
-        ApiResponseListDirectoryConnectionResponse: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["DirectoryConnectionResponse"][];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        ScimListResponse: {
-            schemas?: string[];
-            /** Format: int32 */
-            totalResults?: number;
-            /** Format: int32 */
-            startIndex?: number;
-            /** Format: int32 */
-            itemsPerPage?: number;
-            Resources?: components["schemas"]["ScimUserResource"][];
-        };
-        ScimGroupListResponse: {
-            schemas?: string[];
-            /** Format: int64 */
-            totalResults?: number;
-            /** Format: int32 */
-            startIndex?: number;
-            /** Format: int32 */
-            itemsPerPage?: number;
-            Resources?: components["schemas"]["ScimGroupResource"][];
-        };
-        ApiResponseListCasSelfLinkOption: {
-            /** Format: int32 */
-            code?: number;
-            msg?: string;
-            data?: components["schemas"]["CasSelfLinkOption"][];
-            /** Format: date-time */
-            timestamp?: string;
-            requestId?: string;
-            errorCode?: string;
-            errorArgs?: string[];
-        };
-        CasSelfLinkOption: {
-            connectionId?: string;
-            displayName?: string;
         };
         ApiResponseListAuthProviderResponse: {
             /** Format: int32 */
@@ -29243,317 +29236,6 @@ export interface operations {
             };
         };
     };
-    listGovernanceSources: {
-        parameters: {
-            query?: {
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseListing"];
-                };
-            };
-        };
-    };
-    registerGovernanceSource: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Registration"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseDetails"];
-                };
-            };
-        };
-    };
-    rotateGovernanceSourceCredential: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sourceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IssueRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseIssuedCredential"];
-                };
-            };
-        };
-    };
-    revokeGovernanceSourceCredential: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sourceId: string;
-                credentialId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseCredentialState"];
-                };
-            };
-        };
-    };
-    receiveGovernanceRunEvent: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RunEvent"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseReceipt"];
-                };
-            };
-        };
-    };
-    createGovernanceFeedback: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeedbackCreateRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseFeedbackEntry"];
-                };
-            };
-        };
-    };
-    listGovernanceAssets: {
-        parameters: {
-            query?: {
-                q?: string;
-                assetType?: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
-                namespace?: string;
-                ownerId?: string;
-                businessCategory?: string;
-                state?: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
-                sourceMode?: "native_registry" | "descriptor" | "external";
-                /** @description Zero-based page number */
-                page?: number;
-                /** @description Page size, 1–100 */
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageAsset"];
-                };
-            };
-        };
-    };
-    registerGovernanceAsset: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseDraftResult"];
-                };
-            };
-        };
-    };
-    listGovernanceAssetVersions: {
-        parameters: {
-            query?: {
-                /** @description Zero-based page number */
-                page?: number;
-                /** @description Page size, 1–100 */
-                size?: number;
-            };
-            header?: never;
-            path: {
-                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
-                stableId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponsePageDraft"];
-                };
-            };
-        };
-    };
-    createGovernanceAssetVersion: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
-                stableId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VersionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseDraft"];
-                };
-            };
-        };
-    };
-    submitGovernanceAssetVersion: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
-                stableId: string;
-                immutableVersionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SubmitRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseDraft"];
-                };
-            };
-        };
-    };
-    reviewGovernanceAssetVersion: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
-                stableId: string;
-                immutableVersionId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiResponseReviewResult"];
-                };
-            };
-        };
-    };
     startWorkplaceLink: {
         parameters: {
             query?: never;
@@ -32856,6 +32538,317 @@ export interface operations {
             };
         };
     };
+    listGovernanceSources: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListing"];
+                };
+            };
+        };
+    };
+    registerGovernanceSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registration"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDetails"];
+                };
+            };
+        };
+    };
+    rotateGovernanceSourceCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseIssuedCredential"];
+                };
+            };
+        };
+    };
+    revokeGovernanceSourceCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+                credentialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseCredentialState"];
+                };
+            };
+        };
+    };
+    receiveGovernanceRunEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunEvent"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReceipt"];
+                };
+            };
+        };
+    };
+    createGovernanceFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseFeedbackEntry"];
+                };
+            };
+        };
+    };
+    listGovernanceAssets: {
+        parameters: {
+            query?: {
+                q?: string;
+                assetType?: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                namespace?: string;
+                ownerId?: string;
+                businessCategory?: string;
+                state?: "ungoverned" | "draft" | "pending" | "approved" | "disabled" | "archived";
+                sourceMode?: "native_registry" | "descriptor" | "external";
+                /** @description Zero-based page number */
+                page?: number;
+                /** @description Page size, 1–100 */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageAsset"];
+                };
+            };
+        };
+    };
+    registerGovernanceAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDraftResult"];
+                };
+            };
+        };
+    };
+    listGovernanceAssetVersions: {
+        parameters: {
+            query?: {
+                /** @description Zero-based page number */
+                page?: number;
+                /** @description Page size, 1–100 */
+                size?: number;
+            };
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponsePageDraft"];
+                };
+            };
+        };
+    };
+    createGovernanceAssetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDraft"];
+                };
+            };
+        };
+    };
+    submitGovernanceAssetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseDraft"];
+                };
+            };
+        };
+    };
+    reviewGovernanceAssetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assetType: "skill" | "suite" | "workflow" | "agent" | "tool" | "contract" | "prompt_rules" | "knowledge";
+                stableId: string;
+                immutableVersionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseReviewResult"];
+                };
+            };
+        };
+    };
     redeemEnterpriseSetupLink: {
         parameters: {
             query?: never;
@@ -35763,8 +35756,6 @@ export interface operations {
         parameters: {
             query?: {
                 skillVersionId?: number;
-            };
-            query?: {
                 skillId?: number;
             };
             header?: never;
@@ -35792,8 +35783,6 @@ export interface operations {
         parameters: {
             query?: {
                 skillVersionId?: number;
-            };
-            query?: {
                 skillId?: number;
             };
             header?: never;
@@ -35877,8 +35866,6 @@ export interface operations {
         parameters: {
             query?: {
                 skillVersionId?: number;
-            };
-            query?: {
                 skillId?: number;
             };
             header?: never;
@@ -35914,8 +35901,6 @@ export interface operations {
         parameters: {
             query?: {
                 skillVersionId?: number;
-            };
-            query?: {
                 skillId?: number;
             };
             header?: never;
@@ -35951,8 +35936,6 @@ export interface operations {
         parameters: {
             query?: {
                 skillVersionId?: number;
-            };
-            query?: {
                 skillId?: number;
             };
             header?: never;
@@ -36004,8 +35987,6 @@ export interface operations {
         parameters: {
             query?: {
                 skillVersionId?: number;
-            };
-            query?: {
                 skillId?: number;
             };
             header?: never;
