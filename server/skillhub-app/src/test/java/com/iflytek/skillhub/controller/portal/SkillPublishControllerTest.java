@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.iflytek.skillhub.domain.skill.validation.PackageEntry;
 import org.mockito.ArgumentMatchers;
@@ -17,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.iflytek.skillhub.TestRedisConfig;
 import com.iflytek.skillhub.auth.device.DeviceAuthService;
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
+import com.iflytek.skillhub.auth.token.ApiTokenAuthenticationFilter;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberRepository;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillVersion;
@@ -24,6 +26,7 @@ import com.iflytek.skillhub.domain.skill.service.SkillSelectionRequiredException
 import com.iflytek.skillhub.domain.skill.SkillVersionStatus;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
 import com.iflytek.skillhub.domain.skill.service.SkillPublishService;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import com.iflytek.skillhub.metrics.SkillHubMetrics;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -32,6 +35,8 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -43,6 +48,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -57,6 +63,9 @@ class SkillPublishControllerTest {
     private SkillPublishService skillPublishService;
 
     @MockitoBean
+    private ManagedSkillSubmission managedSubmission;
+
+    @MockitoBean
     private NamespaceMemberRepository namespaceMemberRepository;
 
     @MockitoBean
@@ -64,6 +73,43 @@ class SkillPublishControllerTest {
 
     @MockitoBean
     private SkillHubMetrics skillHubMetrics;
+
+    private MockMultipartHttpServletRequestBuilder managedPublish() throws Exception {
+        String path = "/api/web/skills/managed/publish";
+        given(managedSubmission.protectsNamespace("managed")).willReturn(true);
+        given(managedSubmission.allowsRoute(path, 27L)).willReturn(true);
+        var principal = new PlatformPrincipal("author", "author", null, null, "api_token",
+                Set.of("USER"), Set.of("skill:submit"));
+        var auth = new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("ROLE_USER"), new SimpleGrantedAuthority("SCOPE_skill:submit")));
+        return multipart(path)
+                .file(new MockMultipartFile("file", "skill.zip", "application/zip", buildZipBytes()))
+                .param("visibility", "NAMESPACE_ONLY")
+                .requestAttr(ApiTokenAuthenticationFilter.AUTHENTICATED_TOKEN_ID, 27L)
+                .with(authentication(auth)).with(csrf());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"changelog,Release notes", "skillId,202"})
+    void managedPublishRejectsUnsupportedParameters(String parameter, String value) throws Exception {
+        mockMvc.perform(managedPublish().param(parameter, value))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value(403));
+        verifyNoInteractions(skillPublishService);
+    }
+
+    @Test
+    void managedPublishAcceptsBlankReleaseNotes() throws Exception {
+        var version = new SkillVersion(12L, "1.0.0", "author");
+        version.setStatus(SkillVersionStatus.PENDING_REVIEW);
+        given(skillPublishService.publishManagedSubmission(eq("managed"), anyList(), eq("author"),
+                eq(SkillVisibility.NAMESPACE_ONLY), eq(Set.of("USER")), eq(false),
+                eq(Set.of("skill:submit")), eq(27L)))
+                .willReturn(new SkillPublishService.PublishResult(12L, "demo-skill", version));
+        mockMvc.perform(managedPublish().param("changelog", "  "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.skillId").value(12));
+    }
 
     @Test
     void publish_recordsMetricsAfterSuccess() throws Exception {

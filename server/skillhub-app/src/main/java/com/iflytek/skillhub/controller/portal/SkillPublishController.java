@@ -112,7 +112,8 @@ public class SkillPublishController extends BaseApiController {
                 || !managedSubmission.allowsRoute(RouteSecurityPolicyRegistry.requestPath(request), tokenId)
                 || avatarAction != SkillPublishAppService.AvatarAction.KEEP || avatarUploadId != null
                 || displayName != null || shortDescription != null
-                || overview != null || resetPresentation)) {
+                || overview != null || resetPresentation
+                || (changelog != null && !changelog.isBlank()) || skillId != null)) {
             throw ManagedSkillSubmission.denied();
         }
         SkillVisibility skillVisibility = SkillVisibility.valueOf(visibility.toUpperCase());
