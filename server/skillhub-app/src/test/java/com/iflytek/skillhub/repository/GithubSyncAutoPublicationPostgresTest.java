@@ -23,6 +23,7 @@ import com.iflytek.skillhub.domain.security.ScannerType;
 import com.iflytek.skillhub.domain.security.SecurityScanResponse;
 import com.iflytek.skillhub.domain.security.SecurityScanService;
 import com.iflytek.skillhub.domain.security.SecurityVerdict;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import com.iflytek.skillhub.domain.skill.service.SkillGovernanceService;
 import com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
@@ -78,7 +79,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-@Import({SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class,
+@Import({SkillOwnerAccessPolicy.class, JpaSkillRepositoryAdapter.class, ManagedSkillSubmission.class,
         ReviewService.class, ReviewPermissionChecker.class, ReviewAutoPublicationHandoff.class,
         NamespaceService.class, NamespaceAccessService.class, NamespaceAccessPolicy.class,
         JdbcNamespaceEntitlementRepository.class,

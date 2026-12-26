@@ -5,6 +5,7 @@ import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.event.ReviewApprovedEvent;
 import com.iflytek.skillhub.domain.security.SecurityScanService;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import com.iflytek.skillhub.domain.skill.service.SkillHardDeleteService;
 import com.iflytek.skillhub.domain.skill.service.SkillStorageDeletionCompensationService;
 import com.iflytek.skillhub.infra.jpa.JdbcGithubSyncCapacityGate;
@@ -45,7 +46,8 @@ import static org.awaitility.Awaitility.await;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @Testcontainers
-@Import({SkillHardDeleteService.class, AuditLogService.class, GithubSyncedSkillHardDeletePostgresTest.Config.class})
+@Import({SkillHardDeleteService.class, AuditLogService.class, ManagedSkillSubmission.class,
+        GithubSyncedSkillHardDeletePostgresTest.Config.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class GithubSyncedSkillHardDeletePostgresTest {
     private static final String COMMIT = "a".repeat(40);

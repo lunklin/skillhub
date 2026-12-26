@@ -28,6 +28,7 @@ import com.iflytek.skillhub.domain.skill.handover.SkillHandoverKind;
 import com.iflytek.skillhub.domain.skill.handover.SkillHandoverRequest;
 import com.iflytek.skillhub.domain.skill.handover.SkillHandoverService;
 import com.iflytek.skillhub.domain.skill.handover.SkillHandoverStatus;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import com.iflytek.skillhub.domain.skill.service.SkillGovernanceService;
 import com.iflytek.skillhub.domain.skill.service.SkillResponsibilityResolver;
 import com.iflytek.skillhub.domain.user.UserAccount;
@@ -95,7 +96,7 @@ import static org.mockito.Mockito.mock;
         com.iflytek.skillhub.domain.skill.conversion.SkillOwnershipConversionService.class,
         JpaSkillOwnershipConversionRepositoryAdapter.class,
         com.iflytek.skillhub.domain.audit.AuditLogService.class,
-        ReviewAutoPublicationHandoff.class,
+        ReviewAutoPublicationHandoff.class, ManagedSkillSubmission.class,
         SkillHandoverReviewConcurrencyPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SkillHandoverReviewConcurrencyPostgresTest {
