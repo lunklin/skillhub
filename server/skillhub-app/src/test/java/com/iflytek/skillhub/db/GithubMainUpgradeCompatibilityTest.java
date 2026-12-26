@@ -22,7 +22,7 @@ class GithubMainUpgradeCompatibilityTest {
         var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         Flyway.configure().dataSource(source).locations("classpath:db/migration").target("75").load().migrate();
         var jdbc = new JdbcTemplate(source);
-        var releasedHistory = jdbc.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version::int <= 75 ORDER BY installed_rank");
+        var releasedHistory = jdbc.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE split_part(version, '.', 1)::int <= 75 ORDER BY installed_rank");
         jdbc.update("INSERT INTO user_account(id,display_name) VALUES ('main-upgrade-owner','Main owner')");
         long namespace = jdbc.queryForObject("INSERT INTO namespace(slug,display_name,type,created_by) VALUES ('main-upgrade','Main team','TEAM','main-upgrade-owner') RETURNING id", Long.class);
         long skill = jdbc.queryForObject("INSERT INTO skill(namespace_id,slug,owner_id,display_name,summary,visibility,active_avatar_id,active_avatar_audience) VALUES (?,'existing','main-upgrade-owner','Published title','Published summary','PRIVATE',777,'PRIVATE') RETURNING id", Long.class, namespace);
@@ -37,8 +37,8 @@ class GithubMainUpgradeCompatibilityTest {
         flyway.migrate();
         flyway.validate();
 
-        assertThat(jdbc.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE version::int <= 75 ORDER BY installed_rank")).isEqualTo(releasedHistory);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success AND version::int BETWEEN 76 AND 119", Integer.class)).isEqualTo(44);
+        assertThat(jdbc.queryForList("SELECT version,checksum FROM flyway_schema_history WHERE split_part(version, '.', 1)::int <= 75 ORDER BY installed_rank")).isEqualTo(releasedHistory);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success AND split_part(version, '.', 1)::int BETWEEN 76 AND 119", Integer.class)).isEqualTo(44);
         assertThat(jdbc.queryForObject("SELECT display_name FROM skill WHERE id=?", String.class, skill)).isEqualTo("Published title");
         assertThat(jdbc.queryForObject("SELECT active_avatar_id FROM skill WHERE id=?", Long.class, skill)).isEqualTo(777L);
         assertThat(jdbc.queryForObject("SELECT latest_version_id FROM skill WHERE id=?", Long.class, skill)).isEqualTo(version);
