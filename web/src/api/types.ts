@@ -23,6 +23,24 @@ export interface AuthMethod {
   actionUrl: string
 }
 
+export interface EnterpriseLoginOption {
+  displayName: string
+  actionUrl: string
+  protocol?: components['schemas']['LoginOption']['protocol']
+}
+
+export interface EnterpriseLoginOrganization {
+  slug: string
+  displayName: string
+  loginOptions: EnterpriseLoginOption[]
+  loginPolicyState?: string
+}
+
+export interface EnterpriseLoginDiscovery {
+  publicMethods: AuthMethod[]
+  organizations: EnterpriseLoginOrganization[]
+}
+
 export interface LocalAuthCapabilities {
   passwordLoginEnabled: boolean
   selfRegistrationEnabled: boolean

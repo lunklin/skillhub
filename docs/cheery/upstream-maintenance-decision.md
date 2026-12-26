@@ -1,6 +1,7 @@
 # CHEERY SkillHub 上游跟進策略
 
-- 已核定 **A｜按需同步**。查核及決策日期為 2026-12-05。[負責人在 Issue #58 的決策](https://github.com/lunklin/skillhub/issues/58#issuecomment-7439805716)
+- 2026-12-26 負責人改為**一次整批合併上游**（`iflytek/skillhub` `25f9532a`），在分支 `sync/upstream-2026-12-26` 合併、驗證，經本人驗收後才併入 `main`。此次合併以下方「2026-12-26 整批合併」為準；之後是否回到按需同步，另行決策。
+- 原核定 **A｜按需同步**。查核及決策日期為 2026-12-05。[負責人在 Issue #58 的決策](https://github.com/lunklin/skillhub/issues/58#issuecomment-7439805716)
 
 保留 [Issue #3](https://github.com/lunklin/skillhub/issues/3) 承諾的上游同步能力，以逐案評估、選擇性移植的方式履行。優先評估安全修補，每次另開 Issue，記錄來源提交及相依變更，評估 Git 衝突、驗證授權回歸和遷移相容性，經負責人批准才移植。整批合併上游在策略範圍外。私有 Registry、本地掃描和稽核的安全基線繼續適用。
 
@@ -82,3 +83,11 @@ for path in paths:
 PY
 git -C "$audit_repo" diff --no-renames --name-status "$fork" "$upstream" -- server/skillhub-app/src/main/resources/db/migration
 ```
+
+## 2026-12-26 整批合併
+
+- 範圍：Fork `e9717e0a` 與上游 `25f9532a`，共同祖先 `c6911c6f`。Fork 獨有 164 個提交，上游 420 個。`merge-tree` 共 70 個衝突檔案。
+- 遷移編號：上游 V128–V135 與 Fork 已發行的 V128–V135 撞號。Fork 腳本及校驗值不動，上游八支改為 `V135_1`–`V135_8`（Flyway 版號 135.1–135.8），順序不變；上游 V136 起照原號。已套用 Fork V135 的資料庫會依序套用 135.1 起的腳本。`FlywayMigrationGuardrailTest` 改為檢查主版號連號、135 子版號連號與 V10000 起的 Fork 區段。
+- Fork 新遷移仍使用 V10000–V19999。之後跟進上游時，上游原 V128–V135 已在本 Fork 改名，Git 會顯示改名；V160 起的新上游腳本不受影響。
+- 外連：上游新增的模型連線、任務探索、企業登入、目錄同步與前端分析，均由 `compose.cheery-security.yml` 固定關閉。
+- 已知產品規則衝突：Fork 的「移除成員後原所有者保留唯讀」（REQ-OWN-02）與上游「離開 TEAM 後原負責人不能讀內部內容，改用移交」相反。合併後程式碼採上游規則，待負責人決定。兩邊的 OpenSpec 分別保存在 `archive/2026-12-03-clarify-skill-ownership-transfer` 與 `…-upstream`。

@@ -6,7 +6,7 @@ import { APP_SHELL_PAGE_CLASS_NAME } from '@/app/page-shell-style'
 import { DashboardPageHeader } from '@/shared/components/dashboard-page-header'
 import {
   Star, Heart, Package, Boxes, Key, Shield, Flag, Globe, Library, ListChecks,
-  UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Github,
+  UserCog, Lock, Bell, Clock, ChevronDown, ChevronRight, Github, Building2, Link2,
 } from 'lucide-react'
 
 /**
@@ -41,6 +41,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
     items: [
       { key: 'profile', icon: UserCog, label: 'sidebar.profile', to: '/settings/profile', analyticsId: 'account.profile.open' },
       { key: 'security', icon: Lock, label: 'sidebar.security', to: '/settings/security', analyticsId: 'account.security.open', passwordCapability: true },
+      { key: 'accounts', icon: Link2, label: 'sidebar.accounts', to: '/settings/accounts', analyticsId: 'account.merge.open' },
       { key: 'notifications', icon: Bell, label: 'sidebar.notifications', to: '/settings/notifications', analyticsId: 'notification.settings.open' },
     ],
   },
@@ -52,6 +53,7 @@ export const SIDEBAR_GROUPS: SidebarGroup[] = [
       { key: 'assetCatalog', icon: Library, label: 'assetCatalog.title', to: '/dashboard/assets', catalogCapability: true },
       { key: 'governanceRuns', icon: ListChecks, label: 'runGovernance.title', to: '/dashboard/runs', catalogCapability: true },
       { key: 'namespaces', icon: Globe, label: 'sidebar.namespaces', to: '/dashboard/namespaces', analyticsId: 'namespace.list.open' },
+      { key: 'organizations', icon: Building2, label: 'sidebar.organizations', to: '/dashboard/organizations' },
       { key: 'stars', icon: Star, label: 'sidebar.stars', to: '/dashboard/stars', analyticsId: 'navigation.starred.open' },
       { key: 'subscriptions', icon: Heart, label: 'sidebar.subscriptions', to: '/dashboard/subscriptions', analyticsId: 'navigation.subscriptions.open' },
       { key: 'tokens', icon: Key, label: 'sidebar.tokens', to: '/dashboard/tokens', analyticsId: 'account.tokens.open' },

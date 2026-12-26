@@ -23,7 +23,7 @@ public class ApiTokenScopeService {
             ApiTokenScopes.LEGACY_PUBLISH, ApiTokenScopes.GOVERNANCE_ASSET_READ,
             ApiTokenScopes.GOVERNANCE_ASSET_DRAFT, ApiTokenScopes.GOVERNANCE_ASSET_REVIEW,
             ApiTokenScopes.GOVERNANCE_RUN_READ, ApiTokenScopes.GOVERNANCE_FEEDBACK_WRITE,
-            ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE);
+            ApiTokenScopes.GOVERNANCE_SOURCE_MANAGE, "namespace:read", "namespace:manage");
 
     private static final TypeReference<List<String>> STRING_LIST = new TypeReference<>() {
     };
@@ -35,6 +35,14 @@ public class ApiTokenScopeService {
                                 RouteSecurityPolicyRegistry routeSecurityPolicyRegistry) {
         this.objectMapper = objectMapper;
         this.routeSecurityPolicyRegistry = routeSecurityPolicyRegistry;
+    }
+
+    public Set<String> issuedScopes(com.iflytek.skillhub.auth.entity.ApiToken token) {
+        Set<String> scopes = parseScopes(token.getScopeJson());
+        if (token.isNamespaceScopesIssued()) return scopes;
+        Set<String> original = new LinkedHashSet<>(scopes);
+        original.removeAll(Set.of("namespace:read", "namespace:manage"));
+        return Set.copyOf(original);
     }
 
     public Set<String> parseScopes(String scopeJson) {
@@ -66,6 +74,7 @@ public class ApiTokenScopeService {
             capabilities.addAll(Set.of(ApiTokenScopes.SUBMIT, ApiTokenScopes.PUBLISH_PRIVATE,
                     ApiTokenScopes.MANAGE, ApiTokenScopes.SUITE_LEGACY_WRITE));
         }
+        if (capabilities.contains("namespace:manage")) capabilities.add("namespace:read");
         return Set.copyOf(capabilities);
     }
 

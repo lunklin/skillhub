@@ -242,36 +242,39 @@ public class SkillQueryService {
 
     public SkillDetailDTO getSkillDetail(String namespaceSlug, String skillSlug, String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
-        return getSkillDetailInternal(namespaceSlug, skillSlug, currentUserId, userNsRoles, Set.of());
+        return getSkillDetail(namespaceSlug, skillSlug, null, currentUserId, userNsRoles);
+    }
+
+    public SkillDetailDTO getSkillDetail(String namespaceSlug, String skillSlug, Long skillId,
+            String currentUserId, Map<Long, NamespaceRole> userNsRoles) {
+        return getSkillDetailInternal(namespaceSlug, skillSlug, skillId, currentUserId, userNsRoles, Set.of());
     }
 
     private SkillDetailDTO getSkillDetailInternal(
             String namespaceSlug,
             String skillSlug,
+            Long skillId,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
         Namespace namespace = findNamespace(namespaceSlug);
-        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
 
         if (!VisibilityChecker.canReadNamespace(namespace, currentUserId, userNsRoles)) {
             throw new DomainForbiddenException("error.namespace.archived", namespaceSlug);
         }
 
         if (!visibilityChecker.canAccess(skill, currentUserId, userNsRoles)) {
-            throw new DomainForbiddenException("error.skill.access.denied", skillSlug);
+            throw VisibilityChecker.readDenied(skill, visibilityChecker.isDepartedOwner(skill, currentUserId));
         }
 
-        SkillLifecycleProjectionService.Projection projection =
-                skillLifecycleProjectionService.projectForViewer(skill, currentUserId, userNsRoles);
+        SkillLifecycleProjectionService.Projection projection = skillLifecycleProjectionService.projectForViewer(
+                skill, canManageRestrictedSkill(skill, currentUserId, userNsRoles));
         SkillLifecycleProjectionService.VersionProjection headlineVersion = projection.headlineVersion();
         SkillLifecycleProjectionService.VersionProjection publishedVersion = projection.publishedVersion();
         SkillLifecycleProjectionService.VersionProjection ownerPreviewVersion = projection.ownerPreviewVersion();
         String ownerPreviewReviewComment = resolveOwnerPreviewReviewComment(ownerPreviewVersion);
-        String ownerDisplayName = userAccountRepository.findById(skill.getOwnerId())
-                .map(UserAccount::getDisplayName)
-                .filter(name -> name != null && !name.isBlank())
-                .orElse(null);
+        String ownerDisplayName = responsibleDisplayName(skill);
 
         return new SkillDetailDTO(
                 skill.getId(),
@@ -311,10 +314,20 @@ public class SkillQueryService {
     public SkillDetailDTO getSkillDetail(
             String namespaceSlug,
             String skillSlug,
+            Long skillId,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles,
             Set<String> platformRoles) {
-        return getSkillDetailInternal(namespaceSlug, skillSlug, currentUserId, userNsRoles, platformRoles);
+        return getSkillDetailInternal(namespaceSlug, skillSlug, skillId, currentUserId, userNsRoles, platformRoles);
+    }
+
+    public SkillDetailDTO getSkillDetail(
+            String namespaceSlug,
+            String skillSlug,
+            String currentUserId,
+            Map<Long, NamespaceRole> userNsRoles,
+            Set<String> platformRoles) {
+        return getSkillDetail(namespaceSlug, skillSlug, null, currentUserId, userNsRoles, platformRoles);
     }
 
     /**
@@ -394,8 +407,18 @@ public class SkillQueryService {
             String version,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
+        return getVersionDetail(namespaceSlug, skillSlug, version, null, currentUserId, userNsRoles);
+    }
+
+    public SkillVersionDetailDTO getVersionDetail(
+            String namespaceSlug,
+            String skillSlug,
+            String version,
+            Long skillId,
+            String currentUserId,
+            Map<Long, NamespaceRole> userNsRoles) {
         Namespace namespace = findNamespace(namespaceSlug);
-        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
         SkillVersion skillVersion = findVersion(skill, version);
         assertPreviewAccessible(skill, skillVersion, version, currentUserId, userNsRoles);
@@ -459,12 +482,23 @@ public class SkillQueryService {
             String toVersion,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
+        return compareVersions(namespaceSlug, skillSlug, fromVersion, toVersion, null, currentUserId, userNsRoles);
+    }
+
+    public SkillVersionCompareDTO compareVersions(
+            String namespaceSlug,
+            String skillSlug,
+            String fromVersion,
+            String toVersion,
+            Long skillId,
+            String currentUserId,
+            Map<Long, NamespaceRole> userNsRoles) {
         if (Objects.equals(fromVersion, toVersion)) {
             throw new DomainBadRequestException("error.skill.version.compare.same");
         }
 
         Namespace namespace = findNamespace(namespaceSlug);
-        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
 
         SkillVersion from = findVersion(skill, fromVersion);
@@ -522,8 +556,18 @@ public class SkillQueryService {
             String version,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
+        return listFiles(namespaceSlug, skillSlug, version, null, currentUserId, userNsRoles);
+    }
+
+    public List<SkillFile> listFiles(
+            String namespaceSlug,
+            String skillSlug,
+            String version,
+            Long skillId,
+            String currentUserId,
+            Map<Long, NamespaceRole> userNsRoles) {
         Namespace namespace = findNamespace(namespaceSlug);
-        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
 
         SkillVersion skillVersion = findVersion(skill, version);
@@ -546,8 +590,18 @@ public class SkillQueryService {
             String tagName,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
+        return listFilesByTag(namespaceSlug, skillSlug, tagName, null, currentUserId, userNsRoles);
+    }
+
+    public List<SkillFile> listFilesByTag(
+            String namespaceSlug,
+            String skillSlug,
+            String tagName,
+            Long skillId,
+            String currentUserId,
+            Map<Long, NamespaceRole> userNsRoles) {
         Namespace namespace = findNamespace(namespaceSlug);
-        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
         SkillVersion skillVersion = resolveVersionEntity(skill, null, tagName, null);
         return availableFiles(skillVersion.getId());
@@ -564,8 +618,19 @@ public class SkillQueryService {
             String filePath,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
+        return getFileContent(namespaceSlug, skillSlug, version, filePath, null, currentUserId, userNsRoles);
+    }
+
+    public InputStream getFileContent(
+            String namespaceSlug,
+            String skillSlug,
+            String version,
+            String filePath,
+            Long skillId,
+            String currentUserId,
+            Map<Long, NamespaceRole> userNsRoles) {
         Namespace namespace = findNamespace(namespaceSlug);
-        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
 
         SkillVersion skillVersion = findVersion(skill, version);
@@ -591,8 +656,19 @@ public class SkillQueryService {
             String filePath,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
+        return getFileContentByTag(namespaceSlug, skillSlug, tagName, filePath, null, currentUserId, userNsRoles);
+    }
+
+    public InputStream getFileContentByTag(
+            String namespaceSlug,
+            String skillSlug,
+            String tagName,
+            String filePath,
+            Long skillId,
+            String currentUserId,
+            Map<Long, NamespaceRole> userNsRoles) {
         Namespace namespace = findNamespace(namespaceSlug);
-        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
         SkillVersion skillVersion = resolveVersionEntity(skill, null, tagName, null);
         SkillFile file = findFile(skillVersion, filePath);
@@ -613,8 +689,18 @@ public class SkillQueryService {
                                            Map<Long, NamespaceRole> userNsRoles,
                                            Pageable pageable,
                                            boolean downloadableOnly) {
+        return listVersions(namespaceSlug, skillSlug, null, currentUserId, userNsRoles, pageable, downloadableOnly);
+    }
+
+    public Page<SkillVersion> listVersions(String namespaceSlug,
+                                           String skillSlug,
+                                           Long skillId,
+                                           String currentUserId,
+                                           Map<Long, NamespaceRole> userNsRoles,
+                                           Pageable pageable,
+                                           boolean downloadableOnly) {
         Namespace namespace = findNamespace(namespaceSlug);
-        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
         Comparator<SkillVersion> newestFirst = Comparator
                 .comparing(SkillVersion::getPublishedAt, Comparator.nullsLast(Comparator.reverseOrder()))
@@ -668,7 +754,7 @@ public class SkillQueryService {
         }
         Skill skill = skillRepository.findById(version.getSkillId()).orElse(null);
         if (skill == null || skill.getStatus() != SkillStatus.ACTIVE
-                || !currentUserId.equals(skill.getOwnerId())) {
+                || !visibilityChecker.canReadAsOwner(skill, currentUserId)) {
             return false;
         }
         return switch (version.getStatus()) {
@@ -688,10 +774,7 @@ public class SkillQueryService {
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.version.notFound", skillVersionId));
         Skill skill = skillRepository.findById(activeVersion.getSkillId())
                 .orElseThrow(() -> new DomainBadRequestException("error.skill.notFound", activeVersion.getSkillId()));
-        String ownerDisplayName = userAccountRepository.findById(skill.getOwnerId())
-                .map(UserAccount::getDisplayName)
-                .filter(name -> name != null && !name.isBlank())
-                .orElse(null);
+        String ownerDisplayName = responsibleDisplayName(skill);
 
         List<SkillVersion> versions = skillVersionRepository.findBySkillId(skill.getId()).stream()
                 .filter(version -> version.getStatus() == SkillVersionStatus.PUBLISHED
@@ -751,12 +834,24 @@ public class SkillQueryService {
             String hash,
             String currentUserId,
             Map<Long, NamespaceRole> userNsRoles) {
+        return resolveVersion(namespaceSlug, skillSlug, version, tag, hash, null, currentUserId, userNsRoles);
+    }
+
+    public ResolvedVersionDTO resolveVersion(
+            String namespaceSlug,
+            String skillSlug,
+            String version,
+            String tag,
+            String hash,
+            Long skillId,
+            String currentUserId,
+            Map<Long, NamespaceRole> userNsRoles) {
         if (version != null && !version.isBlank() && tag != null && !tag.isBlank()) {
             throw new DomainBadRequestException("error.skill.resolve.versionTag.conflict");
         }
 
         Namespace namespace = findNamespace(namespaceSlug);
-        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, currentUserId);
+        Skill skill = resolveVisibleSkill(namespace.getId(), skillSlug, skillId, currentUserId);
         assertPublishedAccessible(namespace, skill, currentUserId, userNsRoles);
         SkillVersion resolved = resolveVersionEntity(skill, version, tag, hash);
         assertInstallableVersion(resolved, resolved.getVersion());
@@ -772,10 +867,13 @@ public class SkillQueryService {
                 fingerprint,
                 matched,
                 String.format(
-                        "/api/v1/skills/%s/%s/versions/%s/download",
+                        // Carry the exact record so a slug that exists more than once cannot pick a
+                        // different Skill when the CLI follows this URL (REQ-ADDR-02).
+                        "/api/v1/skills/%s/%s/versions/%s/download?skillId=%d",
                         encodePathSegment(namespaceSlug),
                         encodePathSegment(skill.getSlug()),
-                        encodePathSegment(resolved.getVersion()))
+                        encodePathSegment(resolved.getVersion()),
+                        skill.getId())
         );
     }
 
@@ -800,10 +898,11 @@ public class SkillQueryService {
                 skill.getId(), namespace.getSlug(), skill.getSlug(), version.getVersion(), version.getId(),
                 fingerprint, null,
                 String.format(
-                        "/api/v1/skills/%s/%s/versions/%s/download",
+                        "/api/v1/skills/%s/%s/versions/%s/download?skillId=%d",
                         encodePathSegment(namespace.getSlug()),
                         encodePathSegment(skill.getSlug()),
-                        encodePathSegment(version.getVersion()))
+                        encodePathSegment(version.getVersion()),
+                        skill.getId())
         );
     }
 
@@ -818,9 +917,14 @@ public class SkillQueryService {
     }
 
     private Skill resolveVisibleSkill(Long namespaceId, String slug, String currentUserId) {
+        return resolveVisibleSkill(namespaceId, slug, null, currentUserId);
+    }
+
+    private Skill resolveVisibleSkill(Long namespaceId, String slug, Long skillId, String currentUserId) {
         return skillSlugResolutionService.resolve(
                 namespaceId,
                 slug,
+                skillId,
                 currentUserId,
                 SkillSlugResolutionService.Preference.CURRENT_USER);
     }
@@ -1072,14 +1176,30 @@ public class SkillQueryService {
             throw new DomainForbiddenException("error.namespace.archived", namespace.getSlug());
         }
         if (skill.getStatus() != SkillStatus.ACTIVE && !canManageRestrictedSkill(skill, currentUserId, userNsRoles)) {
-            throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
+            throw VisibilityChecker.readDenied(skill, visibilityChecker.isDepartedOwner(skill, currentUserId));
         }
         if (skill.isHidden() && !canManageRestrictedSkill(skill, currentUserId, userNsRoles)) {
-            throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
+            throw VisibilityChecker.readDenied(skill, visibilityChecker.isDepartedOwner(skill, currentUserId));
         }
         if (!visibilityChecker.canAccess(skill, currentUserId, userNsRoles, platformRoles)) {
-            throw new DomainForbiddenException("error.skill.access.denied", skill.getSlug());
+            throw VisibilityChecker.readDenied(skill, visibilityChecker.isDepartedOwner(skill, currentUserId));
         }
+    }
+
+    /**
+     * Display name of the recorded responsible user: the owner of a user-owned Skill, or the
+     * maintainer of a namespace-owned one. Namespace-owned Skills have no owner id, so the lookup
+     * must not run for them (REQ-HO-06).
+     */
+    private String responsibleDisplayName(Skill skill) {
+        String responsibleId = skill.isNamespaceOwned() ? skill.getMaintainerId() : skill.getOwnerId();
+        if (responsibleId == null) {
+            return null;
+        }
+        return userAccountRepository.findById(responsibleId)
+                .map(UserAccount::getDisplayName)
+                .filter(name -> name != null && !name.isBlank())
+                .orElse(null);
     }
 
     private boolean canManageRestrictedSkill(Skill skill, String currentUserId, Map<Long, NamespaceRole> userNsRoles) {
@@ -1087,9 +1207,9 @@ public class SkillQueryService {
             return false;
         }
         NamespaceRole role = userNsRoles.get(skill.getNamespaceId());
-        return skill.getOwnerId().equals(currentUserId)
-                || role == NamespaceRole.ADMIN
-                || role == NamespaceRole.OWNER;
+        return role == NamespaceRole.ADMIN
+                || role == NamespaceRole.OWNER
+                || visibilityChecker.canReadAsOwner(skill, currentUserId);
     }
 
     private boolean canSubmitPromotion(
@@ -1116,9 +1236,6 @@ public class SkillQueryService {
                 && !ownerAccess.isReadOnly(skill, currentUserId, platformRoles);
     }
 
-    private boolean isOwner(Skill skill, String currentUserId) {
-        return currentUserId != null && skill.getOwnerId().equals(currentUserId);
-    }
 
     private String resolveOwnerPreviewReviewComment(SkillLifecycleProjectionService.VersionProjection ownerPreviewVersion) {
         if (ownerPreviewVersion == null || !"REJECTED".equals(ownerPreviewVersion.status())) {

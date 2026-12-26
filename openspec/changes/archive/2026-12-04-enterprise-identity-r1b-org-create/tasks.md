@@ -8,7 +8,7 @@
 
 - [x] 集成测试覆盖成功、仅 owner 可进入组织详情、非管理员、禁用/不存在 owner、重复 slug，以及审计失败时四类写入的事务回滚。
 - [x] 完整后端测试、Web typecheck/lint 和 OpenSpec strict validation 通过。
-- [x] 核对原 PR 最终 diff、敏感信息与精确 SHA，复核已合并版本并完成隔离运行验收。
+- [x] 核对原 PR 最终 diff、敏感信息与精确 SHA，复核已合并版本并完成隔离运行验收。上游合併前證據見 [verification.md](./verification.md)。
 
 ## 2026-12-04 合併後驗收
 

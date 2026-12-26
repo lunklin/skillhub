@@ -163,7 +163,6 @@ Suite 的唯读固定版本页面通过可选查询参数 `skillVersionId` 读�
 | GET | `/oauth2/authorization/github` | 发起 GitHub OAuth 登录（Spring Security 内置） |
 | GET | `/login/oauth2/code/github` | GitHub OAuth 回调（Spring Security 内置） |
 | GET | `/api/v1/auth/me` | 当前用户信息（未登录返回 401） |
-| POST | `/api/v1/auth/logout` | 登出（清除 Session） |
 | GET | `/api/v1/auth/providers` | 可用的 OAuth Provider 列表（前端渲染登录按钮用） |
 | GET | `/api/v1/auth/methods` | 统一登录方式目录（密码/OAuth/direct/bootstrap 元数据） |
 | POST | `/api/v1/auth/direct/login` | 显式走直连认证 provider 的兼容登录入口（默认关闭） |
@@ -252,6 +251,40 @@ Suite 的唯读固定版本页面通过可选查询参数 `skillVersionId` 读�
 - provider 不存在时返回 `400`
 - 成功时返回与 `/api/v1/auth/me` 相同的用户结构，并建立标准 Session
 - `/api/v1/auth/local/login` 继续保留，作为现有本地账号入口
+
+### 组织网关登录
+
+公开发现只返回协议 `GATEWAY`、显示名及本站发起地址。以下公开路径以 `/api/v1/auth/enterprise/gateway` 为前缀。
+
+| 方法 | 路径 | 行为 |
+|------|------|------|
+| GET | `/{publicHandle}/start` | 可传站内 `returnTo`。创建浏览器挑战，303 到已批准的网关 |
+| POST | `/{publicHandle}/callback` | 仅接受表单各一份 `state`、`assertion`，要求匹配的 Origin 和挑战 Cookie。禁止查询串和 Authorization。成功后 303 到同站确认页 |
+| GET | `/confirmations/{attempt}` | 仅原浏览器可预览用途、组织、连接及脱敏主体 |
+| POST | `/confirmations/{attempt}/accept` 或 `/cancel`（同一确认前缀） | CSRF 保护，一次性提交，成功返回 `data.returnTo` |
+
+以下组织路径相对 `/api/v1/organizations/{organizationId}`。管理员使用浏览器会话及组织连接管理权限，写操作需 CSRF 令牌。
+
+- `POST /login-connections/gateway` 提交 `displayName` 和 `configuration`（`issuer`、`audience`、`loginUrl`、`keys`）。每个公钥含 `kid`、`publicKey`、`expiresAt`。详情返回 `gatewayCallbackUrl`、`latestRevision.gatewayConfiguration` 和活动版本。
+- `GET/POST /login-connections/{connectionId}/gateway-revisions` 分页查询历史或用 `expectedRevisionId` 和 `configuration` 保存新草稿。变更 issuer 或 audience 须另建连接。
+- `POST /gateway-connections/{connectionId}/trial` 提交 `revision`（最新修订 ID）和可选 `returnTo`，使用返回的 `authorizationUrl` 在原浏览器试登。确认通过后才可调用通用连接激活接口。暂停、恢复及永久停用沿用连接生命周期接口。
+- `GET/POST /login-connections/{connectionId}/gateway-registrations` 管理首登登记。创建时提交 `expectedRevisionId`、精确 `subject` 和 `membershipId` 或 `displayName` 其中之一。子路径 `GET /candidates` 查询待激活成员，`DELETE /{registrationId}` 撤销未使用的登记。
+- 员工通过 `GET /gateway-self-link/options` 查询可绑定连接。向 `POST /gateway-self-link/{connectionId}/prepare` 提交 `method=PASSWORD` 和 `currentPassword`，或 `method=OIDC`。原账号验证和网关认证都通过后须本人确认。详见[签名格式和部署要求](09-deployment.md#862-身份代理与受信网关)。
+
+### 自助账号合并
+
+以下路径以 `/api/v1/account/merge` 为前缀。使用当前登录会话，写请求需携带 CSRF 令牌。主账号是保留的账号。请求编号不能替代登录证明。
+
+| 方法 | 路径 | 适用账号与行为 |
+|---|---|---|
+| GET | `/overview` | 返回本人的 `userId`、`displayName`、登录标识 `identifiers`、是否受限 `restricted` 和有效请求 `requests`。每项包含请求编号 `mergeRequestId`、本人是否为主账号 `primary`、是否已批准 `verified`、`expiresAt` 和 `restricted`。受限请求隐藏 `otherUserId`。 |
+| POST | `/initiate` | 主账号提交 `secondaryIdentifier`（本地用户名或公共 `provider:subject`），返回 `mergeRequestId`、`secondaryUserId`、`expiresAt`，30 分钟内有效。 |
+| GET | `/requests/{mergeRequestId}` | 次账号查看待批准请求的 `primaryUserId`、`primaryDisplayName`、请求编号与到期时间。 |
+| POST | `/verify` | 次账号提交 `mergeRequestId` 批准，主账号有 30 分钟可确认。 |
+| POST | `/confirm` | 主账号提交 `mergeRequestId`，按[合并规则](03-authentication-design.md#41-多-provider-账号合并策略)迁移，吊销次账号 API Token 并停用次账号。 |
+| POST | `/cancel` | 任一方提交 `mergeRequestId` 撤销未完成请求，受限后仍可取消。 |
+
+未参与请求的账号查询或操作返回 `404`。过期、顺序错误或重复确认返回 `400`。双方任一账号有企业关联时，发起、查看批准详情、批准及确认返回 `409`，请在原账号的组织入口验证并确认绑定。两份本地凭证或公共绑定归属冲突也返回 `409`，不会部分迁移。
 
 ## 7.3 Authenticated API（需登录）
 
@@ -361,6 +394,25 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 - 撤回审核保留版本记录，将 `PENDING_REVIEW → UPLOADED`；`DRAFT` 是兼容状态，不是当前撤回目标。
 - 确认私有发布、提交审核、扫描重试及安装门禁见 [生命周期文档](./14-skill-lifecycle.md)，不要只根据发布响应的 `status` 判断可安装性。
 
+### 组织目录来源与预览
+
+组织路径为 `/api/v1/organizations/{organizationId}/directory-reconciliation`。读取需要 `VIEW_DIRECTORY_CONNECTIONS`，写入、试读和重试需要 `MANAGE_DIRECTORY_CONNECTIONS`。使用浏览器会话的 POST 请求附带 CSRF 凭证。所有连接、历史和运行 ID 都在当前组织及来源内解析。
+
+| 方法 | 相对路径 | 说明 |
+| --- | --- | --- |
+| GET | 根路径 | `enabled` 保留飞书开关语义。`profiles` 为可选的部署配置。`sources` 包含各来源的协议、可用性、范围、计划、上次成功读取与应用时间、耗时、告警和失败次数。`receipts` 是每个 SCIM 连接最近一次已认证推送的接收时间及 HTTP 处理结果 |
+| POST | 根路径 | 保留原飞书创建请求 `{"groupId":"..."}` |
+| POST | `/profiles/{key}` | 使用部署者为本组织提供的 LDAP、AD、钉钉或企业微信配置。试读完整范围成功后才创建草稿。浏览器不提交凭证或上游地址 |
+| POST | `/{connectionId}/test`、`/activate`、`/suspend` | 对该来源试读、启用或暂停。测试及启用返回本次读取的 `memberCount` |
+| POST | `/{connectionId}/schedule` | `{"minutes":60}` 设置预览周期，允许 15 至 10,080 分钟。`{}` 暂停。部署开关与来源计划均默认关闭 |
+| POST | `/{connectionId}/preview` | 手动读取或重试。成功的读取结果为 `READY` 或 `NO_CHANGES`。`FAILED` 携带 `errorCode`，用该次运行 `id` 作为诊断编号 |
+| GET | `/{connectionId}/runs` | 最近 20 次结果，当前预览排在首位。旧预览不可应用。`scheduled` 标识自动读取，`expiresAt` 表示预览到期时间 |
+| POST | `/{connectionId}/runs/{runId}/apply` | 一般预览无需请求体。`requiresRemovalReview=true` 时复核后提交 `{"groupId":"2,3","originalMembers":5,"removedRelationships":7}`，三项须与本次范围、人数和关系数相符 |
+
+确认仅应用当前来源的目录差异，重放已应用的运行不重复执行。预览超过 15 分钟、重新读取不符、配置或本地版本变化、全员移出未复核时返回 409，重新预览。操作者失去权限时返回 403。团队授权映射另行确认。SCIM 写请求仍使用原有 Bearer 路径。详见[目录部署与故障处理](./09-deployment.md#124-只读目录与定时预览)。
+
+审批时如果目录内容已变化，服务拒绝旧差异。启用计划的来源会自动重新预览，管理员仍须确认新差异。若复核读取失败，409 响应带有目录诊断类别，运行记录展示具体原因。权限不足或范围不完整时停止自动重试。
+
 ## 7.4 Token API（需登录）
 
 | 方法 | 路径 | 说明 |
@@ -375,9 +427,10 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 可选 `status=ALL|ACTIVE|EXPIRED`，缺省 `ALL`；`ACTIVE` 包含永不过期或尚未到期的凭证，
 `EXPIRED` 为到期时间小于等于服务端当前时间。筛选先于分页，`total` 为筛选后的总数，非法状态返回 400。
 
-创建请求显式传 `scopes` 数组；同名创建轮换旧 Token，拒绝不会吊销旧凭据。
+创建请求可显式传 `scopes` 数组；同名创建轮换旧 Token，拒绝不会吊销旧凭据。
 能力在兼容别名展开后比较，创建／轮换／续期都不能越过调用 Token 的能力或到期时间。
-省略 scopes 暂保留 read + publish + delete，响应 `deprecatedDefault=true`，下一个次版本改为仅 read。
+省略 scopes 默认签发 read + publish + delete + namespace:manage（隐含 namespace:read），
+响应 `deprecatedDefault=false`；不默认授予 token:manage，操作仍受账号与空间角色约束。
 显式空数组不授予能力。创建／列表响应提供 `capabilities` 和 `legacyCompat`。
 
 `GET /api/cli/v1/auth/whoami` 返回当前身份和 `capabilities`（排序数组，session 为 null）、
@@ -389,10 +442,42 @@ Token 写入需 `skill:manage`，仍需维护权限。扩大范围走统一审�
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/api/v1/whoami` | 当前 Bearer Token 对应的用户信息 |
-| POST | `/api/v1/publish` | 上传技能包（结果受可见性、扫描和发布权限影响，见发布状态约束） |
-| GET | `/api/v1/resolve/{namespace}/{slug}` | 解析版本 |
-| GET | `/api/v1/check/{namespace}/{slug}/{version}` | 本地哈希与远端比对 |
+| GET | `/api/cli/v1/auth/whoami` | 当前 Bearer Token 对应的用户信息 |
+| POST | `/api/cli/v1/skills/{namespace}/publish` | 上传技能包（结果受可见性、扫描和发布权限影响，见发布状态约束） |
+| POST | `/api/cli/v1/skills/{namespace}/publish/validate` | 只校验技能包（multipart），不创建版本；返回 `valid`、错误/警告与解析出的 slug/version |
+| GET | `/api/cli/v1/skills/{namespace}/{slug}/resolve` | 解析版本 |
+| GET | `/api/cli/v1/skills/{namespace}/{slug}/download` | 下载技能包 |
+| DELETE | `/api/cli/v1/skills/{namespace}/{slug}` | 删除调用者有权限删除的技能；返回实际执行的范围与动作 |
+
+### 按任务发现技能（验证环境）
+
+设置 `skillhub.discovery.enabled=true` 后，`POST /api/v1/skills/discover` 接受会话或具有 `skill:read` 的 API token。会话请求沿用 CSRF 保护，配额与市场搜索共享。请求字段为 `task`（去除首尾空白后 1 至 1000 个字符）、每页 `limit`（1 至 20，默认 8）、候选窗口 `topK`（10 至 500，默认 100），以及可选的 `cursor`、`namespace`、`source`（`all`、`platform`、`github`）和说明语言 `locale`。
+
+`data.items` 按本页连续 `rank` 排列，包含 `namespace`、`slug`、`latestVersion`、`displayName`、`summary`、`source`、`matchType`、`fitReason`。仅返回当前可见且可下载的已发布版本。无匹配返回 200 和空数组。如果 `data.nextCursor` 存在，仍可用同样的任务、身份和查询选项续查，即使本页为空。候选顺序变化后，旧游标返回 400，请重新搜索。服务端需设置 `SKILLHUB_DISCOVERY_ENABLED=true` 才能启用该接口；构建 Web 市场任务模式时还需使用 `VITE_SKILLHUB_DISCOVERY_ENABLED=true` 开启按任务查找入口。
+
+普通配置使用词法召回，无需安装 pgvector。验证环境可设置 `skillhub.discovery.mode=vector`，并在 PostgreSQL 安装与主版本匹配的 pgvector 扩展文件。应用数据库用户需要初始化 `vector` 扩展和 `skill_discovery_embedding` 表的权限。两路召回均在用户可见范围内检索，各取最多 `topK` 条，合并去重后保留前 `topK` 条。
+
+向量配置使用 `skillhub.discovery.embedding.` 前缀。`endpoint` 为完整的 `/v1/embeddings` 地址，`model` 默认为 `intfloat/multilingual-e5-base`，`dimensions` 默认为 768，`revision` 指定实际部署的权重修订，`threshold` 使用独立开发集选定的余弦相似度阈值。模型服务负责按 E5 约定截断至 512 个 token 并进行平均池化。应用为任务添加 `query: ` 前缀，为技能名称、slug、简介和关键词添加 `passage: ` 前缀，校验并归一化返回的向量。
+
+默认允许回环推理。启用 `external=true` 后，配置的远端 HTTPS 服务会收到用户提交的任务和可索引技能的元数据，包括空间成员可见的技能。`secret` 通过部署环境注入，仅用于请求该服务。模型、修订、维度或前缀变化会生成新的索引代际；可先在独立验证实例完成回填，再切换流量。保留原实例与旧代际可回滚。索引尚未就绪或推理失败时接口返回 503。
+
+设置 `skillhub.discovery.embedding.task-examples=true` 后，向量检索会使用当前已发布版本的
+[`x-astron-discovery-examples`](./07-skill-protocol.md#82-skillmd-规范)。示例在索引时随技能元数据发送给所配置的模型服务。
+启用后会生成以 `|task-examples-v1` 结尾的原始代际。使用公共均值校准时，从该新代际重新导出校准文件。
+关闭该选项并恢复原校准配置即可切回原代际。默认关闭。
+
+可选的 `skillhub.discovery.embedding.calibration-file` 指向只读 JSON 文件。用 `psql -XAtq -v ON_ERROR_STOP=1 -v raw_generation="$RAW_GENERATION" -f scripts/export-discovery-calibration.sql` 从完整的原始代际导出。先写临时文件，确认非空后再部署。导出仅使用可公开列出的技能，两组分别包含输入中有 U+3400–U+9FFF 汉字的条目和其余条目。新实例对任务及技能向量减去对应组的均值，再归一化。文件内容的 SHA-256 隔离代际，已运行的实例保留启动时的均值。为新代际在独立开发集选择阈值，并用新的模型盲评留出集验证再切换流量。
+
+在向量验证实例配置 `skillhub.discovery.filter.enabled=true`，可用本机交叉编码器筛选最多 20 个候选。`skillhub.discovery.filter.endpoint` 使用数字回环地址，例如 `http://127.0.0.1:8081/rerank`。接口按 Hugging Face Text Embeddings Inference 的格式接收 `query`、`texts`、`raw_scores: true`，返回完整的 `index` 和 `score` 数组。模型收到完整任务和可见候选的名称、摘要。`skillhub.discovery.filter.threshold` 是按该模型修订在开发集确定的原始分数下限。启用后，向量距离用于召回，模型分数用于筛选；完整坐标或 slug 精确匹配优先。筛选失败返回 503。
+
+验证实例可开启 `skillhub.discovery.selector.enabled=true`，并配置 `skillhub.discovery.selector.model` 和
+`skillhub.discovery.selector.endpoint`（例如 `http://127.0.0.1:8081/v1/chat/completions`）。使用支持
+OpenAI Chat Completions 严格 JSON Schema 输出的指令模型。启用时需关闭交叉编码筛选。
+服务端每次请求按召回顺序取最多 20 个有权限的候选，向本机模型发送任务、候选标题、版本说明和最多 1000 字符的 `SKILL.md` 正文开头。
+模型判断技能支持的动作、输入和交付物。`fitReason` 使用带本地化标签的文档原文片段，选出的技能再次核验资格后返回。
+精确坐标和 slug 直接查询。模型未选中技能时返回 200 空列表，超时或输出不符合约束时返回 503。
+选择器与 embedding 通过 Spring AI 的 OpenAI 客户端调用；传输层禁止重定向并限制响应大小，`skillhub.discovery.embedding.endpoint` 需指向以 `/embeddings` 结尾的地址。
+Web、DSH 和 CLI 使用相同的接口和结果字段。该选项默认关闭。
 
 ### ClawHub CLI 协议兼容层
 
@@ -531,7 +616,7 @@ Admin API 按最小权限拆分，不再统一要求 SUPER_ADMIN：
 
 ## 7.10 ClawHub CLI 兼容层 API
 
-兼容层 API 基地址为 `/api/v1`，通过 `/.well-known/clawhub.json` 发现。兼容层使用 canonical slug（双连字符映射规则，详见 `00-product-direction.md` 1.1 节）。
+兼容层 API 基地址为 `/api/v1`，通过 `/.well-known/clawhub.json` 发现。这一组 `/api/v1/*` 只服务 ClawHub 协议的旧客户端，不是 SkillHub CLI 的主流程；CLI 的规范端点在 7.5 的 `/api/cli/v1/*`。兼容层使用 canonical slug（双连字符映射规则，详见 `00-product-direction.md` 1.1 节）。
 
 认证方式：`Authorization: Bearer <token>`。Bearer Token 可来自 CLI Device Flow 或平台 API Token。
 

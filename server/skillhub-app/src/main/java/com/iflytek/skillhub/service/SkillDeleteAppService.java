@@ -2,7 +2,9 @@ package com.iflytek.skillhub.service;
 
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.namespace.NamespaceAccessService;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
+import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.skill.Skill;
@@ -28,16 +30,18 @@ public class SkillDeleteAppService {
 
     private final SkillRepository skillRepository;
     private final NamespaceRepository namespaceRepository;
+    private final NamespaceAccessService namespaceAccess;
     private final SkillHardDeleteService skillHardDeleteService;
     private final SearchIndexService searchIndexService;
 
     public SkillDeleteAppService(SkillOwnerAccessPolicy ownerAccess, SkillRepository skillRepository,
-                                 NamespaceRepository namespaceRepository,
+                                 NamespaceRepository namespaceRepository, NamespaceAccessService namespaceAccess,
                                  SkillHardDeleteService skillHardDeleteService,
                                  SearchIndexService searchIndexService) {
         this.ownerAccess = ownerAccess;
         this.skillRepository = skillRepository;
         this.namespaceRepository = namespaceRepository;
+        this.namespaceAccess = namespaceAccess;
         this.skillHardDeleteService = skillHardDeleteService;
         this.searchIndexService = searchIndexService;
     }
@@ -60,6 +64,14 @@ public class SkillDeleteAppService {
         Namespace namespace = namespaceRepository.findById(skill.getNamespaceId())
                 .orElseThrow(() -> new DomainNotFoundException("error.namespace.notFound", skill.getNamespaceId()));
         return deleteExistingSkill(skill, namespace.getSlug(), skill.getSlug(), principal, true, auditRequestContext);
+    }
+
+    /** Upstream name for the portal delete-by-id entry; same checks as {@link #deleteSkillById}. */
+    @Transactional
+    public DeleteResult deleteSkillByIdFromPortal(Long skillId,
+                                                  PlatformPrincipal principal,
+                                                  AuditRequestContext auditRequestContext) {
+        return deleteSkillById(skillId, principal, auditRequestContext);
     }
 
     @Transactional
@@ -91,6 +103,19 @@ public class SkillDeleteAppService {
                                              PlatformPrincipal principal,
                                              boolean portal,
                                              AuditRequestContext auditRequestContext) {
+        if (portal && principal != null && "api_token".equals(principal.oauthProvider())
+                && !principal.platformRoles().contains("SUPER_ADMIN")) {
+            // Upstream: an API token may delete a TEAM Skill only while its user is still a member.
+            Namespace targetNamespace = namespaceRepository.findById(skill.getNamespaceId())
+                    .orElseThrow(() -> new DomainNotFoundException("error.namespace.notFound", skill.getNamespaceId()));
+            if (targetNamespace.getType() == NamespaceType.TEAM) {
+                namespaceRepository.findLockedById(skill.getNamespaceId())
+                        .orElseThrow(() -> new DomainForbiddenException("error.namespace.membership.required"));
+                if (!namespaceAccess.isMember(skill.getNamespaceId(), principal.userId())) {
+                    throw new DomainForbiddenException("error.namespace.membership.required");
+                }
+            }
+        }
         if (!canDelete(skill, principal)) {
             throw new DomainForbiddenException("error.forbidden");
         }
@@ -146,7 +171,9 @@ public class SkillDeleteAppService {
         if (principal == null) {
             return false;
         }
+        // Upstream handover: the recorded responsible maintainer may delete like the owner.
         return principal.platformRoles().contains("SUPER_ADMIN")
-                || principal.userId().equals(skill.getOwnerId());
+                || principal.userId().equals(skill.getOwnerId())
+                || ownerAccess.isResponsible(skill, principal.userId());
     }
 }

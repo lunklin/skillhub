@@ -1,5 +1,6 @@
 package com.iflytek.skillhub.service;
 
+import com.iflytek.skillhub.auth.connection.workplace.Workplace;
 import com.iflytek.skillhub.domain.organization.OrganizationAdministrativeAction;
 import com.iflytek.skillhub.domain.organization.OrganizationAuthorizationPolicy;
 import com.iflytek.skillhub.domain.organization.OrganizationAuthorizationService;
@@ -32,15 +33,26 @@ public class OrganizationPortalQueryAppService {
     private final OrganizationQueryRepository organizationQueryRepository;
     private final OrganizationAuthorizationService authorizationService;
     private final OrganizationAuthorizationPolicy authorizationPolicy;
+    private final OrganizationOidcSelfLinkService oidcSelfLink;
+    private final FeishuSelfLinkService feishuSelfLink;
+    private final WorkplaceLoginService workplace;
+    private final DingTalkSelfLinkService dingtalkSelfLink;
 
     public OrganizationPortalQueryAppService(
             OrganizationQueryRepository organizationQueryRepository,
             OrganizationAuthorizationService authorizationService,
-            OrganizationAuthorizationPolicy authorizationPolicy
+            OrganizationAuthorizationPolicy authorizationPolicy,
+            OrganizationOidcSelfLinkService oidcSelfLink,
+            FeishuSelfLinkService feishuSelfLink, WorkplaceLoginService workplace,
+            DingTalkSelfLinkService dingtalkSelfLink
     ) {
         this.organizationQueryRepository = organizationQueryRepository;
         this.authorizationService = authorizationService;
         this.authorizationPolicy = authorizationPolicy;
+        this.oidcSelfLink = oidcSelfLink;
+        this.feishuSelfLink = feishuSelfLink;
+        this.workplace = workplace;
+        this.dingtalkSelfLink = dingtalkSelfLink;
     }
 
     @Transactional(readOnly = true)
@@ -54,12 +66,18 @@ public class OrganizationPortalQueryAppService {
                 userId,
                 pageable
         );
-        Map<String, Set<String>> roleNames = organizationQueryRepository.findActiveRoleNames(
-                userId,
-                memberships.stream().map(OrganizationMembershipProjection::id).toList()
-        );
+        var organizationIds = memberships.stream().map(OrganizationMembershipProjection::id).toList();
+        Map<String, Set<String>> roleNames = organizationQueryRepository.findActiveRoleNames(userId, organizationIds);
+        var oidc = oidcSelfLink.discoverForActiveMemberships(userId, organizationIds);
+        var feishu = feishuSelfLink.discoverForActiveMemberships(userId, organizationIds);
+        var dingtalk = dingtalkSelfLink.discoverForActiveMemberships(userId, organizationIds);
+        var wecom = workplace.availability(Workplace.WECOM, userId, organizationIds);
         return PageResponse.from(memberships.map(membership ->
-                toSummary(membership, roleNames.getOrDefault(membership.id(), Set.of()))));
+                toSummary(membership, roleNames.getOrDefault(membership.id(), Set.of()),
+                        oidc.linkable().contains(membership.id()), oidc.linked().contains(membership.id()),
+                        feishu.linkable().contains(membership.id()), feishu.linked().contains(membership.id()),
+                        dingtalk.linkable().contains(membership.id()), dingtalk.linked().contains(membership.id()),
+                        wecom)));
     }
 
     @Transactional(readOnly = true)
@@ -110,7 +128,14 @@ public class OrganizationPortalQueryAppService {
 
     private OrganizationSummaryResponse toSummary(
             OrganizationMembershipProjection membership,
-            Set<String> roleNames
+            Set<String> roleNames,
+            boolean canSelfLinkOidc,
+            boolean hasLinkedOidc,
+            boolean canSelfLinkFeishu,
+            boolean hasLinkedFeishu,
+            boolean canSelfLinkDingtalk,
+            boolean hasLinkedDingtalk,
+            WorkplaceLoginService.LinkAvailability wecom
     ) {
         Set<OrganizationRole> roles = roles(roleNames);
         return new OrganizationSummaryResponse(
@@ -124,7 +149,14 @@ public class OrganizationPortalQueryAppService {
                 roleNames(roleNames),
                 membership.memberSince(),
                 membership.updatedAt(),
-                permissions(roles)
+                permissions(roles),
+                canSelfLinkOidc,
+                hasLinkedOidc,
+                canSelfLinkFeishu,
+                hasLinkedFeishu,
+                canSelfLinkDingtalk,
+                hasLinkedDingtalk,
+                wecom.linkable().contains(membership.id()), wecom.linked().contains(membership.id())
         );
     }
 
@@ -154,10 +186,15 @@ public class OrganizationPortalQueryAppService {
                 authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.VIEW_ORGANIZATION),
                 authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.VIEW_ORGANIZATION_ROLES),
                 authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.VIEW_DOMAINS),
+                authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.MANAGE_DOMAINS),
                 authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.VIEW_MEMBERS),
                 authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.VIEW_LOGIN_CONNECTIONS),
                 authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.MANAGE_LOGIN_CONNECTIONS),
                 authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.ROTATE_LOGIN_SECRETS),
+                authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.VIEW_DIRECTORY_CONNECTIONS),
+                authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.MANAGE_DIRECTORY_CONNECTIONS),
+                authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.ROTATE_DIRECTORY_SECRETS),
+                authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.MANAGE_NAMESPACE_ENTITLEMENTS),
                 authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.MANAGE_MEMBERS),
                 authorizationPolicy.isAllowed(roles, OrganizationAdministrativeAction.VIEW_AUDIT)
         );

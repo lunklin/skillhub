@@ -232,6 +232,8 @@ Go Pod 通过 `skillhub-server:8080` 领取任务。S3/MinIO 模式还要把 `SK
 | redis-client-name | 未设置 | Redis 客户端名称 |
 | storage-base-path | /var/lib/skillhub/storage | 技能存储路径 |
 | skillhub-storage-provider | local | 存储类型（local/s3） |
+| handover-enabled | true | TEAM 命名空间技能交接；仅浏览器会话，Token 不允许 |
+| ownership-conversion-enabled | true | 移除成员后是否自动转换其登记的责任；关闭时只登记并保持临时限制 |
 | skill-scanner-enabled | true | 是否启用扫描器 |
 | skill-scanner-url | http://skillhub-scanner:8000 | 扫描器地址 |
 | skill-scanner-mode | upload | 扫描模式 |
@@ -241,6 +243,25 @@ Go Pod 通过 `skillhub-server:8080` 领取任务。S3/MinIO 模式还要把 `SK
 | bootstrap-admin-display-name | Platform Admin | 管理员显示名称 |
 | bootstrap-admin-email | admin@example.com | 管理员邮箱 |
 | session-cookie-secure | false | HTTPS 环境设为 true |
+| public-base-url | 空 | 外部 HTTPS 基址，含子路径，无尾斜杠 |
+| web-base-path / web-api-base-url | 空 | 同源子路径示例分别为 `/skillhub/` 和 `/skillhub` |
+| web-cluster-domain | cluster.local | Web 解析后端 Service 时使用的集群 DNS 域，命名空间自动取自所在 Pod |
+| trust-forwarded-proto | false | Web 仅接受受信网关请求且网关覆盖转发头时可启用 |
+| identity-core-mode / enterprise-organization-allowlist | LEGACY / 空 | 企业登录试点使用 ACTIVE 和实际组织 ID 列表 |
+| enterprise-saml-enabled | false | 同步设置服务端 SAML 功能与 Web 入口 |
+| enterprise-saml-allowed-organizations | 空 | SAML 试点的组织短名，逗号分隔 |
+| enterprise-saml-approved-endpoints | 空 | 元数据中的完整 HTTPS Redirect SSO URL，逗号分隔 |
+| enterprise-gateway-enabled | false | 同步设置签名网关服务端和 Web 入口 |
+| enterprise-gateway-allowed-organizations | 空 | 网关试点组织短名，逗号分隔 |
+| enterprise-gateway-approved-endpoints | 空 | 已批准的 HTTPS 登录地址，逗号分隔，不带查询串或片段 |
+| enterprise-oidc-enabled | false | 组织 OIDC / 飞书连接管理开关 |
+| enterprise-oidc-login-enabled | false | 组织 OIDC / 飞书员工登录开关；同步设置 Web 入口 |
+| enterprise-oidc-self-link-enabled | false | 已有账号绑定组织 OIDC / 飞书身份的开关 |
+| enterprise-dingtalk-login-enabled | false | 钉钉内部应用登录，要求启用连接管理并配置企业加密密钥和回调基址 |
+| enterprise-wecom-login-enabled | false | 企业微信内部应用扫码，同上 |
+| identity-directory-pull-scheduling-enabled | false | 仅调度目录预览，来源配置通过 [Secret 只读挂载](../../docs/09-deployment.md#812-主动目录读取配置) |
+| enterprise-oidc-callback-base-uri | 空 | 与 `public-base-url` 一致的外部 HTTPS 回调基址 |
+| enterprise-oidc-private-host-allowlist | 空 | 私有 IdP 的确切主机名，逗号分隔 |
 
 ### Secret 配置项
 
@@ -257,6 +278,14 @@ Go Pod 通过 `skillhub-server:8080` 领取任务。S3/MinIO 模式还要把 `SK
 | skill-scanner-llm-api-key | LLM API 密钥 | 否 |
 | skill-scanner-llm-base-url | 本地/自定义 LLM 服务地址 | 否 |
 | skill-scanner-llm-model | LLM 模型名称 | 否 |
+| enterprise-envelope-active-key-id | 当前企业加密密钥标识 | 企业 OIDC / 飞书或 SAML 试点必填 |
+| enterprise-envelope-keys | 企业密钥环，每项 `id:Base64(32字节)`，逗号分隔 | 企业 OIDC / 飞书或 SAML 试点必填 |
+
+启用签名网关时，设置 `session-cookie-secure: "true"`、外部 HTTPS `public-base-url`、ACTIVE 身份核心和组织 ID 名单。所有实例共用 Redis 与数据库。网关私钥由网关保管，SkillHub 仅保存公钥。请按[网关运维说明](../../docs/09-deployment.md#862-身份代理与受信网关)核对回调来源、日志脱敏和停用流程。
+
+启用 SAML 的 overlay 须在 `skillhub-config` 设置 `session-cookie-secure: "true"`，否则后端拒绝启动。`web-api-base-url` 使用与公开地址相同的路径、完整公开基址或空值（沿用 Web 路径）。为使用 ingress-nginx 的 `skillhub` Ingress 添加 `nginx.ingress.kubernetes.io/enable-access-log: "false"`，再按运维手册验证专用入口控制器和采集端的上游错误日志。
+
+试点上线前在全部节点应用相同密钥环并滚动更新。IdP 注册、真实试登、证书轮换和暂停回退步骤见[组织 SAML 运维手册](../../docs/09-deployment.md#861-组织-saml-登录)。
 
 ### 存储配置
 

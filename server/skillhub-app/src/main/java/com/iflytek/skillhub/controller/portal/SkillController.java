@@ -51,6 +51,7 @@ import java.io.InputStream;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -116,6 +117,7 @@ public class SkillController extends BaseApiController {
     public ApiResponse<SkillDetailResponse> getSkillDetail(
             @PathVariable String namespace,
             @PathVariable String slug,
+            @org.springframework.web.bind.annotation.RequestParam(value = "skillId", required = false) Long skillId,
             @RequestAttribute(value = "userId", required = false) String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles,
             @AuthenticationPrincipal PlatformPrincipal principal) {
@@ -124,7 +126,7 @@ public class SkillController extends BaseApiController {
         Set<String> platformRoles = principal == null || principal.platformRoles() == null
                 ? Set.of() : principal.platformRoles();
         SkillQueryService.SkillDetailDTO detail = skillQueryService.getSkillDetail(
-                namespace, slug, userId, namespaceRoles, platformRoles);
+                namespace, slug, skillId, userId, namespaceRoles, platformRoles);
         PageResponse<SkillSuiteReferenceResponse> memberOfSuites =
                 skillSuiteAppService.findVisibleMemberships(
                         detail.id(), userId, namespaceRoles, platformRoles, 0, 20);
@@ -160,7 +162,7 @@ public class SkillController extends BaseApiController {
                         .toList(),
                 memberOfSuites,
                 SkillVisibility.PRIVATE == SkillVisibility.valueOf(detail.visibility())
-                        && !detail.ownerId().equals(userId) ? null
+                        && !Objects.equals(detail.ownerId(), userId) ? null
                         : SkillAvatarUrls.current(detail.activeAvatarId(), detail.activeAvatarAudience(),
                                 SkillVisibility.valueOf(detail.visibility()), namespace, detail.slug()),
                 detail.ownerReadOnly(),
@@ -205,17 +207,19 @@ public class SkillController extends BaseApiController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "false") boolean downloadableOnly,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @RequestAttribute(value = "userId", required = false) String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
         Page<SkillVersion> versions = downloadableOnly ? skillQueryService.listVersions(
-                namespace, slug, userId, userNsRoles != null ? userNsRoles : Map.of(),
+                namespace, slug, skillId, userId, userNsRoles != null ? userNsRoles : Map.of(),
                 PageRequest.of(page, size), true) : skillQueryService.listVersions(
                 namespace,
                 slug,
+                skillId,
                 userId,
                 userNsRoles != null ? userNsRoles : Map.of(),
-                PageRequest.of(page, size));
+                PageRequest.of(page, size), false);
 
         PageResponse<SkillVersionResponse> response = PageResponse.from(versions.map(v -> new SkillVersionResponse(
                 v.getId(),
@@ -243,13 +247,15 @@ public class SkillController extends BaseApiController {
             @PathVariable String slug,
             @PathVariable String version,
             @RequestParam(required = false) Long skillVersionId,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @AuthenticationPrincipal PlatformPrincipal principal,
             @RequestAttribute(value = "userId", required = false) String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
         Map<Long, NamespaceRole> roles = userNsRoles != null ? userNsRoles : Map.of();
+        // skillVersionId pins an install-plan version (CHEERY); skillId selects an exact record (upstream).
         SkillQueryService.SkillVersionDetailDTO detail = skillVersionId == null
-                ? skillQueryService.getVersionDetail(namespace, slug, version, userId, roles)
+                ? skillQueryService.getVersionDetail(namespace, slug, version, skillId, userId, roles)
                 : skillQueryService.getPinnedVersionDetail(namespace, slug, version, skillVersionId, userId, roles,
                         principal != null ? principal.platformRoles() : Set.of());
 
@@ -276,6 +282,7 @@ public class SkillController extends BaseApiController {
             @PathVariable String slug,
             @RequestParam("from") String from,
             @RequestParam("to") String to,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @RequestAttribute(value = "userId", required = false) String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
@@ -284,6 +291,7 @@ public class SkillController extends BaseApiController {
                 slug,
                 from,
                 to,
+                skillId,
                 userId,
                 userNsRoles != null ? userNsRoles : Map.of()
         );
@@ -301,13 +309,14 @@ public class SkillController extends BaseApiController {
             @PathVariable String slug,
             @PathVariable String version,
             @RequestParam(required = false) Long skillVersionId,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @AuthenticationPrincipal PlatformPrincipal principal,
             @RequestAttribute(value = "userId", required = false) String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
         Map<Long, NamespaceRole> roles = userNsRoles != null ? userNsRoles : Map.of();
         List<SkillFile> files = skillVersionId == null
-                ? skillQueryService.listFiles(namespace, slug, version, userId, roles)
+                ? skillQueryService.listFiles(namespace, slug, version, skillId, userId, roles)
                 : skillQueryService.listPinnedFiles(namespace, slug, version, skillVersionId, userId, roles,
                         principal != null ? principal.platformRoles() : Set.of());
 
@@ -329,6 +338,7 @@ public class SkillController extends BaseApiController {
             @PathVariable String namespace,
             @PathVariable String slug,
             @PathVariable String tagName,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @RequestAttribute(value = "userId", required = false) String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
@@ -336,6 +346,7 @@ public class SkillController extends BaseApiController {
                 namespace,
                 slug,
                 tagName,
+                skillId,
                 userId,
                 userNsRoles != null ? userNsRoles : Map.of()
         );
@@ -368,13 +379,14 @@ public class SkillController extends BaseApiController {
             @PathVariable String version,
             @RequestParam("path") String path,
             @RequestParam(required = false) Long skillVersionId,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @AuthenticationPrincipal PlatformPrincipal principal,
             @RequestAttribute(value = "userId", required = false) String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
         Map<Long, NamespaceRole> roles = userNsRoles != null ? userNsRoles : Map.of();
         InputStream content = skillVersionId == null
-                ? skillQueryService.getFileContent(namespace, slug, version, path, userId, roles)
+                ? skillQueryService.getFileContent(namespace, slug, version, path, skillId, userId, roles)
                 : skillQueryService.getPinnedFileContent(namespace, slug, version, skillVersionId, path, userId, roles,
                         principal != null ? principal.platformRoles() : Set.of());
 
@@ -389,6 +401,7 @@ public class SkillController extends BaseApiController {
             @PathVariable String slug,
             @PathVariable String tagName,
             @RequestParam("path") String path,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @RequestAttribute(value = "userId", required = false) String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
 
@@ -397,6 +410,7 @@ public class SkillController extends BaseApiController {
                 slug,
                 tagName,
                 path,
+                skillId,
                 userId,
                 userNsRoles != null ? userNsRoles : Map.of()
         );
@@ -449,12 +463,15 @@ public class SkillController extends BaseApiController {
     public ResponseEntity<InputStreamResource> downloadLatest(
             @PathVariable String namespace,
             @PathVariable String slug,
+            @org.springframework.web.bind.annotation.RequestParam(value = "skillId", required = false) Long skillId,
             HttpServletRequest request,
             @RequestAttribute(value = "userId", required = false) String userId,
-            @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
+            @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles,
+            @RequestAttribute(value = "platformRoles", required = false) Set<String> platformRoles) {
 
         SkillDownloadService.DownloadResult result = skillDownloadService.downloadLatest(
-                namespace, slug, userId, userNsRoles != null ? userNsRoles : Map.of());
+                namespace, slug, skillId, userId, userNsRoles != null ? userNsRoles : Map.of(),
+                platformRoles != null ? platformRoles : Set.of());
 
         return buildDownloadResponse(request, result);
     }
@@ -476,14 +493,17 @@ public class SkillController extends BaseApiController {
             @PathVariable String slug,
             @PathVariable String version,
             @RequestParam(required = false) Long skillVersionId,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @AuthenticationPrincipal PlatformPrincipal principal,
             HttpServletRequest request,
             @RequestAttribute(value = "userId", required = false) String userId,
-            @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
+            @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles,
+            @RequestAttribute(value = "platformRoles", required = false) Set<String> platformRoles) {
 
         Map<Long, NamespaceRole> roles = userNsRoles != null ? userNsRoles : Map.of();
         SkillDownloadService.DownloadResult result = skillVersionId == null
-                ? skillDownloadService.downloadVersion(namespace, slug, version, userId, roles)
+                ? skillDownloadService.downloadVersion(namespace, slug, version, skillId, userId, roles,
+                        platformRoles != null ? platformRoles : Set.of())
                 : skillDownloadService.downloadPinnedVersion(namespace, slug, version, skillVersionId, userId, roles,
                         principal != null ? principal.platformRoles() : Set.of());
 
@@ -497,11 +517,14 @@ public class SkillController extends BaseApiController {
             @PathVariable String slug,
             @PathVariable String tagName,
             HttpServletRequest request,
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @RequestAttribute(value = "userId", required = false) String userId,
-            @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
+            @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles,
+            @RequestAttribute(value = "platformRoles", required = false) Set<String> platformRoles) {
 
         SkillDownloadService.DownloadResult result = skillDownloadService.downloadByTag(
-                namespace, slug, tagName, userId, userNsRoles != null ? userNsRoles : Map.of());
+                namespace, slug, tagName, skillId, userId, userNsRoles != null ? userNsRoles : Map.of(),
+                platformRoles != null ? platformRoles : Set.of());
 
         return buildDownloadResponse(request, result);
     }

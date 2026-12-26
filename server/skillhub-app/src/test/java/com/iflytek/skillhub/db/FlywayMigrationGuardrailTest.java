@@ -16,19 +16,25 @@ import org.junit.jupiter.api.Test;
 
 class FlywayMigrationGuardrailTest {
 
+    // V<major>__ or V<major>_<minor>__. Minor versions exist only where CHEERY placed upstream scripts
+    // after Fork scripts that already shipped with the same major number (see docs/cheery).
     private static final Pattern VERSIONED_MIGRATION_PATTERN =
-            Pattern.compile("^V(?<version>\\d+)__(?<description>.+)\\.sql$");
+            Pattern.compile("^V(?<major>\\d+)(?:_(?<minor>\\d+))?__(?<description>.+)\\.(sql|java)$");
+
+    /** First major version reserved for new Fork migrations (AGENTS.md, CHEERY section). */
+    private static final int FORK_RANGE_START = 10000;
 
     @Test
     void versionedMigrations_mustUseUniqueVersions() throws IOException {
-        Map<Integer, List<String>> versions = new LinkedHashMap<>();
+        Map<String, List<String>> versions = new LinkedHashMap<>();
 
         for (Path file : migrationFiles()) {
             Matcher matcher = VERSIONED_MIGRATION_PATTERN.matcher(file.getFileName().toString());
             if (!matcher.matches()) {
                 continue;
             }
-            int version = Integer.parseInt(matcher.group("version"));
+            String version = Integer.parseInt(matcher.group("major"))
+                    + (matcher.group("minor") == null ? "" : "." + Integer.parseInt(matcher.group("minor")));
             versions.computeIfAbsent(version, ignored -> new ArrayList<>())
                     .add(relativeToRepo(file));
         }
@@ -43,22 +49,67 @@ class FlywayMigrationGuardrailTest {
 
     @Test
     void versionedMigrations_mustRemainContiguous() throws IOException {
-        List<Integer> versions = migrationFiles().stream()
-                .map(path -> VERSIONED_MIGRATION_PATTERN.matcher(path.getFileName().toString()))
-                .filter(Matcher::matches)
-                .map(matcher -> Integer.parseInt(matcher.group("version")))
-                .sorted()
-                .toList();
-
-        List<String> gaps = new ArrayList<>();
-        for (int expected = 1; expected <= versions.size(); expected++) {
-            int actual = versions.get(expected - 1);
-            if (actual != expected) {
-                gaps.add("expected V" + expected + " but found V" + actual);
+        List<Integer> sharedMajors = new ArrayList<>();
+        List<Integer> forkMajors = new ArrayList<>();
+        Map<Integer, List<Integer>> minors = new LinkedHashMap<>();
+        for (Path file : migrationFiles()) {
+            Matcher matcher = VERSIONED_MIGRATION_PATTERN.matcher(file.getFileName().toString());
+            if (!matcher.matches()) {
+                continue;
+            }
+            int major = Integer.parseInt(matcher.group("major"));
+            if (matcher.group("minor") != null) {
+                minors.computeIfAbsent(major, ignored -> new ArrayList<>()).add(Integer.parseInt(matcher.group("minor")));
+            } else if (major >= FORK_RANGE_START) {
+                forkMajors.add(major);
+            } else {
+                sharedMajors.add(major);
             }
         }
 
+        List<String> gaps = new ArrayList<>();
+        gaps.addAll(contiguityGaps("V", sharedMajors, 1));
+        gaps.addAll(contiguityGaps("V", forkMajors, FORK_RANGE_START));
+        minors.forEach((major, values) -> {
+            if (!sharedMajors.contains(major) && !forkMajors.contains(major)) {
+                gaps.add("V" + major + "_x has no V" + major + " base migration");
+            }
+            gaps.addAll(contiguityGaps("V" + major + "_", values, 1));
+        });
+
         assertThat(gaps).isEmpty();
+    }
+
+    @Test
+    void upstreamScriptsMovedBehindForkV135_mustKeepTheirOrder() throws IOException {
+        List<String> moved = migrationFiles().stream()
+                .map(path -> path.getFileName().toString())
+                .filter(name -> name.startsWith("V135_"))
+                .sorted(Comparator.comparingInt(name -> Integer.parseInt(name.substring(5, name.indexOf("__")))))
+                .map(name -> name.substring(name.indexOf("__") + 2))
+                .toList();
+
+        assertThat(moved).containsExactly(
+                "login_connection_secret_versions.sql",
+                "explicit_namespace_token_grants.sql",
+                "directory_connection_scim_users.sql",
+                "skill_ownership_columns.sql",
+                "skill_handover_request.sql",
+                "application_ownership_revision.sql",
+                "skill_ownership_conversion.sql",
+                "close_finished_ownership_conversions.sql");
+    }
+
+    private static List<String> contiguityGaps(String prefix, List<Integer> values, int first) {
+        List<Integer> sorted = values.stream().sorted().toList();
+        List<String> gaps = new ArrayList<>();
+        for (int index = 0; index < sorted.size(); index++) {
+            int expected = first + index;
+            if (sorted.get(index) != expected) {
+                gaps.add("expected " + prefix + expected + " but found " + prefix + sorted.get(index));
+            }
+        }
+        return gaps;
     }
 
     @Test
@@ -103,15 +154,21 @@ class FlywayMigrationGuardrailTest {
     }
 
     private List<Path> migrationFiles() throws IOException {
-        Path root = repoRoot()
-                .resolve("server")
-                .resolve("skillhub-app")
-                .resolve("src/main/resources/db/migration");
+        Path mainSources = repoRoot().resolve("server/skillhub-app/src/main");
+        List<Path> files = new ArrayList<>();
+        addMigrationFiles(mainSources.resolve("resources/db/migration"), ".sql", files);
+        addMigrationFiles(mainSources.resolve("java/db/migration"), ".java", files);
+        return files;
+    }
+
+    private void addMigrationFiles(Path root, String suffix, List<Path> files) throws IOException {
+        if (!Files.isDirectory(root)) {
+            return;
+        }
         try (var stream = Files.list(root)) {
-            return stream
-                    .filter(path -> path.getFileName().toString().endsWith(".sql"))
+            stream.filter(path -> path.getFileName().toString().endsWith(suffix))
                     .sorted(Comparator.comparing(path -> path.getFileName().toString()))
-                    .toList();
+                    .forEachOrdered(files::add);
         }
     }
 

@@ -9,6 +9,7 @@ import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
 import com.iflytek.skillhub.auth.policy.RouteSecurityPolicyRegistry;
 import com.iflytek.skillhub.auth.token.ApiTokenAuthenticationFilter;
 import com.iflytek.skillhub.controller.BaseApiController;
+import com.iflytek.skillhub.controller.support.ReleaseNote;
 import com.iflytek.skillhub.controller.support.SkillPackageArchiveExtractor;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
@@ -22,6 +23,7 @@ import com.iflytek.skillhub.service.SkillPublishAppService;
 import com.iflytek.skillhub.service.AuditRequestContext;
 import jakarta.servlet.http.HttpServletRequest;
 import com.iflytek.skillhub.ratelimit.RateLimit;
+import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -97,7 +99,11 @@ public class SkillPublishController extends BaseApiController {
             @RequestParam(value = "displayName", required = false) String displayName,
             @RequestParam(value = "shortDescription", required = false) String shortDescription,
             @RequestParam(value = "overview", required = false) String overview,
+            @Parameter(description = "Optional release note for this version, at most 4000 characters")
+            @RequestParam(value = "changelog", required = false) String changelog,
             @RequestParam(value = "resetPresentation", defaultValue = "false") boolean resetPresentation,
+            @Parameter(description = "Optional exact Skill record to update (REQ-ADDR-05)")
+            @RequestParam(value = "skillId", required = false) Long skillId,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) throws IOException {
 
         boolean managed = managedSubmission != null && managedSubmission.protectsNamespace(namespace);
@@ -139,7 +145,7 @@ public class SkillPublishController extends BaseApiController {
                 principal.platformRoles(),
                 confirmWarnings, avatarAction, avatarUploadId, expectedSlug, displayName,
                 shortDescription, overview, resetPresentation, AuditRequestContext.from(request),
-                principal.tokenCapabilities()
+                principal.tokenCapabilities(), ReleaseNote.normalize(changelog), skillId
         );
 
         PublishResponse response = new PublishResponse(
@@ -155,4 +161,5 @@ public class SkillPublishController extends BaseApiController {
 
         return ok("response.success.published", response);
     }
+
 }

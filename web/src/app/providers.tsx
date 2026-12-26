@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider, QueryCache, MutationCache } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { listenForPublications } from '@/shared/lib/catalog-updates'
 import { RouterProvider } from '@tanstack/react-router'
 import { Toaster } from '@/shared/components/toaster'
-import { handleApiError } from '@/shared/lib/api-error'
+import { ApiError, handleApiError } from '@/shared/lib/api-error'
 import { clearDeniedGovernanceData } from '@/features/run-governance/authorization-cache'
 import { refreshSkillPermissionsAfterForbidden } from '@/features/skill/refresh-skill-permissions'
 import { router } from './router'
@@ -21,6 +23,9 @@ const queryClient = new QueryClient({
       staleTime: 30 * 1000,
       retry: (failureCount, error) => {
         // Don't retry on 401/403/404
+        if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+          return false
+        }
         if (error instanceof Error && /HTTP (401|403|404)/.test(error.message)) {
           return false
         }
@@ -32,7 +37,8 @@ const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => {
       clearDeniedGovernanceData(queryClient.getQueryCache(), query, error)
-      if (query.meta?.skipGlobalErrorHandler) {
+      if (query.meta?.skipGlobalErrorHandler || (query.meta?.handleAccessErrorsLocally
+        && error instanceof ApiError && (error.status === 401 || error.status === 403))) {
         return
       }
       handleApiError(error)
@@ -60,6 +66,7 @@ function ConfiguredApplication() {
 }
 
 export function App() {
+  useEffect(() => listenForPublications(queryClient), [])
   return (
     <QueryClientProvider client={queryClient}>
       <ConfiguredApplication />

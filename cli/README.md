@@ -80,7 +80,7 @@ retain that prefix when following application-relative download URLs.
 
 ## 🔐 Authentication
 
-`skillhub login` uses OAuth Device Flow only when no API token is resolved from arguments, environment variables, or saved credentials for the selected registry. An invalid resolved token does not automatically fall back to Device Flow. Token resolution priority for
+`skillhub login` resolves a token from arguments, environment variables, or saved credentials for the selected registry, and starts OAuth Device Flow when none is resolved. A saved credential that the registry rejects with HTTP 401 does not dead-end the command: `login` reports it and continues with Device Flow, leaving the saved credential on disk until a new login succeeds. A token supplied by `--token` or `SKILLHUB_TOKEN` is never replaced automatically: the CLI names the rejected input and explains how to retry without it. HTTP 403 is a permission denial and does not start a new login. Token resolution priority for
 explicit token-based login and all other authenticated commands is:
 
 1. `--token <token>` command-line argument
@@ -187,6 +187,14 @@ are `list_assets`, `get_asset_version`, `list_dependencies` and `get_impact`. Fo
 tools, pass `assetType`, `stableId` and `immutableVersionId` as strings. Use numeric values for
 `page`, `size` and `depth` where the tool accepts them.
 
+On a registry with task discovery enabled, use a READ token to find versioned skills for a natural-language task. The text output includes each match reason. `--json` returns `ok`, an ordered `items` array and `nextCursor` when candidates remain. To continue, repeat the same command with `--cursor <nextCursor>`, even after an empty page. `--limit` sets the page size and `--top-k` sets the candidate window.
+
+```bash
+skillhub discover "Turn meeting notes into assigned action items" --limit 5 --source platform --locale en
+```
+
+`discover` fails with a validation error when the registry has no task-discovery route (the current SaaS deployment answers 405); task discovery must be enabled on the server. `--skill-id` on `install` and `publish` requires the registry to advertise `skill-exact-addressing-v1` at `/.well-known/clawhub.json`; the current SaaS deployment and servers that predate the capability advertisement (v0.2.32) are rejected before any installation or publish request.
+
 ## 📥 Install Skills
 
 The install coordinate accepts a bare slug or any of the equivalent namespace
@@ -271,16 +279,16 @@ Most Agents have both project-level and user-level skills directories. Use `--sc
 | `codex` | `<project>/.codex/skills/` | `~/.codex/skills/` |
 | `cursor` | `<project>/.cursor/skills/` | `~/.cursor/skills/` |
 | `dsh` (DeepSeek Harness) | `<project>/.dsh/skills/` | `~/.dsh/skills/` |
-| `github-copilot` | `<project>/.github-copilot/skills/` | `~/.github-copilot/skills/` |
+| `github-copilot` | `<project>/.github/skills/` | `~/.copilot/skills/` |
 | `gemini-cli` | `<project>/.gemini/skills/` | `~/.gemini/skills/` |
-| `windsurf` | `<project>/.windsurf/skills/` | `~/.windsurf/skills/` |
+| `windsurf` | `<project>/.windsurf/skills/` | `~/.codeium/windsurf/skills/` |
 | `kiro-cli` | `<project>/.kiro/skills/` | `~/.kiro/skills/` |
 | `roo` | `<project>/.roo/skills/` | `~/.roo/skills/` |
 | `trae` | `<project>/.trae/skills/` | `~/.trae/skills/` |
 | `trae-cn` | `<project>/.trae-cn/skills/` | `~/.trae-cn/skills/` |
 | `openhands` | `<project>/.openhands/skills/` | `~/.openhands/skills/` |
 | `openclaw` | `<project>/.openclaw/skills/` | `~/.openclaw/skills/` |
-| `opencode` | `<project>/.opencode/skills/` | `~/.opencode/skills/` |
+| `opencode` | `<project>/.opencode/skills/` | `~/.config/opencode/skills/` |
 | `kilo` | `<project>/.kilo/skills/` | `~/.kilo/skills/` |
 | `pi` (Pi) | `<project>/.pi/skills/` | `~/.pi/agent/skills/` |
 | `zcode` | `<project>/.zcode/skills/` | `~/.zcode/skills/` |
@@ -289,6 +297,10 @@ Most Agents have both project-level and user-level skills directories. Use `--sc
 For a custom path or an unsupported Agent directory, use `--dir` to specify the installation path. In interactive user scope, the `generic` target is offered alongside detected Agent targets. AStudio appears in that selector when `~/.acode/skills/` exists. When `--scope user|project` finds no matching agent directory, the CLI falls back to the `_fallback_` row above.
 
 DeepSeek Harness resolves project skills from the nearest Git repository root, while SkillHub CLI uses the current directory for project-scoped profiles. Run `--scope project --agent dsh` from the repository root. If `DSH_HOME` overrides the default `~/.dsh`, install with `--dir "$DSH_HOME/skills"`.
+
+OpenCode resolves its global config directory from `OPENCODE_CONFIG_DIR`, then `XDG_CONFIG_HOME/opencode`, falling back to `~/.config/opencode`. When either variable is set, install user-scope OpenCode skills with `--dir "$OPENCODE_CONFIG_DIR/skills"` or `--dir "$XDG_CONFIG_HOME/opencode/skills"`. The previous `~/.opencode/skills` user directory is not discovered by OpenCode and is not used as a fallback; existing installs there must be reinstalled with `--scope user --agent opencode` (or moved manually) to reach the supported location.
+
+Earlier CLI releases also used unsupported directories for GitHub Copilot (`.github-copilot/skills` for both scopes) and Windsurf (`~/.windsurf/skills` for user scope). OpenCode and GitHub Copilot discover skills in `.claude/skills` and `.agents/skills` as compatibility sources, and Windsurf discovers `.agents/skills` and `~/.agents/skills`; those paths are not used as migration fallbacks. Reinstall existing GitHub Copilot or Windsurf installs with `--scope user|project --agent <profile>` (or move them manually) to reach the supported locations above.
 
 ### File Structure After Installation
 
@@ -511,6 +523,70 @@ skillhub list --dir ~/.codex/skills
 skillhub list --json
 ```
 
+`list` reports one `status` per installation position: `ok`, `missing` (directory absent),
+`modified` (files differ from the installed baseline — e.g. an Agent rewrote `SKILL.md` after
+install; `changedFiles` lists the paths), or `unverified` (no file baseline, missing target,
+invalid metadata or source conflict; `reason` explains). The local-change check reuses the same
+read-only inspection as `upgrade`/`outdated` and never repairs files. Applying a repair stays an
+explicit `skillhub upgrade <coordinate>` (or a fresh `install --force`), matching the `--force`
+policy for local changes.
+
+### Verify Installed Skills
+
+`verify` is a read-only local content check for automation and CI. It reuses the same recorded file
+baseline and inspection as `list`/`upgrade`, compares raw file bytes with the SHA-256 hashes recorded
+at install time, and never repairs, downloads or executes a skill. Run it after an Agent may have
+edited installed files:
+
+```bash
+# Check every managed installation for the effective registry
+skillhub verify
+
+# Narrow the check like list
+skillhub verify --agent codex --agent claude-code
+skillhub verify --dir ./.agents/skills --registry https://skillhub.example.com
+
+# Machine-readable report for CI
+skillhub verify --json
+```
+
+Statuses are `matched`, `drifted`, `missing` and `unverified` per installation. `drifted` lists
+changed, added or removed files with `matched`, `drifted` or `missing` per file; `unverified` means
+there is no usable file baseline or the installation metadata is unsafe or inconsistent. The command
+exits `0` only when every selected installation is `matched` (including an empty selection), and
+exits `1` when any installation is `drifted`, `missing` or `unverified`. Usage errors keep the
+usual exit code.
+
+JSON shape (`--json`):
+
+```json
+{
+  "ok": false,
+  "registry": "https://skillhub.example.com",
+  "summary": { "checked": 1, "matched": 0, "drifted": 1, "missing": 0, "unverified": 0 },
+  "items": [
+    {
+      "coordinate": "@team/code-review",
+      "registry": "https://skillhub.example.com",
+      "namespace": "team",
+      "slug": "code-review",
+      "version": "1.0.0",
+      "agent": "codex",
+      "installDir": "/work/repo/.agents/skills/code-review",
+      "installedAt": "2026-04-28T06:00:00.000Z",
+      "status": "drifted",
+      "files": [
+        { "path": "SKILL.md", "status": "drifted" }
+      ]
+    }
+  ]
+}
+```
+
+Line-ending changes are reported as drift because bytes are authoritative: converting a script to
+CRLF can make it fail. To restore a managed installation, review the changes and use an explicit
+`skillhub upgrade <coordinate>` or `skillhub install --force`; no repair happens automatically.
+
 ### Remove Skills
 
 ```bash
@@ -591,9 +667,8 @@ the priority is filesystem 4, authentication 2, network 3, then other HTTP/proto
 Usage errors remain exit 5. Plain `doctor --json` retains its existing inventory schema; health-only
 options `--offline`, `--registry` and `--token` require `--health` so they cannot trigger maintenance.
 
-If a stored credential is rejected, the suggested explicit recovery is registry-scoped logout
-followed by login. Argument/environment overrides are identified separately. Diagnosis performs
-neither recovery action. `whoami` remains the direct identity command and `outdated` remains
+If a stored credential is rejected with HTTP 401, registry-scoped login starts sign-in again;
+logout is not required. HTTP 403 calls for checking permissions, not replacing the credential. Argument/environment overrides are identified separately. Diagnosis does not start login or alter credentials. `whoami` remains the direct identity command and `outdated` remains
 the installed-update check.
 
 ## 🚢 Publishing
@@ -607,6 +682,9 @@ skillhub publish ./my-skill.zip --namespace myspace
 
 # Specify visibility
 skillhub publish ./my-skill --namespace myspace --visibility private
+
+# Record what changed in this version (shown in the skill's version list)
+skillhub publish ./my-skill --namespace myspace --changelog "Fixed the parser, added a regression test"
 ```
 
 Visibility options:
@@ -648,14 +726,16 @@ Automatic CLI self-update is disabled in this Fork. Use the reviewed Fork releas
 | `skillhub logout [--registry <url>] [--json]` | Remove token for specified registry |
 | `skillhub whoami [--registry <url>] [--token <token>] [--json]` | Validate current token and display user information |
 | `skillhub search [query] [--registry <url>] [--token <token>] [--limit <n>] [--json]` | Search published skills |
-| `skillhub install <coordinate> [--scope <user\|project>] [--namespace <slug>] [--version <v>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]` | Install a skill |
+| `skillhub discover <task> [--registry <url>] [--token <token>] [--limit <n>] [--top-k <n>] [--cursor <cursor>] [--locale <tag>] [--namespace <slug>] [--source <source>] [--json]` | Discover installable skill versions for a task |
+| `skillhub install <coordinate> [--scope <user\|project>] [--namespace <slug>] [--version <v>] [--skill-id <id>] [--agent <profile>] [--dir <path>] [--force] [--registry <url>] [--token <token>] [--json]` | Install a skill |
 | `skillhub upgrade <coordinate...> [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--check] [--force] [--json]` | Upgrade explicitly selected installed skills |
 | `skillhub outdated [--namespace <slug>] [--agent <profile>] [--dir <path>] [--registry <url>] [--token <token>] [--json]` | List installed skills with newer registry versions (read-only) |
 | `skillhub list [--agent <profile>] [--dir <path>] [--registry <url>] [--json]` | List installed skills |
+| `skillhub verify [--agent <profile>] [--dir <path>] [--registry <url>] [--json]` | Verify installed skills against recorded content hashes (read-only) |
 | `skillhub remove <coordinate> [--agent <profile>] [--all] [--remote] [--hard] [--namespace <slug>] [--registry <url>] [--token <token>] [--json]` | Remove a skill |
 | `skillhub doctor [--json]` | Scan project metadata and merge into inventory, preserving entries outside the scan |
 | `skillhub doctor --health [--offline] [--registry <url>] [--token <token>] [--json]` | Read-only health diagnosis; does not repair inventory or start login |
-| `skillhub publish <path> [--namespace <slug>] [--visibility <v>] [--registry <url>] [--token <token>] [--json]` | Publish a skill |
+| `skillhub publish <path> [--namespace <slug>] [--visibility <v>] [--changelog <text>] [--registry <url>] [--token <token>] [--json]` | Publish a skill |
 | `skillhub sync pull --namespace <slug> [--skill <slug>]... [options]` | Pull explicitly selected skills from a non-global namespace |
 | `skillhub sync <status\|diff\|push> --namespace <slug> [options]` | Inspect or push a non-global namespace workspace |
 | `skillhub suite <install\|check\|upgrade\|remove> <coordinate> [options]` | Manage a pinned Skill Suite installation |
@@ -677,7 +757,8 @@ Automatic CLI self-update is disabled in this Fork. Use the reviewed Fork releas
   workspace states; `diff` shows changed entries; `pull --check` previews pulling the namespace.
   `publish` uploads one local package, while `sync push` also supports workspace selection and review
   submission. Server policy decides whether an upload is published or requires review.
-- `search` finds remote skills; `list` reads installed records; `doctor` scans local metadata and can
+- `search` finds remote skills; `list` reads installed records; `verify` checks them read-only against
+  their recorded content hashes with a nonzero exit code for automation; `doctor` scans local metadata and can
   write inventory. `remove` is local by default; `--remote` explicitly selects remote deletion.
   `login` stores a verified credential, `whoami` verifies the current identity, and `logout` removes
   that Registry's credential. `help` and `version` remain available offline.

@@ -1,5 +1,6 @@
 import { assertDirectTargetOwnership } from './inventory-ownership'
 import { isAbsolute, relative, resolve } from 'node:path'
+import { realpathSync } from 'node:fs'
 import { canonicalizeExistingPath, pathExists } from '../platform/paths'
 import { SkillHubClient, type ResolveResponse } from '../clients/skillhub-client'
 import { InventoryStore, type InventoryItem, type InventoryTarget } from '../stores/inventory-store'
@@ -360,12 +361,14 @@ export async function inspectTargets(item: InventoryItem, targets: InventoryTarg
   baselineMissing: boolean
   metadataCurrent: boolean
   currentFiles: Record<string, Record<string, string>>
+  baselineFiles: Record<string, Record<string, string>>
 }> {
   const hardConflicts: string[] = []
   const changedFiles = new Set<string>()
   let baselineMissing = false
   let metadataCurrent = true
   const currentFiles: Record<string, Record<string, string>> = {}
+  const baselineFiles: Record<string, Record<string, string>> = {}
 
   for (const target of targets) {
     if (!isAbsolute(target.rootDir) || !isAbsolute(target.installDir)) {
@@ -389,6 +392,7 @@ export async function inspectTargets(item: InventoryItem, targets: InventoryTarg
     if (!result.metadata.files) {
       baselineMissing = true
     } else {
+      baselineFiles[target.installDir] = result.metadata.files
       const snapshot = target.installationState === 'disabled'
         ? await snapshotInstalledSkillDirectory(item, target)
         : await snapshotSkillDirectory(installDir)
@@ -407,17 +411,29 @@ export async function inspectTargets(item: InventoryItem, targets: InventoryTarg
     changedFiles: [...changedFiles].sort(),
     baselineMissing,
     metadataCurrent,
-    currentFiles
+    currentFiles,
+    baselineFiles
   }
 }
 
 export function matchesTargetFilters(target: InventoryTarget, agents?: string[], dir?: string): boolean {
   if (agents?.length && !agents.includes(target.agent)) return false
   if (!dir) return true
-  const filterPath = resolve(dir)
-  const installPath = resolve(target.installDir)
-  const rootPath = resolve(target.rootDir)
-  return isSameOrWithin(filterPath, installPath) || isSameOrWithin(filterPath, rootPath)
+  // Windows can expose the same directory as a short (8.3) and a long path, and drive-letter
+  // case may differ. Compare canonical paths, then compare case-insensitively on Windows.
+  const filterPath = canonicalComparablePath(dir)
+  return isSameOrWithin(filterPath, canonicalComparablePath(target.installDir))
+    || isSameOrWithin(filterPath, canonicalComparablePath(target.rootDir))
+}
+
+function canonicalComparablePath(value: string): string {
+  let canonical = resolve(value)
+  try {
+    canonical = realpathSync.native(canonical)
+  } catch {
+    // Keep the resolved path for installations that no longer exist.
+  }
+  return process.platform === 'win32' ? canonical.toLowerCase() : canonical
 }
 
 function isSameOrWithin(parent: string, candidate: string): boolean {

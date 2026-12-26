@@ -103,7 +103,7 @@ Token resolution priority:
 
 ### Login
 
-When no token is resolved from arguments, environment variables, or saved registry credentials, `skillhub login` uses OAuth Device Flow; an invalid resolved token does not automatically fall back: inspect the displayed verification URL before opening it manually; the page may redirect externally. The CLI never opens a browser automatically. `--no-open` remains for compatibility; use an API token for automation.
+`skillhub login` resolves a token from arguments, environment variables, or saved registry credentials, and starts OAuth Device Flow when none is resolved. A saved credential that the registry rejects with HTTP 401 is reported and followed by Device Flow, so the account can be recovered without a separate `logout`. A token supplied by `--token` or `SKILLHUB_TOKEN` is never replaced automatically: the CLI names the rejected input and explains how to retry without it. Device Flow only displays the verification URL and user code: inspect the URL before opening it manually; the page may redirect externally. The CLI never opens a browser automatically. `--no-open` remains for compatibility; use an API token for automation.
 
 ```bash
 # Login with API token
@@ -232,16 +232,16 @@ Most Agents have both project-level and user-level skills directories. Use `--sc
 | `codex` | `<project>/.codex/skills/` | `~/.codex/skills/` |
 | `cursor` | `<project>/.cursor/skills/` | `~/.cursor/skills/` |
 | `dsh` (DeepSeek Harness) | `<project>/.dsh/skills/` | `~/.dsh/skills/` |
-| `github-copilot` | `<project>/.github-copilot/skills/` | `~/.github-copilot/skills/` |
+| `github-copilot` | `<project>/.github/skills/` | `~/.copilot/skills/` |
 | `gemini-cli` | `<project>/.gemini/skills/` | `~/.gemini/skills/` |
-| `windsurf` | `<project>/.windsurf/skills/` | `~/.windsurf/skills/` |
+| `windsurf` | `<project>/.windsurf/skills/` | `~/.codeium/windsurf/skills/` |
 | `kiro-cli` | `<project>/.kiro/skills/` | `~/.kiro/skills/` |
 | `roo` | `<project>/.roo/skills/` | `~/.roo/skills/` |
 | `trae` | `<project>/.trae/skills/` | `~/.trae/skills/` |
 | `trae-cn` | `<project>/.trae-cn/skills/` | `~/.trae-cn/skills/` |
 | `openhands` | `<project>/.openhands/skills/` | `~/.openhands/skills/` |
 | `openclaw` | `<project>/.openclaw/skills/` | `~/.openclaw/skills/` |
-| `opencode` | `<project>/.opencode/skills/` | `~/.opencode/skills/` |
+| `opencode` | `<project>/.opencode/skills/` | `~/.config/opencode/skills/` |
 | `kilo` | `<project>/.kilo/skills/` | `~/.kilo/skills/` |
 | `pi` (Pi) | `<project>/.pi/skills/` | `~/.pi/agent/skills/` |
 | `zcode` | `<project>/.zcode/skills/` | `~/.zcode/skills/` |
@@ -446,8 +446,8 @@ produce the full report on stdout without stderr chatter. Exit 0 permits warning
 failure priority is filesystem 4, authentication 2, network 3, then other HTTP/protocol failure 1.
 Usage errors remain 5. Legacy `doctor --json` is unchanged. Health-only options require `--health`.
 
-Rejected saved credentials get explicit registry-scoped logout/login guidance; override sources get
-separate instructions. No recovery action is performed. Use `whoami` for direct identity verification
+Saved credentials rejected with HTTP 401 get registry-scoped login guidance without requiring logout;
+HTTP 403 calls for checking permissions. Override sources get separate instructions. No recovery action is performed. Use `whoami` for direct identity verification
 and `outdated` for installed-update discovery.
 
 ## Publishing
@@ -701,7 +701,7 @@ With `--health`, diagnose without inventory maintenance; `--offline` skips netwo
 ### publish
 
 ```bash
-skillhub publish <path> [options]
+skillhub publish <path> [--changelog <text>] [options]
 ```
 
 Options:

@@ -20,6 +20,7 @@ import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.domain.user.UserStatus;
 import com.iflytek.skillhub.notification.domain.NotificationCategory;
 import com.iflytek.skillhub.notification.service.NotificationService;
+import com.iflytek.skillhub.support.NamespaceAccessTestSupport;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -52,8 +53,9 @@ class NotificationEventListenerTest {
     void setUpListener() {
         listener = new NotificationEventListener(skillRepository, skillVersionRepository, namespaceRepository,
                 recipientResolver, notificationService, skillSubscriptionService, objectMapper,
-                new SubscriptionRecipientEligibility(userAccountRepository, namespaceMemberRepository,
-                        new SubscriptionMetadataAccessPolicy()));
+                new SubscriptionRecipientEligibility(userAccountRepository,
+                        NamespaceAccessTestSupport.manual(namespaceMemberRepository),
+                        new SubscriptionMetadataAccessPolicy(new com.iflytek.skillhub.domain.skill.VisibilityChecker(skill -> true))));
     }
 
     private Skill mockSkill(Long id) {
@@ -174,6 +176,22 @@ class NotificationEventListenerTest {
 
         verify(notificationService).create(eq("submitter-1"), eq(NotificationCategory.REVIEW),
                 eq("REVIEW_APPROVED"), anyString(), anyString(), eq("SKILL"), eq(1L), anyString(), any(java.time.Instant.class));
+    }
+
+    @Test
+    void onSkillPublished_shouldSkipMachinePublisherNotification() {
+        listener.onSkillPublished(new SkillPublishedEvent(1L, 10L, "github-sync-publisher"));
+
+        verify(notificationService, never()).create(any(), any(), any(), any(), any(), any(), any(), any(), any());
+        verifyNoInteractions(skillRepository);
+    }
+
+    @Test
+    void onReviewApproved_shouldSkipMachineSubmitterNotification() {
+        listener.onReviewApproved(new ReviewApprovedEvent(100L, 1L, 10L, null, "github-sync-publisher"));
+
+        verify(notificationService, never()).create(any(), any(), any(), any(), any(), any(), any(), any(), any());
+        verifyNoInteractions(skillRepository);
     }
 
     @Test

@@ -18,6 +18,11 @@ export class ApiError extends Error {
     public status: number,
     public serverMessage?: string,
     public serverMessageKey?: string,
+    /** Machine-readable error code, when the server sends one with the envelope. */
+    public errorCode?: string,
+    /** Error data the server sends alongside some errors, for example selection candidates. */
+    public data?: unknown,
+    public requestId?: string,
   ) {
     super(resolveLocalizedMessage(message) || message)
     this.name = 'ApiError'
@@ -70,6 +75,15 @@ export function handleApiError(error: unknown): void {
     toast.error(i18n.t('apiError.unauthorized'))
     window.location.href = withBasePath('/login')
     return
+  }
+
+  if (status === 403 && error.errorCode === 'error.auth.organization.enterpriseLoginRequired') {
+    const organizationSlug = (error.data as { organizationSlug?: unknown } | undefined)?.organizationSlug
+    if (typeof organizationSlug === 'string' && organizationSlug) {
+      const returnTo = window.location.pathname + window.location.search
+      window.location.href = withBasePath(`/login?${new URLSearchParams({ organization: organizationSlug, returnTo })}`)
+      return
+    }
   }
 
   if (status === 403) {

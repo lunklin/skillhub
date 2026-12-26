@@ -113,6 +113,12 @@ public class TeamAutoPublicationService {
         }
         SkillVersion version = skillVersionRepository.findById(versionId).orElseThrow();
         Skill skill = skillRepository.findById(task.getSkillId()).orElseThrow();
+        Integer submittedRevision = task.getOwnershipRevision();
+        if (submittedRevision != null && submittedRevision != skill.getOwnershipRevision()) {
+            // Responsibility moved after submission: automatic approval is gone, the task stays for a human.
+            fallBack(task, "OWNERSHIP_CHANGED", scanTaskId);
+            return;
+        }
         UUID grantId = task.getAutoPublicationGrantId();
         if (!reviewService.approveAutomatically(task, skill, version, scanTaskId)) {
             return;
@@ -138,8 +144,12 @@ public class TeamAutoPublicationService {
     }
 
     private Optional<ReviewTask> eligiblePendingTask(Long versionId) {
+        // Team-only automatic publication covers ordinary member submissions exclusively. GitHub-sync
+        // tasks carry their own per-binding grant and are handled by the sync auto-publication engine.
         return reviewTaskRepository.findBySkillVersionIdAndStatus(versionId, ReviewTaskStatus.PENDING)
-                .filter(task -> task.getAutoPublicationGrantId() != null);
+                .filter(task -> task.getAutoPublicationGrantId() != null)
+                .filter(task -> task.getOriginType() == ReviewOriginType.USER)
+                .filter(task -> task.getGithubSyncIngestionId() == null);
     }
 
     private Optional<String> approvalRejection(ReviewTask task, Long versionId, String scanTaskId) {

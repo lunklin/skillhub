@@ -14,6 +14,14 @@ public record OrganizationSummaryResponse(
         Set<String> roles,
         Instant memberSince,
         Instant updatedAt,
-        OrganizationPermissionsResponse permissions
+        OrganizationPermissionsResponse permissions,
+        boolean canSelfLinkOidc,
+        boolean hasLinkedOidc,
+        boolean canSelfLinkFeishu,
+        boolean hasLinkedFeishu,
+        boolean canSelfLinkDingtalk,
+        boolean hasLinkedDingtalk,
+        boolean canSelfLinkWecom,
+        boolean hasLinkedWecom
 ) {
 }
