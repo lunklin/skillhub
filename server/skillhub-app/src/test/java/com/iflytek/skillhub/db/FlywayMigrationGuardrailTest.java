@@ -84,9 +84,11 @@ class FlywayMigrationGuardrailTest {
     void upstreamScriptsMovedBehindForkV135_mustKeepTheirOrder() throws IOException {
         List<String> moved = migrationFiles().stream()
                 .map(path -> path.getFileName().toString())
-                .filter(name -> name.startsWith("V135_"))
-                .sorted(Comparator.comparingInt(name -> Integer.parseInt(name.substring(5, name.indexOf("__")))))
-                .map(name -> name.substring(name.indexOf("__") + 2))
+                .map(VERSIONED_MIGRATION_PATTERN::matcher)
+                .filter(Matcher::matches)
+                .filter(match -> "135".equals(match.group("major")) && match.group("minor") != null)
+                .sorted(Comparator.comparingInt(match -> Integer.parseInt(match.group("minor"))))
+                .map(match -> match.group().substring(match.start("description")))
                 .toList();
 
         assertThat(moved).containsExactly(
