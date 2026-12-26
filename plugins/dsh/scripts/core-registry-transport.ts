@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { isAllowedOfficialDestination } from '../../../cli/src/shared/registry-scope.ts';
 
 export const registryCredentials = new AsyncLocalStorage<((registry: string) => string | undefined) | undefined>();
 
@@ -9,6 +10,7 @@ export function registryFetch(registry: string, token: string | undefined, fetch
     let url = new URL(input instanceof Request ? input.url : String(input));
     let trusted = true;
     for (let redirects = 0; ; redirects++) {
+      if (!isAllowedOfficialDestination(registry, url)) throw new Error('Official archive source was not explicitly selected');
       trusted = trusted && url.origin === api.origin && url.pathname.startsWith(api.pathname);
       const headers = new Headers(init?.headers);
       headers.delete('Authorization');
