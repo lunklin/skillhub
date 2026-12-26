@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
@@ -20,6 +21,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
 import com.iflytek.skillhub.dto.MemberResponse;
 import com.iflytek.skillhub.dto.MessageResponse;
 import com.iflytek.skillhub.dto.NamespaceLifecycleRequest;
@@ -49,6 +51,29 @@ class NamespacePortalCommandAppServiceTest {
             userAccountRepository,
             conversionService
     );
+
+    @Test
+    void remediationUsesTheLockedNamespaceAndChecksManagementRights() {
+        Namespace team = namespace(7L, "team-alpha");
+        when(namespaceRepository.findIdBySlug("team-alpha")).thenReturn(Optional.of(7L));
+        when(namespaceRepository.findLockedById(7L)).thenReturn(Optional.of(team));
+        service.remediateDepartedSkill("team-alpha", 11L, "left", "owner-1");
+        var order = org.mockito.Mockito.inOrder(namespaceRepository, namespaceService, conversionService);
+        order.verify(namespaceRepository).findLockedById(7L);
+        order.verify(namespaceService).assertAdminOrOwner(7L, "owner-1");
+        order.verify(conversionService).remediateDepartedSkill(team, 11L, "owner-1", "left");
+    }
+
+    @Test
+    void remediationStopsWhenManagementRightsAreDenied() {
+        when(namespaceRepository.findIdBySlug("team-alpha")).thenReturn(Optional.of(7L));
+        when(namespaceRepository.findLockedById(7L)).thenReturn(Optional.of(namespace(7L, "team-alpha")));
+        doThrow(new DomainForbiddenException("error.namespace.admin.required"))
+                .when(namespaceService).assertAdminOrOwner(7L, "member");
+        assertThrows(DomainForbiddenException.class,
+                () -> service.remediateDepartedSkill("team-alpha", 11L, "left", "member"));
+        verifyNoInteractions(conversionService);
+    }
 
     @Test
     void createNamespace_requiresPlatformAdminRole() {

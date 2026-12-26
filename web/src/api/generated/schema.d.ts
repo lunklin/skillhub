@@ -16492,6 +16492,7 @@ export interface components {
             canChangePassword?: boolean;
             platformRoles?: string[];
             skillHandoverEnabled?: boolean;
+            ownershipConversionEnabled?: boolean;
         };
         LocalRegisterRequest: {
             username: string;
@@ -16853,9 +16854,7 @@ export interface components {
             translations: components["schemas"]["LabelTranslationItemRequest"][];
         };
         JsonNode: {
-            containerNode?: boolean;
-            integralNumber?: boolean;
-            floatingPointNumber?: boolean;
+            number?: boolean;
             /** @enum {string} */
             nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
             short?: boolean;
@@ -16868,7 +16867,9 @@ export interface components {
             textual?: boolean;
             boolean?: boolean;
             binary?: boolean;
-            number?: boolean;
+            containerNode?: boolean;
+            integralNumber?: boolean;
+            floatingPointNumber?: boolean;
             int?: boolean;
             long?: boolean;
             pojo?: boolean;

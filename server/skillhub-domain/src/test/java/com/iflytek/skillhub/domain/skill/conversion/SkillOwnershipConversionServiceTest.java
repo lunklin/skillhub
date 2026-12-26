@@ -2,12 +2,20 @@ package com.iflytek.skillhub.domain.skill.conversion;
 
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.event.SkillResponsibilityChangedEvent;
+import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.namespace.NamespaceAccessService;
+import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.review.ReviewAutoPublicationHandoff;
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
 import com.iflytek.skillhub.domain.skill.SkillVisibility;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
@@ -20,6 +28,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -27,6 +36,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -51,9 +61,61 @@ class SkillOwnershipConversionServiceTest {
     @SuppressWarnings("unchecked")
     private final org.springframework.beans.factory.ObjectProvider<SkillOwnershipConversionService> self =
             mock(org.springframework.beans.factory.ObjectProvider.class);
-    private final SkillOwnershipConversionService service = new SkillOwnershipConversionService(
-            repository, skillRepository, auditLogService, eventPublisher, autoPublicationHandoff,
-            Clock.fixed(NOW, ZoneOffset.UTC), self);
+    private final NamespaceAccessService namespaceAccess = mock(NamespaceAccessService.class);
+    private final ManagedSkillSubmission managed = mock(ManagedSkillSubmission.class);
+    private final SkillOwnershipConversionService service = conversionService(true);
+
+    private SkillOwnershipConversionService conversionService(boolean enabled) {
+        return new SkillOwnershipConversionService(repository, skillRepository, namespaceAccess, managed, enabled,
+                auditLogService, eventPublisher, autoPublicationHandoff, Clock.fixed(NOW, ZoneOffset.UTC), self);
+    }
+
+    private Namespace namespace(NamespaceType type) {
+        Namespace namespace = new Namespace("team", "Team", "admin");
+        namespace.setType(type);
+        setId(namespace, 3L);
+        return namespace;
+    }
+
+    private void assertRejected(SkillOwnershipConversionService conversions, Namespace namespace,
+                                Skill skill, Class<? extends RuntimeException> expected) {
+        when(skillRepository.findLockedById(skill.getId())).thenReturn(Optional.of(skill));
+        int revision = skill.getOwnershipRevision();
+        assertThrows(expected, () -> conversions.remediateDepartedSkill(namespace, skill.getId(), "admin", "left"));
+        assertEquals("leaver", skill.getOwnerId());
+        assertEquals(revision, skill.getOwnershipRevision());
+        verify(skillRepository, never()).save(any());
+        verifyNoInteractions(auditLogService, eventPublisher, autoPublicationHandoff);
+    }
+
+    @Test
+    void remediationRequiresMatchingNamespace() {
+        assertRejected(service, namespace(NamespaceType.TEAM), userOwned(7L, "leaver", 4L), DomainNotFoundException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = NamespaceType.class, names = "TEAM", mode = EnumSource.Mode.EXCLUDE)
+    void remediationRequiresTeam(NamespaceType type) {
+        assertRejected(service, namespace(type), userOwned(7L, "leaver", 3L), DomainForbiddenException.class);
+    }
+
+    @Test
+    void remediationRespectsManagedNamespaceId() {
+        when(managed.protectsNamespace(3L)).thenReturn(true);
+        assertRejected(service, namespace(NamespaceType.TEAM), userOwned(7L, "leaver", 3L), DomainForbiddenException.class);
+    }
+
+    @Test
+    void remediationRespectsManagedNamespaceSlug() {
+        when(managed.protectsNamespace("team")).thenReturn(true);
+        assertRejected(service, namespace(NamespaceType.TEAM), userOwned(7L, "leaver", 3L), DomainForbiddenException.class);
+    }
+
+    @Test
+    void remediationRequiresEnabledConversion() {
+        assertRejected(conversionService(false), namespace(NamespaceType.TEAM),
+                userOwned(7L, "leaver", 3L), DomainForbiddenException.class);
+    }
 
     @BeforeEach
     void wireSelf() {

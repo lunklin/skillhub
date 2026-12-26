@@ -101,6 +101,7 @@ class DirectAuthControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.code").value(0))
             .andExpect(jsonPath("$.data.userId").value("usr_direct_1"))
+            .andExpect(jsonPath("$.data.ownershipConversionEnabled").value(false))
             .andExpect(jsonPath("$.data.canChangePassword").value(true));
     }
 

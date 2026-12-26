@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   status: 'ACTIVE',
   type: 'TEAM',
   granted: false,
+  conversionEnabled: true as boolean | undefined,
   view: undefined as 'ownership-remediation' | undefined,
   update: vi.fn(),
   remove: vi.fn(),
@@ -15,7 +16,9 @@ const state = vi.hoisted(() => ({
   removalImpact: undefined as undefined | { userId: string; ownedSkills: number; maintainedSkills: number; losesInternalAccessImmediately: boolean },
 }))
 vi.mock('@tanstack/react-router', () => ({ useParams: () => ({ slug: 'team' }), useSearch: () => ({ view: state.view }) }))
-vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => ({ user: { userId: 'viewer' }, hasRole: () => false }) }))
+vi.mock('@/features/auth/use-auth', () => ({
+  useAuth: () => ({ user: { userId: 'viewer', ownershipConversionEnabled: state.conversionEnabled }, hasRole: () => false }),
+}))
 vi.mock('react-i18next', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useTranslation: () => ({
@@ -86,6 +89,7 @@ beforeEach(() => {
   state.type = 'TEAM'
   state.view = undefined
   state.granted = false
+  state.conversionEnabled = true
   state.removalImpact = undefined
   state.update.mockReset().mockResolvedValue({})
   state.remove.mockReset()
@@ -109,11 +113,18 @@ describe('NamespaceMembersPage permissions and role actions', () => {
     expect(screen.queryByRole('button', { name: 'invitation.historyTitle' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'namespaceManagement.invite' })).toBeNull()
   })
-  it.each(['OWNER', 'MEMBER'])('checks namespace management rights before opening a shared ownership link for %s', async (role) => {
+  it.each([false, undefined])('hides the remediation action and shared dialog when conversion is %s', (enabled) => {
+    state.conversionEnabled = enabled
+    state.view = 'ownership-remediation'
+    render(<NamespaceMembersPage />)
+    expect(screen.queryByRole('button', { name: 'members.remediationTitle' })).toBeNull()
+    expect(screen.queryByText('Departed remediation')).toBeNull()
+  })
+  it.each(['OWNER', 'ADMIN', 'MEMBER'])('checks namespace management rights before opening a shared ownership link for %s', async (role) => {
     state.role = role
     state.view = 'ownership-remediation'
     render(<NamespaceMembersPage />)
-    if (role === 'OWNER') expect(await screen.findByText('Departed remediation')).toBeTruthy()
+    if (role !== 'MEMBER') expect(await screen.findByText('Departed remediation')).toBeTruthy()
     else expect(screen.queryByText('Departed remediation')).toBeNull()
   })
   it('places back navigation before the namespace header', () => {

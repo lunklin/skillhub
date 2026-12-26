@@ -10,6 +10,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceRole;
 import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.shared.exception.DomainConflictException;
 import com.iflytek.skillhub.domain.skill.Skill;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import com.iflytek.skillhub.domain.skill.SkillOwnerAccessPolicy;
 import com.iflytek.skillhub.domain.skill.SkillOwnershipType;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
@@ -77,7 +78,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         JpaSkillHandoverRequestRepositoryAdapter.class, JpaSkillRepositoryAdapter.class,
         AuditLogService.class, com.iflytek.skillhub.domain.skill.conversion.SkillOwnershipConversionService.class,
         com.iflytek.skillhub.infra.jpa.JpaSkillOwnershipConversionRepositoryAdapter.class,
-        com.iflytek.skillhub.domain.review.ReviewAutoPublicationHandoff.class,
+        com.iflytek.skillhub.domain.review.ReviewAutoPublicationHandoff.class, ManagedSkillSubmission.class,
         SkillHandoverConcurrencyPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SkillHandoverConcurrencyPostgresTest {

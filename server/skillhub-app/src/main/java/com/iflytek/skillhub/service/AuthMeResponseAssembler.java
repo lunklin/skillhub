@@ -17,13 +17,16 @@ public class AuthMeResponseAssembler {
     private final LocalCredentialRepository localCredentialRepository;
     private final LocalAuthSettingsService authSettings;
     private final boolean skillHandoverEnabled;
+    private final boolean ownershipConversionEnabled;
 
     public AuthMeResponseAssembler(LocalCredentialRepository localCredentialRepository,
                                    LocalAuthSettingsService authSettings,
-                                   @Value("${skillhub.handover.enabled:false}") boolean skillHandoverEnabled) {
+                                   @Value("${skillhub.handover.enabled:false}") boolean skillHandoverEnabled,
+                                   @Value("${skillhub.ownership-conversion.enabled:false}") boolean ownershipConversionEnabled) {
         this.localCredentialRepository = localCredentialRepository;
         this.authSettings = authSettings;
         this.skillHandoverEnabled = skillHandoverEnabled;
+        this.ownershipConversionEnabled = ownershipConversionEnabled;
     }
 
     public AuthMeResponse from(PlatformPrincipal principal) {
@@ -31,7 +34,8 @@ public class AuthMeResponseAssembler {
                 principal,
                 authSettings.current().passwordLoginEnabled()
                         && localCredentialRepository.existsByUserId(principal.userId()),
-                skillHandoverEnabled
+                skillHandoverEnabled,
+                ownershipConversionEnabled
         );
     }
 }

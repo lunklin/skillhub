@@ -96,6 +96,7 @@ export function NamespaceMembersPage() {
   // Membership changes are only allowed in active team namespaces and only for
   // elevated roles surfaced through the current user's namespace membership.
   const canManageMembers = !isReadOnly && (currentUserRole === 'OWNER' || currentUserRole === 'ADMIN')
+  const canRemediate = canManageMembers && namespace?.type === 'TEAM' && user?.ownershipConversionEnabled === true
   const canViewInvitations = namespace?.type === 'TEAM' && (currentUserRole === 'OWNER' || currentUserRole === 'ADMIN')
   const canEditNamespace = canManageMembers
   const canTransferOwnership = !isReadOnly && currentUserRole === 'OWNER'
@@ -295,7 +296,7 @@ export function NamespaceMembersPage() {
               </DialogContent>
             </Dialog>
           ) : null}
-          {canManageMembers ? (
+          {canRemediate ? (
             <Dialog key={view} defaultOpen={view === 'ownership-remediation'}>
               <DialogTrigger asChild>
                 <Button data-analytics-id="namespace.remediation.open" variant="outline">

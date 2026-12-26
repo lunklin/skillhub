@@ -13,11 +13,13 @@ public record AuthMeResponse(
         boolean canChangePassword,
         Set<String> platformRoles,
         /** Whether this deployment exposes Skill handover; the UI hides the surface when false. */
-        boolean skillHandoverEnabled
+        boolean skillHandoverEnabled,
+        boolean ownershipConversionEnabled
 ) {
     public static AuthMeResponse from(PlatformPrincipal principal,
                                       boolean canChangePassword,
-                                      boolean skillHandoverEnabled) {
+                                      boolean skillHandoverEnabled,
+                                      boolean ownershipConversionEnabled) {
         return new AuthMeResponse(
                 principal.userId(),
                 principal.displayName(),
@@ -26,7 +28,8 @@ public record AuthMeResponse(
                 principal.oauthProvider(),
                 canChangePassword,
                 principal.platformRoles(),
-                skillHandoverEnabled
+                skillHandoverEnabled,
+                ownershipConversionEnabled
         );
     }
 }

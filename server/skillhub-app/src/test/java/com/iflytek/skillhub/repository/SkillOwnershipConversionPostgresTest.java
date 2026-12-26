@@ -3,8 +3,12 @@ package com.iflytek.skillhub.repository;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.review.ReviewAutoPublicationHandoff;
 import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.namespace.NamespaceAccessGrantRepository;
+import com.iflytek.skillhub.domain.namespace.NamespaceAccessService;
 import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceRole;
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillOwnershipType;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
@@ -35,6 +39,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,10 +50,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.when;
 
 /**
  * Real-database checks for removal conversion (REQ-DEP-08, REQ-DEP-09).
@@ -62,7 +69,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @Testcontainers
 @Import({SkillOwnershipConversionService.class, JpaSkillOwnershipConversionRepositoryAdapter.class,
         JpaSkillRepositoryAdapter.class, AuditLogService.class,
-        ReviewAutoPublicationHandoff.class,
+        ReviewAutoPublicationHandoff.class, ManagedSkillSubmission.class, NamespaceAccessService.class,
         SkillOwnershipConversionPostgresTest.Configuration.class})
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class SkillOwnershipConversionPostgresTest {
@@ -78,6 +85,7 @@ class SkillOwnershipConversionPostgresTest {
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
         registry.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
         registry.add("spring.flyway.enabled", () -> true);
+        registry.add("skillhub.ownership-conversion.enabled", () -> true);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
     }
 
@@ -99,6 +107,7 @@ class SkillOwnershipConversionPostgresTest {
     @Autowired private SkillJpaRepository skills;
     @Autowired private NamespaceJpaRepository namespaces;
     @Autowired private NamespaceMemberJpaRepository members;
+    @MockitoBean private NamespaceAccessGrantRepository grants;
     @Autowired private UserAccountJpaRepository users;
     @Autowired private SkillOwnershipConversionJpaRepository events;
     @Autowired private SkillOwnershipConversionItemJpaRepository items;
@@ -247,15 +256,50 @@ class SkillOwnershipConversionPostgresTest {
     }
 
     @Test
+    void historicalRemediationPreservesCurrentMemberOwnership() {
+        Fixture fixture = fixture("current");
+        assertThrows(DomainForbiddenException.class, () -> inTransaction(() -> {
+            var namespace = namespaces.findLockedById(fixture.namespaceId()).orElseThrow();
+            conversions.remediateDepartedSkill(namespace, fixture.ownedSkillId(), fixture.adminId(), "review");
+            return null;
+        }));
+        assertThat(reload(fixture.ownedSkillId()).getOwnerId()).isEqualTo(fixture.leaverId());
+        assertThat(audits.search(fixture.adminId(), "SKILL_OWNERSHIP_CONVERTED",
+                org.springframework.data.domain.Pageable.unpaged()).getContent()).isEmpty();
+    }
+
+    @Test
+    void historicalRemediationPreservesOwnershipWithAnActiveGrant() {
+        Fixture fixture = fixture("granted");
+        inTransaction(() -> {
+            members.deleteByNamespaceIdAndUserId(fixture.namespaceId(), fixture.leaverId());
+            return null;
+        });
+        when(grants.findActiveRoleGrant(fixture.namespaceId(), fixture.leaverId()))
+                .thenReturn(Optional.of(NamespaceRole.MEMBER));
+        assertThrows(DomainForbiddenException.class, () -> inTransaction(() -> {
+            var namespace = namespaces.findLockedById(fixture.namespaceId()).orElseThrow();
+            conversions.remediateDepartedSkill(namespace, fixture.ownedSkillId(), fixture.adminId(), "review");
+            return null;
+        }));
+        assertThat(reload(fixture.ownedSkillId()).getOwnerId()).isEqualTo(fixture.leaverId());
+    }
+
+    @Test
     void historicalRemediationConvertsOnlyWhenAskedAndAuditsTheOperator() {
         Fixture fixture = fixture("remediation");
+        inTransaction(() -> {
+            members.deleteByNamespaceIdAndUserId(fixture.namespaceId(), fixture.leaverId());
+            return null;
+        });
 
         // Nothing converts on its own: the departed owner's Skill is still user-owned.
         Skill before = reload(fixture.ownedSkillId());
         assertThat(before.isNamespaceOwned()).isFalse();
 
         inTransaction(() -> {
-            conversions.remediateDepartedSkill(fixture.ownedSkillId(), fixture.adminId(), "owner left");
+            var namespace = namespaces.findLockedById(fixture.namespaceId()).orElseThrow();
+            conversions.remediateDepartedSkill(namespace, fixture.ownedSkillId(), fixture.adminId(), "owner left");
             return null;
         });
 

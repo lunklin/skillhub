@@ -16,6 +16,9 @@ import { OrganizationDirectoryEmployees } from './organization-directory-employe
 import { directoryEmployeeAccessKey, directoryEmployeeKey, directoryEmployeeListKey } from './organization-directory-employee-queries'
 import { onboardingOverviewKey } from './organization-onboarding-overview-key'
 
+const auth = vi.hoisted(() => ({ user: { ownershipConversionEnabled: true } }))
+vi.mock('@/features/auth/use-auth', () => ({ useAuth: () => auth }))
+
 const scope = { viewerId: 'viewer-a', organizationId: 'org-a' }
 const alice = {
   membershipId: 'member-a', displayName: 'Alice Directory', source: 'SCIM_2_0', membershipStatus: 'PROVISIONED',
@@ -79,6 +82,7 @@ afterAll(() => {
 })
 
 beforeEach(() => {
+  auth.user.ownershipConversionEnabled = true
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   list.mockReset().mockResolvedValue({ items: [alice], total: 61, page: 0, size: 20 })
   ldap.mockReset().mockResolvedValue({ enabled: false, sources: [] })
@@ -141,6 +145,13 @@ describe('directory employee workspace', () => {
     fireEvent.click(identity.getByRole('button', { name: 'Retry' }))
     expect(await identity.findByText('Alice Directory')).toBeTruthy()
     expect(readAccess).toHaveBeenCalledTimes(1)
+  })
+
+  it('hides the ownership link when conversion is disabled', async () => {
+    auth.user.ownershipConversionEnabled = false
+    await openWorkspace('org-a?section=employees&membershipId=member-a')
+    expect(await screen.findByText('Team A')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Manage Skill ownership' })).toBeNull()
   })
 
   it('separates directory facts, pending revocation, and independent manual access', async () => {

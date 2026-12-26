@@ -7,6 +7,7 @@ import com.iflytek.skillhub.domain.namespace.NamespaceMember;
 import com.iflytek.skillhub.domain.namespace.NamespaceMemberService;
 import com.iflytek.skillhub.domain.namespace.NamespaceRepository;
 import com.iflytek.skillhub.domain.namespace.NamespaceService;
+import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
 import com.iflytek.skillhub.domain.skill.conversion.SkillOwnershipConversionService;
 import com.iflytek.skillhub.domain.user.UserAccount;
 import com.iflytek.skillhub.domain.user.UserAccountRepository;
@@ -223,9 +224,12 @@ public class NamespacePortalCommandAppService {
                                                   Long skillId,
                                                   String reason,
                                                   String operatorUserId) {
-        Namespace namespace = namespaceService.getNamespaceBySlug(slug);
+        // Serialize with membership changes before checking either party's current role.
+        Namespace namespace = namespaceRepository.findLockedById(namespaceId(slug))
+                .filter(current -> slug.equals(current.getSlug()))
+                .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", slug));
         namespaceService.assertAdminOrOwner(namespace.getId(), operatorUserId);
-        conversionService.remediateDepartedSkill(skillId, operatorUserId, reason);
+        conversionService.remediateDepartedSkill(namespace, skillId, operatorUserId, reason);
         return new MessageResponse("Skill ownership converted");
     }
 
@@ -256,7 +260,6 @@ public class NamespacePortalCommandAppService {
 
     private Long namespaceId(String slug) {
         return namespaceRepository.findIdBySlug(slug)
-                .orElseThrow(() -> new com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException(
-                        "error.namespace.slug.notFound", slug));
+                .orElseThrow(() -> new DomainBadRequestException("error.namespace.slug.notFound", slug));
     }
 }

@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { OrganizationDirectoryEmployeeAccess as Access } from '@/api/client'
 import type { OrganizationDetailSearch } from '@/app/router'
+import { useAuth } from '@/features/auth/use-auth'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { ApiError } from '@/shared/lib/api-error'
 import { buttonVariants } from '@/shared/ui/button'
@@ -20,6 +21,7 @@ type Context = {
 export function OrganizationDirectoryEmployeeAccess({ viewerId, ...context }: Context & { viewerId: string }) {
   const { t } = useTranslation()
   const { organizationId, membershipId } = context
+  const { user } = useAuth()
   const result = useDirectoryEmployeeAccess({ viewerId, organizationId }, membershipId)
   const visible = result.isFetchedAfterMount && !result.error ? result.data : undefined
   const retry = () => void result.refetch()
@@ -52,7 +54,8 @@ export function OrganizationDirectoryEmployeeAccess({ viewerId, ...context }: Co
           {visible.namespacesUnavailable ? <DirectoryReadFailure label={t(`${labels}.namespacesFailed`)} retry={retry} /> : visible.namespaces?.length ? (
             <ul className="divide-y divide-border">
               {visible.namespaces.map((namespace) => namespace.namespaceSlug ? (
-                <NamespaceProvenance key={namespace.namespaceSlug} item={namespace} slug={namespace.namespaceSlug} {...context} />
+                <NamespaceProvenance key={namespace.namespaceSlug} item={namespace} slug={namespace.namespaceSlug}
+                  conversionEnabled={user?.ownershipConversionEnabled === true} {...context} />
               ) : null)}
             </ul>
           ) : <p className="text-sm text-muted-foreground">{t(`${labels}.noNamespaces`)}</p>}
@@ -62,8 +65,8 @@ export function OrganizationDirectoryEmployeeAccess({ viewerId, ...context }: Co
   )
 }
 
-function NamespaceProvenance({ item, slug, organizationId, membershipId, canViewDirectory, search }:
-  Context & { item: NamespaceAccess; slug: string }) {
+function NamespaceProvenance({ item, slug, organizationId, membershipId, canViewDirectory, search, conversionEnabled }:
+  Context & { item: NamespaceAccess; slug: string; conversionEnabled: boolean }) {
   const { t, i18n } = useTranslation()
   const role = (value?: string | null) => value
     ? t(`namespaceEntitlements.roles.${value}`, { defaultValue: t(`${labels}.unknown`) }) : t(`${labels}.noRole`)
@@ -72,7 +75,7 @@ function NamespaceProvenance({ item, slug, organizationId, membershipId, canView
     <li className="flex flex-col gap-3 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h5 className="min-w-0 break-words text-sm font-medium">{item.namespaceDisplayName || slug}</h5>
-        {item.canManageOwnership === true ? (
+        {conversionEnabled && item.canManageOwnership === true ? (
           <Link to="/dashboard/namespaces/$slug/members" params={{ slug }} search={{ view: 'ownership-remediation' }}
             className={buttonVariants({ variant: 'ghost', size: 'sm' })}>{t(`${labels}.ownership`)}</Link>
         ) : null}

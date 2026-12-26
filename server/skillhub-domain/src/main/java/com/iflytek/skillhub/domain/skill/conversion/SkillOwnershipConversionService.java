@@ -3,10 +3,18 @@ package com.iflytek.skillhub.domain.skill.conversion;
 import com.iflytek.skillhub.domain.audit.AuditDetail;
 import com.iflytek.skillhub.domain.audit.AuditLogService;
 import com.iflytek.skillhub.domain.event.SkillResponsibilityChangedEvent;
+import com.iflytek.skillhub.domain.namespace.Namespace;
+import com.iflytek.skillhub.domain.namespace.NamespaceAccessService;
+import com.iflytek.skillhub.domain.namespace.NamespaceType;
 import com.iflytek.skillhub.domain.review.ReviewAutoPublicationHandoff;
+import com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException;
+import com.iflytek.skillhub.domain.shared.exception.DomainForbiddenException;
+import com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException;
 import com.iflytek.skillhub.domain.skill.Skill;
 import com.iflytek.skillhub.domain.skill.SkillRepository;
+import com.iflytek.skillhub.domain.skill.service.ManagedSkillSubmission;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +37,9 @@ public class SkillOwnershipConversionService {
 
     private final SkillOwnershipConversionRepository repository;
     private final SkillRepository skillRepository;
+    private final NamespaceAccessService namespaceAccess;
+    private final ManagedSkillSubmission managedSubmission;
+    private final boolean conversionEnabled;
     private final AuditLogService auditLogService;
     private final ApplicationEventPublisher eventPublisher;
     private final ReviewAutoPublicationHandoff autoPublicationHandoff;
@@ -38,6 +49,9 @@ public class SkillOwnershipConversionService {
 
     public SkillOwnershipConversionService(SkillOwnershipConversionRepository repository,
                                            SkillRepository skillRepository,
+                                           NamespaceAccessService namespaceAccess,
+                                           ManagedSkillSubmission managedSubmission,
+                                           @Value("${skillhub.ownership-conversion.enabled:false}") boolean conversionEnabled,
                                            AuditLogService auditLogService,
                                            ApplicationEventPublisher eventPublisher,
                                            ReviewAutoPublicationHandoff autoPublicationHandoff,
@@ -45,6 +59,9 @@ public class SkillOwnershipConversionService {
                                            ObjectProvider<SkillOwnershipConversionService> self) {
         this.repository = repository;
         this.skillRepository = skillRepository;
+        this.namespaceAccess = namespaceAccess;
+        this.managedSubmission = managedSubmission;
+        this.conversionEnabled = conversionEnabled;
         this.auditLogService = auditLogService;
         this.eventPublisher = eventPublisher;
         this.autoPublicationHandoff = autoPublicationHandoff;
@@ -221,19 +238,27 @@ public class SkillOwnershipConversionService {
     /**
      * Explicitly converts one historical Skill whose owner already left the namespace
      * (REQ-DEP-05). Nothing converts on upgrade; an operator has to ask for it, and the action is
-     * audited with the real operator and the before/after responsibility.
+     * audited with the real operator and the before/after responsibility. The caller holds the
+     * namespace lock and has checked the operator's role in that namespace.
      */
     @Transactional
-    public void remediateDepartedSkill(Long skillId, String operatorId, String reason) {
-        Instant now = Instant.now(clock);
+    public void remediateDepartedSkill(Namespace namespace, Long skillId, String operatorId, String reason) {
         Skill skill = skillRepository.findLockedById(skillId)
-                .orElseThrow(() -> new com.iflytek.skillhub.domain.shared.exception.DomainNotFoundException(
-                        "skill.not_found", skillId));
+                .filter(candidate -> namespace.getId().equals(candidate.getNamespaceId()))
+                .orElseThrow(() -> new DomainNotFoundException("error.skill.notFound", skillId));
+        if (!conversionEnabled || namespace.getType() != NamespaceType.TEAM
+                || managedSubmission.protectsNamespace(namespace.getId())
+                || managedSubmission.protectsNamespace(namespace.getSlug())) {
+            throw new DomainForbiddenException("error.skill.access.denied", skillId);
+        }
         if (skill.isNamespaceOwned() || skill.getOwnerId() == null) {
-            throw new com.iflytek.skillhub.domain.shared.exception.DomainBadRequestException(
-                    "error.skill.remediation.notUserOwned", skillId);
+            throw new DomainBadRequestException("error.skill.remediation.notUserOwned", skillId);
         }
         String previousOwner = skill.getOwnerId();
+        if (namespaceAccess.isMember(namespace.getId(), previousOwner)) {
+            throw new DomainForbiddenException("error.skill.access.denied", skillId);
+        }
+        Instant now = Instant.now(clock);
         skill.convertToNamespaceOwned();
         skillRepository.save(skill);
         auditLogService.record(operatorId, "SKILL_OWNERSHIP_CONVERTED", "SKILL", skill.getId(), null, null, null,
