@@ -26,15 +26,17 @@ class ManagedV132MigrationTest {
             admin.execute("CREATE DATABASE managed_release");
             admin.execute("CREATE DATABASE default_release");
 
-            verifyUpgrade(dataSource(postgres, "managed_release"), MANAGED, DEFAULT,
+            var managedTail = verifyUpgrade(dataSource(postgres, "managed_release"), MANAGED, DEFAULT,
                     "132", "V132__managed_skill_submission.sql", 541678036, true);
-            verifyUpgrade(dataSource(postgres, "default_release"), DEFAULT, MANAGED,
+            var defaultTail = verifyUpgrade(dataSource(postgres, "default_release"), DEFAULT, MANAGED,
                     "134", "V132__governance_asset_version_relations.sql", 1457683211, false);
+            assertThat(managedTail).isEqualTo(defaultTail);
         }
     }
 
-    private static void verifyUpgrade(DriverManagerDataSource source, String location, String wrongLocation,
-                                      String oldTarget, String oldScript, int checksum, boolean managed) {
+    private static List<Map<String, Object>> verifyUpgrade(
+            DriverManagerDataSource source, String location, String wrongLocation,
+            String oldTarget, String oldScript, int checksum, boolean managed) {
         var jdbc = new JdbcTemplate(source);
         Flyway.configure().dataSource(source).locations(location).target(oldTarget).load().migrate();
         List<Map<String, Object>> previous = jdbc.queryForList(HISTORY);
@@ -60,12 +62,27 @@ class ManagedV132MigrationTest {
         if (managed) {
             assertThat(history.get(132)).containsEntry("version", "132.1").containsEntry("checksum", 1457683211);
         }
+
+        var latest = Flyway.configure().dataSource(source).locations(location).load();
+        latest.migrate();
+        latest.validate();
+        assertThat(latest.info().pending()).isEmpty();
+        assertThat(latest.migrate().migrationsExecuted).isZero();
+        assertThat(jdbc.queryForList(HISTORY).subList(0, history.size())).isEqualTo(history);
+        var tail = jdbc.queryForList("""
+                SELECT version, script, checksum FROM flyway_schema_history
+                WHERE installed_rank > ? ORDER BY installed_rank
+                """, history.getLast().get("installed_rank"));
+        assertThat(tail).extracting(row -> row.get("version"))
+                .startsWith("135.1", "135.2", "135.3", "135.4", "135.5", "135.6", "135.7", "135.8", "136")
+                .contains("159");
         assertThat(jdbc.queryForObject("SELECT managed_submission FROM review_task WHERE id=?", Boolean.class, review))
                 .isEqualTo(managed);
         assertThat(jdbc.queryForObject("SELECT to_regclass('governance_asset_version_edge')::text", String.class))
                 .isEqualTo("governance_asset_version_edge");
         assertThat(jdbc.queryForObject("SELECT to_regclass('governance_deleted_skill_version')::text", String.class))
                 .isEqualTo("governance_deleted_skill_version");
+        return tail;
     }
 
     private static long insertReview(JdbcTemplate jdbc) {
